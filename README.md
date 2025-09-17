@@ -1,40 +1,225 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/create-next-app).
+# Kanban CRM
 
-## Getting Started
+Мини-CRM система с канбан-доской для управления задачами, материалами и пользователями.
 
-First, run the development server:
+## 🚀 Технологии
 
+- **Frontend**: Next.js 15, React, TypeScript
+- **Styling**: Tailwind CSS
+- **Database**: SQLite + Prisma ORM
+- **Icons**: Heroicons
+- **Build Tool**: Turbopack
+
+## 🏗 Архитектура
+
+### Frontend
+- `src/app/` - Next.js App Router страницы
+- `src/components/` - React компоненты
+- `src/types/` - TypeScript типы (интеграция с Prisma)
+- `src/lib/` - Утилиты и конфигурация
+
+### Backend 
+- `src/app/api/` - REST API endpoints
+- `prisma/` - Database schema и миграции
+- База данных: SQLite (`prisma/dev.db`)
+
+### База данных (Prisma)
+- **User** - Пользователи с ролями (ADMIN, MANAGER, EXECUTOR)
+- **Board** - Доски проектов с участниками
+- **Column** - Колонки канбан-доски
+- **Task** - Задачи с приоритетами и статусами
+- **Material** - Материалы и шаблоны
+- **Comment** - Комментарии к задачам
+- **Permission** - Права доступа
+
+## 🎯 Основной функционал
+
+### ✅ Канбан-доска
+- Drag & Drop для перемещения задач
+- Множественные доски
+- Настраиваемые колонки
+- Фильтрация по статусу, исполнителю, приоритету
+
+### ✅ Управление задачами
+- Создание, редактирование, удаление
+- Назначение исполнителей
+- Установка приоритетов и дедлайнов
+- Отслеживание времени (планируемое/фактическое)
+- Теги и категоризация
+
+### ✅ Хранилище материалов
+- Файлы, ссылки, текстовые материалы
+- Шаблоны для повторного использования
+- Поиск по тегам и содержимому
+- Привязка к задачам
+
+### ✅ Система пользователей
+- Роли: Администратор, Менеджер, Исполнитель
+- Управление доступом к доскам
+- Настройка разрешений
+
+## 🛠 Установка и запуск
+
+### Требования
+- Node.js 18+
+- npm или yarn
+
+### Установка
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Клонирование репозитория
+git clone [url]
+cd kanban
+
+# Установка зависимостей
+npm install
+
+# Настройка базы данных
+npm run db:generate  # Генерация Prisma Client
+npm run db:push      # Создание схемы БД
+npm run db:seed      # Заполнение тестовыми данными
+
+# Создание колонок для досок (если нужно)
+npm run create-columns
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Запуск в режиме разработки
+```bash
+npm run dev
+```
 
-You can start editing the page by modifying `app/route.ts`. The page auto-updates as you edit the file.
+Приложение будет доступно по адресу: http://localhost:3000
 
-## Learn More
+### Production сборка
+```bash
+npm run build
+npm start
+```
 
-To learn more about Next.js, take a look at the following resources:
+## 📝 API Endpoints
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Пользователи
+- `GET /api/users` - Список пользователей
+- `POST /api/users` - Создание пользователя
+- `GET /api/users/[id]` - Получение пользователя
+- `PUT /api/users/[id]` - Обновление пользователя
+- `DELETE /api/users/[id]` - Удаление пользователя
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Доски
+- `GET /api/boards` - Список досок (с фильтром по пользователю)
+- `POST /api/boards` - Создание доски
 
-## Deploy on Vercel
+### Колонки
+- `GET /api/columns?boardId=[id]` - Колонки доски
+- `POST /api/columns` - Создание колонки
+- `PUT /api/columns` - Обновление позиций колонок
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Задачи
+- `GET /api/tasks?boardId=[id]` - Задачи доски
+- `POST /api/tasks` - Создание задачи
+- `PUT /api/tasks` - Обновление позиций задач (drag & drop)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Материалы
+- `GET /api/materials` - Список материалов (с фильтрами)
+- `POST /api/materials` - Создание материала
+- `DELETE /api/materials?id=[id]` - Удаление материала
 
-## API Routes
+## 🗄 База данных
 
-This directory contains example API routes for the headless API app.
+### Скрипты управления БД
+```bash
+npm run db:generate   # Генерация Prisma Client
+npm run db:push       # Применение изменений схемы
+npm run db:studio     # Открытие Prisma Studio
+npm run db:seed       # Заполнение тестовыми данными
+npm run db:reset      # Сброс и пересоздание БД
+```
 
-For more details, see [route.js file convention](https://nextjs.org/docs/app/api-reference/file-conventions/route).
+### Структура данных
+- **Реляционная модель** с внешними ключами
+- **JSON поля** для тегов и метаданных
+- **Каскадное удаление** для связанных записей
+- **Уникальные ограничения** для бизнес-логики
+
+## 🎨 UI/UX
+
+- **Responsive дизайн** - адаптивность для всех устройств
+- **Dark/Light режимы** - поддержка тем оформления
+- **Drag & Drop** - интуитивное перемещение задач
+- **Модальные окна** - для создания и редактирования
+- **Живой поиск** - мгновенная фильтрация контента
+
+## 🔧 Разработка
+
+### Структура компонентов
+```
+src/components/
+├── KanbanBoard.tsx     # Основная канбан-доска
+├── KanbanColumn.tsx    # Колонка доски
+├── TaskCard.tsx        # Карточка задачи
+├── TaskCreateModal.tsx # Модалка создания задачи
+├── MaterialLibrary.tsx # Библиотека материалов
+├── MaterialCard.tsx    # Карточка материала
+├── BoardSelector.tsx   # Селектор досок
+└── UserSelector.tsx    # Селектор пользователей
+```
+
+### Типы данных
+Все типы автоматически генерируются Prisma и экспортируются из `@/types`
+
+### Добавление новых функций
+1. Обновите схему в `prisma/schema.prisma`
+2. Выполните `npm run db:push`
+3. Добавьте API endpoints в `src/app/api/`
+4. Создайте или обновите компоненты
+5. Добавьте типы в `src/types/index.ts`
+
+## 🚀 Roadmap
+
+### Планируемые функции
+- [ ] Система уведомлений
+- [ ] Экспорт данных (CSV, JSON)
+- [ ] Интеграция с календарем
+- [ ] Система комментариев к задачам
+- [ ] Загрузка файлов
+- [ ] Аналитика и отчеты
+- [ ] API для внешних интеграций
+- [ ] Мобильное приложение
+
+### Технические улучшения
+- [ ] Unit и E2E тесты
+- [ ] Документация API (Swagger)
+- [ ] Docker контейнеризация
+- [ ] CI/CD пайплайн
+- [ ] Логирование и мониторинг
+- [ ] Кэширование (Redis)
+- [ ] Миграция на PostgreSQL
+
+## 📋 Тестовые данные
+
+После выполнения `npm run db:seed` в системе будут созданы:
+
+**Пользователи:**
+- admin@example.com (Администратор)
+- manager@example.com (Менеджер)  
+- executor@example.com (Исполнитель)
+
+**Доски:**
+- "Основной проект" - главная доска
+- "Маркетинг" - маркетинговые задачи
+
+**Материалы:**
+- Гайдлайн по брендингу (шаблон)
+- API документация (ссылка)
+- Техническое задание (текст)
+
+## 🤝 Участие в разработке
+
+1. Fork проекта
+2. Создайте feature ветку (`git checkout -b feature/AmazingFeature`)
+3. Commit изменения (`git commit -m 'Add AmazingFeature'`)
+4. Push в ветку (`git push origin feature/AmazingFeature`)
+5. Откройте Pull Request
+
+## 📄 Лицензия
+
+Этот проект использует MIT лицензию. Подробности в файле [LICENSE](LICENSE).

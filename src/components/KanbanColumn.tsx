@@ -1,0 +1,94 @@
+'use client';
+
+import { useState } from 'react';
+import { Column, Task, User } from '@/types';
+import { TaskCard } from './TaskCard';
+import { PlusIcon } from '@heroicons/react/24/outline';
+
+interface KanbanColumnProps {
+  column: Column;
+  tasks: Task[];
+  users: User[];
+  onCreateTask: () => void;
+  onTaskMove: (taskId: string, columnId: string, position: number) => void;
+}
+
+export function KanbanColumn({
+  column,
+  tasks,
+  users,
+  onCreateTask,
+  onTaskMove
+}: KanbanColumnProps) {
+  const [draggedOver, setDraggedOver] = useState(false);
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDraggedOver(true);
+  };
+
+  const handleDragLeave = () => {
+    setDraggedOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDraggedOver(false);
+    
+    const taskId = e.dataTransfer.getData('text/plain');
+    if (taskId) {
+      // Определяем новую позицию (в конец колонки)
+      const newPosition = tasks.length + 1;
+      onTaskMove(taskId, column.id, newPosition);
+    }
+  };
+
+  return (
+    <div className="flex-shrink-0 w-80">
+      {/* Заголовок колонки */}
+      <div 
+        className="rounded-lg p-3 mb-4"
+        style={{ backgroundColor: column.color || '#f3f4f6' }}
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-gray-900">{column.name}</h3>
+          <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600">
+            {tasks.length}
+          </span>
+        </div>
+      </div>
+
+      {/* Область для задач */}
+      <div
+        className={`min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-colors ${
+          draggedOver 
+            ? 'border-blue-400 bg-blue-50' 
+            : 'border-gray-200 bg-gray-50'
+        }`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {/* Задачи */}
+        <div className="space-y-3">
+          {tasks.map(task => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              users={users}
+            />
+          ))}
+        </div>
+
+        {/* Кнопка добавления задачи */}
+        <button
+          onClick={onCreateTask}
+          className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors flex items-center justify-center space-x-2"
+        >
+          <PlusIcon className="w-5 h-5" />
+          <span>Добавить задачу</span>
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,214 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Роли пользователей
+enum UserRole {
+  ADMIN
+  MANAGER
+  EXECUTOR
+}
+
+// Статусы задач
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+// Приоритеты задач
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+// Типы материалов
+enum MaterialType {
+  FILE
+  LINK
+  TEXT
+}
+
+// Пользователь
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      UserRole @default(EXECUTOR)
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Связи
+  ownedBoards   Board[]      @relation("BoardOwner")
+  boardMembers  BoardMember[]
+  createdTasks  Task[]       @relation("TaskCreator")
+  assignedTasks Task[]       @relation("TaskAssignee")
+  materials     Material[]
+  comments      Comment[]
+  permissions   Permission[]
+
+  @@map("users")
+}
+
+// Доска
+model Board {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Связи
+  owner      User          @relation("BoardOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members    BoardMember[]
+  columns    Column[]
+  tasks      Task[]
+  permissions Permission[]
+
+  @@map("boards")
+}
+
+// Участники доски
+model BoardMember {
+  id      String @id @default(cuid())
+  boardId String
+  userId  String
+  joinedAt DateTime @default(now())
+
+  // Связи
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, userId])
+  @@map("board_members")
+}
+
+// Колонка на доске
+model Column {
+  id       String     @id @default(cuid())
+  boardId  String
+  name     String
+  position Int
+  status   TaskStatus
+  color    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Связи
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  @@map("columns")
+}
+
+// Материал
+model Material {
+  id          String       @id @default(cuid())
+  name        String
+  type        MaterialType
+  content     String       // для файлов - путь, для ссылок - URL, для текста - содержимое
+  description String?
+  tags        String       // JSON массив тегов
+  isTemplate  Boolean      @default(false)
+  createdBy   String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Связи
+  creator    User         @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  taskMaterials TaskMaterial[]
+
+  @@map("materials")
+}
+
+// Задача
+model Task {
+  id             String       @id @default(cuid())
+  title          String
+  description    String?
+  status         TaskStatus   @default(TODO)
+  priority       TaskPriority @default(MEDIUM)
+  boardId        String
+  columnId       String
+  assigneeId     String?
+  createdBy      String
+  tags           String       // JSON массив тегов
+  dueDate        DateTime?
+  estimatedHours Int?
+  actualHours    Int?
+  position       Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  // Связи
+  board    Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column   Column   @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  assignee User?    @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  creator  User     @relation("TaskCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  comments Comment[]
+  materials TaskMaterial[]
+
+  @@map("tasks")
+}
+
+// Связь задач с материалами
+model TaskMaterial {
+  id         String @id @default(cuid())
+  taskId     String
+  materialId String
+
+  // Связи
+  task     Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, materialId])
+  @@map("task_materials")
+}
+
+// Комментарий к задаче
+model Comment {
+  id        String   @id @default(cuid())
+  taskId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Связи
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+// Права доступа
+model Permission {
+  id             String   @id @default(cuid())
+  userId         String
+  boardId        String
+  canView        Boolean  @default(true)
+  canEdit        Boolean  @default(false)
+  canDelete      Boolean  @default(false)
+  canManageUsers Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  // Связи
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, boardId])
+  @@map("permissions")
+}
