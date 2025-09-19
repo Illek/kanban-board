@@ -1,20 +1,20 @@
 // Импортируем типы из Prisma
-import type { 
-  User as PrismaUser, 
-  Board as PrismaBoard, 
-  Column as PrismaColumn, 
-  Task as PrismaTask, 
-  Material as PrismaMaterial, 
-  Comment as PrismaComment, 
-  Permission as PrismaPermission
-} from '@prisma/client';
+import type {
+  User as PrismaUser,
+  Board as PrismaBoard,
+  Column as PrismaColumn,
+  Task as PrismaTask,
+  Material as PrismaMaterial,
+  Comment as PrismaComment,
+  Permission as PrismaPermission,
+} from "@prisma/client";
 
-import { 
-  UserRole, 
-  TaskStatus, 
-  TaskPriority, 
-  MaterialType 
-} from '@prisma/client';
+import {
+  UserRole,
+  TaskStatus,
+  TaskPriority,
+  MaterialType,
+} from "@prisma/client";
 
 // Реэкспортируем типы
 export type User = PrismaUser;
