@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Task, User, TaskPriority } from '@/types';
-import { UserIcon, ClockIcon, CalendarIcon } from '@heroicons/react/24/outline';
+import { Task, User, TaskPriority } from "@/types";
+import { UserIcon, ClockIcon, CalendarIcon } from "@heroicons/react/24/outline";
 
 interface TaskCardProps {
   task: Task;
@@ -12,34 +12,34 @@ export function TaskCard({ task, users }: TaskCardProps) {
   const assignee = users.find(user => user.id === task.assigneeId);
 
   const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.setData('text/plain', task.id);
+    e.dataTransfer.setData("text/plain", task.id);
   };
 
   const getPriorityColor = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return 'border-l-red-500 bg-red-50';
+        return "border-l-red-500 bg-red-50";
       case TaskPriority.HIGH:
-        return 'border-l-orange-500 bg-orange-50';
+        return "border-l-orange-500 bg-orange-50";
       case TaskPriority.MEDIUM:
-        return 'border-l-yellow-500 bg-yellow-50';
+        return "border-l-yellow-500 bg-yellow-50";
       case TaskPriority.LOW:
-        return 'border-l-green-500 bg-green-50';
+        return "border-l-green-500 bg-green-50";
       default:
-        return 'border-l-gray-500 bg-gray-50';
+        return "border-l-gray-500 bg-gray-50";
     }
   };
 
   const getPriorityLabel = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return 'Срочно';
+        return "Срочно";
       case TaskPriority.HIGH:
-        return 'Высокий';
+        return "Высокий";
       case TaskPriority.MEDIUM:
-        return 'Средний';
+        return "Средний";
       case TaskPriority.LOW:
-        return 'Низкий';
+        return "Низкий";
       default:
         return priority;
     }
@@ -47,13 +47,26 @@ export function TaskCard({ task, users }: TaskCardProps) {
 
   const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
 
-  // Парсим теги из JSON строки
-  const parseTags = (tags: string): string[] => {
-    try {
-      return JSON.parse(tags);
-    } catch {
-      return [];
+  // Универсальный парсер тегов
+  const parseTags = (tags: unknown): string[] => {
+    if (!tags) return [];
+
+    if (Array.isArray(tags)) {
+      return tags.map(String);
     }
+
+    if (typeof tags === "string") {
+      try {
+        // Если это JSON-массив: '["todo","urgent"]'
+        const parsed = JSON.parse(tags);
+        return Array.isArray(parsed) ? parsed.map(String) : [tags];
+      } catch {
+        // Если это просто строка с запятыми: "todo, urgent"
+        return tags.split(",").map(tag => tag.trim());
+      }
+    }
+
+    return [];
   };
 
   const taskTags = parseTags(task.tags);
@@ -62,7 +75,9 @@ export function TaskCard({ task, users }: TaskCardProps) {
     <div
       draggable
       onDragStart={handleDragStart}
-      className={`bg-white rounded-lg shadow-sm border-l-4 p-4 cursor-move hover:shadow-md transition-shadow ${getPriorityColor(task.priority)}`}
+      className={`bg-white rounded-lg shadow-sm border-l-4 p-4 cursor-move hover:shadow-md transition-shadow ${getPriorityColor(
+        task.priority
+      )}`}
     >
       {/* Заголовок задачи */}
       <h4 className="font-medium text-gray-900 mb-2 line-clamp-2">
@@ -97,7 +112,7 @@ export function TaskCard({ task, users }: TaskCardProps) {
           <span className="text-xs font-medium text-gray-500">
             {getPriorityLabel(task.priority)}
           </span>
-          
+
           {/* Исполнитель */}
           {assignee && (
             <div className="flex items-center space-x-1">
@@ -114,22 +129,25 @@ export function TaskCard({ task, users }: TaskCardProps) {
             <div className="flex items-center space-x-1">
               <ClockIcon className="w-3 h-3" />
               <span>
-                {task.actualHours 
+                {task.actualHours
                   ? `${task.actualHours}/${task.estimatedHours}ч`
-                  : `${task.estimatedHours}ч`
-                }
+                  : `${task.estimatedHours}ч`}
               </span>
             </div>
           )}
 
           {/* Дедлайн */}
           {task.dueDate && (
-            <div className={`flex items-center space-x-1 ${isOverdue ? 'text-red-500' : ''}`}>
+            <div
+              className={`flex items-center space-x-1 ${
+                isOverdue ? "text-red-500" : ""
+              }`}
+            >
               <CalendarIcon className="w-3 h-3" />
               <span>
-                {new Date(task.dueDate).toLocaleDateString('ru-RU', {
-                  day: '2-digit',
-                  month: '2-digit'
+                {new Date(task.dueDate).toLocaleDateString("ru-RU", {
+                  day: "2-digit",
+                  month: "2-digit",
                 })}
               </span>
             </div>
@@ -138,9 +156,7 @@ export function TaskCard({ task, users }: TaskCardProps) {
 
         {/* Индикатор просроченности */}
         {isOverdue && (
-          <div className="text-xs text-red-500 font-medium">
-            Просрочено
-          </div>
+          <div className="text-xs text-red-500 font-medium">Просрочено</div>
         )}
       </div>
     </div>
