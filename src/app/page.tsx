@@ -1,11 +1,12 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Board, Column, Task, User } from '@/types';
-import { KanbanBoard } from '@/components/KanbanBoard';
-import { BoardSelector } from '@/components/BoardSelector';
-import { UserSelector } from '@/components/UserSelector';
-import { MaterialLibrary } from '@/components/MaterialLibrary';
+import { useState, useEffect } from "react";
+import { Board, Column, Task, User } from "@/types";
+import { KanbanBoard } from "@/components/KanbanBoard";
+import { BoardSelector } from "@/components/BoardSelector";
+import { UserSelector } from "@/components/UserSelector";
+import { MaterialLibrary } from "@/components/MaterialLibrary";
+import AdminRolePanel from "@/components/AdminRolePanel";
 
 export default function Home() {
   const [boards, setBoards] = useState<Board[]>([]);
@@ -15,7 +16,7 @@ export default function Home() {
   const [users, setUsers] = useState<User[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'kanban' | 'materials'>('kanban');
+  const [activeTab, setActiveTab] = useState<"kanban" | "materials">("kanban");
 
   // Загрузка данных при инициализации
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function Home() {
   const loadInitialData = async () => {
     try {
       // Загружаем пользователей
-      const usersResponse = await fetch('/api/users');
+      const usersResponse = await fetch("/api/users");
       const usersData = await usersResponse.json();
       if (usersData.success) {
         setUsers(usersData.data);
@@ -41,7 +42,7 @@ export default function Home() {
       }
 
       // Загружаем доски
-      const boardsResponse = await fetch('/api/boards');
+      const boardsResponse = await fetch("/api/boards");
       const boardsData = await boardsResponse.json();
       if (boardsData.success) {
         setBoards(boardsData.data);
@@ -51,7 +52,7 @@ export default function Home() {
         }
       }
     } catch (error) {
-      console.error('Ошибка при загрузке данных:', error);
+      console.error("Ошибка при загрузке данных:", error);
     } finally {
       setIsLoading(false);
     }
@@ -73,7 +74,7 @@ export default function Home() {
         setTasks(tasksData.data);
       }
     } catch (error) {
-      console.error('Ошибка при загрузке данных доски:', error);
+      console.error("Ошибка при загрузке данных доски:", error);
     }
   };
 
@@ -89,10 +90,10 @@ export default function Home() {
     if (!selectedBoard || !currentUser) return;
 
     try {
-      const response = await fetch('/api/tasks', {
-        method: 'POST',
+      const response = await fetch("/api/tasks", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           ...taskData,
@@ -106,34 +107,42 @@ export default function Home() {
         setTasks(prev => [...prev, data.data]);
       }
     } catch (error) {
-      console.error('Ошибка при создании задачи:', error);
+      console.error("Ошибка при создании задачи:", error);
     }
   };
 
-  const handleTaskMove = async (taskId: string, newColumnId: string, newPosition: number) => {
+  const handleTaskMove = async (
+    taskId: string,
+    newColumnId: string,
+    newPosition: number
+  ) => {
     try {
-      const response = await fetch('/api/tasks', {
-        method: 'PUT',
+      const response = await fetch("/api/tasks", {
+        method: "PUT",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          updates: [{ id: taskId, columnId: newColumnId, position: newPosition }]
+          updates: [
+            { id: taskId, columnId: newColumnId, position: newPosition },
+          ],
         }),
       });
 
       const data = await response.json();
       if (data.success) {
         // Обновляем локальное состояние
-        setTasks(prev => prev.map(task => {
-          if (task.id === taskId) {
-            return { ...task, columnId: newColumnId, position: newPosition };
-          }
-          return task;
-        }));
+        setTasks(prev =>
+          prev.map(task => {
+            if (task.id === taskId) {
+              return { ...task, columnId: newColumnId, position: newPosition };
+            }
+            return task;
+          })
+        );
       }
     } catch (error) {
-      console.error('Ошибка при перемещении задачи:', error);
+      console.error("Ошибка при перемещении задачи:", error);
     }
   };
 
@@ -156,33 +165,43 @@ export default function Home() {
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-gray-900">Мини-СРМ</h1>
-              
+
               {/* Табы навигации */}
               <nav className="flex space-x-4">
                 <button
-                  onClick={() => setActiveTab('kanban')}
+                  onClick={() => setActiveTab("kanban")}
                   className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    activeTab === 'kanban'
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    activeTab === "kanban"
+                      ? "bg-blue-100 text-blue-700"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                   }`}
                 >
                   Канбан-доска
                 </button>
                 <button
-                  onClick={() => setActiveTab('materials')}
+                  onClick={() => setActiveTab("materials")}
                   className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    activeTab === 'materials'
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    activeTab === "materials"
+                      ? "bg-blue-100 text-blue-700"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                   }`}
                 >
                   Материалы
                 </button>
+                <button
+                  onClick={() => setActiveTab("roles")}
+                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    activeTab === "roles"
+                      ? "bg-blue-100 text-blue-700"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  }`}
+                >
+                  Роли
+                </button>
               </nav>
 
               {/* Селектор доски только для канбана */}
-              {activeTab === 'kanban' && selectedBoard && (
+              {activeTab === "kanban" && selectedBoard && (
                 <BoardSelector
                   boards={boards}
                   selectedBoard={selectedBoard}
@@ -203,7 +222,7 @@ export default function Home() {
 
       {/* Основной контент */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {activeTab === 'kanban' ? (
+        {activeTab === "kanban" ? (
           selectedBoard ? (
             <KanbanBoard
               board={selectedBoard}
@@ -224,8 +243,10 @@ export default function Home() {
               </p>
             </div>
           )
-        ) : (
+        ) : activeTab === "materials" ? (
           <MaterialLibrary currentUser={currentUser} />
+        ) : (
+          <AdminRolePanel />
         )}
       </main>
     </div>
