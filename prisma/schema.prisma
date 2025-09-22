@@ -212,3 +212,36 @@ model Permission {
   @@unique([userId, boardId])
   @@map("permissions")
 }
+
+/// === RBAC: Roles & Assignments ===
+/// У нас уже есть model Permission (для board-level). Для ролей используем JSON.
+
+// Роль — имя + JSON с permissions (ключи вида "task.create", "gallery.view" и т.д.)
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  // permissions можно хранить как объект { "task.create": true, "task.view.own": true }
+  permissions Json     @default("{}")
+  // Какие роли может назначлять эта роль (опционально) — массив id ролей или пустой
+  canAssign   Json?    // example: ["roleId1","roleId2"]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users UserRoleAssignment[]
+
+  @@map("roles")
+}
+
+// Связка User <-> Role (M:N)
+model UserRoleAssignment {
+  id     String @id @default(cuid())
+  userId String
+  roleId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+}

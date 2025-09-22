@@ -196,7 +196,7 @@ export default function Home() {
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                   }`}
                 >
-                  Роли
+                  Админ-панель
                 </button>
               </nav>
 

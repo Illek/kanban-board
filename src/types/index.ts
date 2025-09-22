@@ -7,6 +7,8 @@ import type {
   Material as PrismaMaterial,
   Comment as PrismaComment,
   Permission as PrismaPermission,
+  Role as PrismaRole,
+  UserRoleAssignment as PrismaUserRoleAssignment,
 } from "@prisma/client";
 
 import {
@@ -24,6 +26,8 @@ export type Task = PrismaTask;
 export type Material = PrismaMaterial;
 export type Comment = PrismaComment;
 export type Permission = PrismaPermission;
+export type Role = PrismaRole;
+export type UserRoleAssignment = PrismaUserRoleAssignment;
 
 // Реэкспортируем энумы
 export { UserRole, TaskStatus, TaskPriority, MaterialType };
