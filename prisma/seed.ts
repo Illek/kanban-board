@@ -20,6 +20,10 @@ async function main() {
   await prisma.column.deleteMany({});
   await prisma.boardMember.deleteMany({});
   await prisma.board.deleteMany({});
+  await prisma.rolePermission.deleteMany({}); // Добавить эту строку
+  await prisma.userRoleAssignment.deleteMany({}); // Добавить эту строку
+  await prisma.role.deleteMany({}); // Добавить эту строку
+  await prisma.systemPermission.deleteMany({}); // Добавить эту строку
   await prisma.user.deleteMany({});
 
   console.log("👥 Создание пользователей...");
@@ -283,78 +287,256 @@ async function main() {
     ],
   });
 
-  console.log("👩‍🚀 Добавляем дефолтные роли");
+  console.log("👩‍🚀 Добавляем системные разрешения...");
 
-  // Добавляем дефолтные роли
-  const defaultRoles = [
+  // Сначала создаём системные разрешения
+  const systemPermissions = [
+    { key: "user.manage", description: "Управление пользователями" },
+    { key: "role.manage", description: "Управление ролями" },
+    { key: "task.full", description: "Полные права на задачи" },
+    { key: "gallery.full", description: "Полные права на галерею" },
+    { key: "settings.manage", description: "Управление настройками" },
+    { key: "task.create", description: "Создание задач" },
+    { key: "task.view.own", description: "Просмотр своих задач" },
+    { key: "task.chat", description: "Чат в задачах" },
     {
-      name: "Admin",
-      permissions: {
-        // Admin = все права
-        "user.manage": true,
-        "role.manage": true,
-        "task.full": true,
-        "gallery.full": true,
-        "settings.manage": true,
-      },
+      key: "task.download.result",
+      description: "Скачивание результатов задач",
     },
+    { key: "task.view.team", description: "Просмотр задач команды" },
+    { key: "task.assign.designer", description: "Назначение дизайнеров" },
+    { key: "user.add.designer", description: "Добавление дизайнеров" },
+    { key: "task.reassign", description: "Переназначение задач" },
+    { key: "gallery.view.team", description: "Просмотр галереи команды" },
+    { key: "task.take", description: "Взятие задач в работу" },
+    { key: "task.view.assigned", description: "Просмотр назначенных задач" },
     {
-      name: "Guest",
-      permissions: {
-        "task.create": true,
-        "task.view.own": true,
-        "task.chat": true,
-        "task.download.result": true,
-      },
+      key: "task.edit.progress",
+      description: "Редактирование прогресса задач",
     },
-    {
-      name: "TeamLead Buyers",
-      permissions: {
-        "task.create": true,
-        "task.view.team": true,
-        "task.assign.designer": true,
-      },
-    },
-    {
-      name: "TeamLead Designers",
-      permissions: {
-        "user.add.designer": true,
-        "task.assign.designer": true,
-        "task.reassign": true,
-        "task.view.team": true,
-        "gallery.view.team": true,
-      },
-    },
-    {
-      name: "Designer",
-      permissions: {
-        "task.take": true,
-        "task.view.assigned": true,
-        "task.edit.progress": true,
-        "task.set.deadline": true,
-        "task.chat": true,
-        "task.upload.result": true,
-        "gallery.view.own": true,
-      },
-    },
-    {
-      name: "Buyer",
-      permissions: {
-        "task.create": true,
-        "task.view.own": true,
-        "task.edit.own": true,
-        "task.chat": true,
-        "gallery.view.own": true,
-        "gallery.view.shared": true,
-      },
-    },
+    { key: "task.set.deadline", description: "Установка дедлайнов" },
+    { key: "task.upload.result", description: "Загрузка результатов" },
+    { key: "gallery.view.own", description: "Просмотр своей галереи" },
+    { key: "task.edit.own", description: "Редактирование своих задач" },
+    { key: "gallery.view.shared", description: "Просмотр общей галереи" },
   ];
 
-  for (const r of defaultRoles) {
-    await prisma.role.upsert({
-      where: { name: r.name },
-      update: { permissions: r.permissions },
-      create: { name: r.name, permissions: r.permissions },
+  // Создаём системные разрешения
+  for (const perm of systemPermissions) {
+    await prisma.systemPermission.upsert({
+      where: { key: perm.key },
+      update: { description: perm.description },
+      create: perm,
+    });
+  }
+
+  console.log("👩‍🚀 Добавляем дефолтные роли");
+
+  // Создаём роли
+  const adminRole = await prisma.role.upsert({
+    where: { name: "Admin" },
+    update: {},
+    create: {
+      name: "Admin",
+      description: "Администратор системы",
+    },
+  });
+
+  const guestRole = await prisma.role.upsert({
+    where: { name: "Guest" },
+    update: {},
+    create: {
+      name: "Guest",
+      description: "Гостевая роль",
+    },
+  });
+
+  const teamLeadBuyersRole = await prisma.role.upsert({
+    where: { name: "TeamLead Buyers" },
+    update: {},
+    create: {
+      name: "TeamLead Buyers",
+      description: "Тимлид покупателей",
+    },
+  });
+
+  const teamLeadDesignersRole = await prisma.role.upsert({
+    where: { name: "TeamLead Designers" },
+    update: {},
+    create: {
+      name: "TeamLead Designers",
+      description: "Тимлид дизайнеров",
+    },
+  });
+
+  const designerRole = await prisma.role.upsert({
+    where: { name: "Designer" },
+    update: {},
+    create: {
+      name: "Designer",
+      description: "Дизайнер",
+    },
+  });
+
+  const buyerRole = await prisma.role.upsert({
+    where: { name: "Buyer" },
+    update: {},
+    create: {
+      name: "Buyer",
+      description: "Покупатель",
+    },
+  });
+
+  // Назначаем разрешения ролям
+  console.log("🔐 Назначаем разрешения ролям...");
+
+  // Admin - все права
+  const adminPermissions = [
+    "user.manage",
+    "role.manage",
+    "task.full",
+    "gallery.full",
+    "settings.manage",
+  ];
+
+  for (const permKey of adminPermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionKey: {
+          roleId: adminRole.id,
+          permissionKey: permKey,
+        },
+      },
+      update: {},
+      create: {
+        roleId: adminRole.id,
+        permissionKey: permKey,
+      },
+    });
+  }
+
+  // Guest permissions
+  const guestPermissions = [
+    "task.create",
+    "task.view.own",
+    "task.chat",
+    "task.download.result",
+  ];
+
+  for (const permKey of guestPermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionKey: {
+          roleId: guestRole.id,
+          permissionKey: permKey,
+        },
+      },
+      update: {},
+      create: {
+        roleId: guestRole.id,
+        permissionKey: permKey,
+      },
+    });
+  }
+
+  // TeamLead Buyers permissions
+  const teamLeadBuyersPermissions = [
+    "task.create",
+    "task.view.team",
+    "task.assign.designer",
+  ];
+
+  for (const permKey of teamLeadBuyersPermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionKey: {
+          roleId: teamLeadBuyersRole.id,
+          permissionKey: permKey,
+        },
+      },
+      update: {},
+      create: {
+        roleId: teamLeadBuyersRole.id,
+        permissionKey: permKey,
+      },
+    });
+  }
+
+  // TeamLead Designers permissions
+  const teamLeadDesignersPermissions = [
+    "user.add.designer",
+    "task.assign.designer",
+    "task.reassign",
+    "task.view.team",
+    "gallery.view.team",
+  ];
+
+  for (const permKey of teamLeadDesignersPermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionKey: {
+          roleId: teamLeadDesignersRole.id,
+          permissionKey: permKey,
+        },
+      },
+      update: {},
+      create: {
+        roleId: teamLeadDesignersRole.id,
+        permissionKey: permKey,
+      },
+    });
+  }
+
+  // Designer permissions
+  const designerPermissions = [
+    "task.take",
+    "task.view.assigned",
+    "task.edit.progress",
+    "task.set.deadline",
+    "task.chat",
+    "task.upload.result",
+    "gallery.view.own",
+  ];
+
+  for (const permKey of designerPermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionKey: {
+          roleId: designerRole.id,
+          permissionKey: permKey,
+        },
+      },
+      update: {},
+      create: {
+        roleId: designerRole.id,
+        permissionKey: permKey,
+      },
+    });
+  }
+
+  // Buyer permissions
+  const buyerPermissions = [
+    "task.create",
+    "task.view.own",
+    "task.edit.own",
+    "task.chat",
+    "gallery.view.own",
+    "gallery.view.shared",
+  ];
+
+  for (const permKey of buyerPermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionKey: {
+          roleId: buyerRole.id,
+          permissionKey: permKey,
+        },
+      },
+      update: {},
+      create: {
+        roleId: buyerRole.id,
+        permissionKey: permKey,
+      },
     });
   }
 

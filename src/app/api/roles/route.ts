@@ -3,28 +3,42 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
-  const roles = await prisma.role.findMany({ orderBy: { name: "asc" } });
-  return NextResponse.json({ success: true, data: roles });
+  try {
+    const roles = await prisma.role.findMany({
+      include: {
+        // выдаём связь RolePermission и вложенные SystemPermission
+        permissions: { include: { permission: true } },
+      },
+      orderBy: { name: "asc" },
+    });
+    return NextResponse.json({ success: true, data: roles });
+  } catch (err) {
+    console.error("GET /api/roles error", err);
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: Request) {
-  const body = await req.json();
-  const { name, description, permissions, canAssign } = body;
+  try {
+    const { name, description } = await req.json();
+    if (!name)
+      return NextResponse.json(
+        { success: false, error: "Name required" },
+        { status: 400 }
+      );
 
-  if (!name)
+    const role = await prisma.role.create({
+      data: { name, description: description ?? null },
+    });
+    return NextResponse.json({ success: true, data: role });
+  } catch (err) {
+    console.error("POST /api/roles error", err);
     return NextResponse.json(
-      { success: false, error: "Name required" },
-      { status: 400 }
+      { success: false, error: "Server error" },
+      { status: 500 }
     );
-
-  const role = await prisma.role.create({
-    data: {
-      name,
-      description: description ?? null,
-      permissions: permissions ?? {},
-      canAssign: canAssign ?? null,
-    },
-  });
-
-  return NextResponse.json({ success: true, data: role });
+  }
 }

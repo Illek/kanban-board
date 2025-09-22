@@ -15,6 +15,7 @@ CREATE TABLE "columns" (
     "name" TEXT NOT NULL,
     "color" TEXT,
     "position" INTEGER NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'TODO',
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
     "boardId" TEXT NOT NULL,
@@ -33,12 +34,15 @@ CREATE TABLE "tasks" (
     "updatedAt" DATETIME NOT NULL,
     "dueDate" DATETIME,
     "estimatedHours" INTEGER,
+    "actualHours" INTEGER,
     "tags" TEXT NOT NULL DEFAULT '[]',
     "createdBy" TEXT NOT NULL,
     "assigneeId" TEXT,
+    "boardId" TEXT NOT NULL,
     "columnId" TEXT NOT NULL,
     CONSTRAINT "tasks_createdBy_fkey" FOREIGN KEY ("createdBy") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "tasks_assigneeId_fkey" FOREIGN KEY ("assigneeId") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "tasks_boardId_fkey" FOREIGN KEY ("boardId") REFERENCES "boards" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "tasks_columnId_fkey" FOREIGN KEY ("columnId") REFERENCES "columns" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
@@ -73,7 +77,7 @@ CREATE TABLE "board_members" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "boardId" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "joinedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "board_members_boardId_fkey" FOREIGN KEY ("boardId") REFERENCES "boards" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "board_members_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
@@ -136,13 +140,20 @@ CREATE TABLE "role_permissions" (
 );
 
 -- CreateTable
-CREATE TABLE "Permission" (
+CREATE TABLE "permissions" (
     "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "boardId" TEXT NOT NULL,
+    "canView" BOOLEAN NOT NULL DEFAULT true,
+    "canEdit" BOOLEAN NOT NULL DEFAULT false,
+    "canDelete" BOOLEAN NOT NULL DEFAULT false,
+    "canManageUsers" BOOLEAN NOT NULL DEFAULT false,
     "canCreateTasks" BOOLEAN NOT NULL DEFAULT false,
     "canEditOwnTasks" BOOLEAN NOT NULL DEFAULT false,
     "canDeleteTasks" BOOLEAN NOT NULL DEFAULT false,
-    "userId" TEXT NOT NULL,
-    CONSTRAINT "Permission_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "permissions_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "permissions_boardId_fkey" FOREIGN KEY ("boardId") REFERENCES "boards" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- CreateIndex
@@ -167,4 +178,4 @@ CREATE UNIQUE INDEX "SystemPermission_key_key" ON "SystemPermission"("key");
 CREATE UNIQUE INDEX "role_permissions_roleId_permissionKey_key" ON "role_permissions"("roleId", "permissionKey");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Permission_userId_key" ON "Permission"("userId");
+CREATE UNIQUE INDEX "permissions_userId_boardId_key" ON "permissions"("userId", "boardId");
