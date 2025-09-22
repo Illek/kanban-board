@@ -1,88 +1,56 @@
-// src/app/api/roles/[id]/route.ts
+// src/app/api/roles/[id]/route.ts (ПРИМЕР)
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { PrismaClient } from "@prisma/client";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const role = await prisma.role.findUnique({
-      where: { id: params.id },
-      include: { permissions: { include: { permission: true } } },
-    });
-    if (!role)
-      return NextResponse.json(
-        { success: false, error: "Role not found" },
-        { status: 404 }
-      );
-    return NextResponse.json({ success: true, data: role });
-  } catch (err) {
-    console.error("GET /api/roles/[id] error", err);
-    return NextResponse.json(
-      { success: false, error: "Server error" },
-      { status: 500 }
-    );
-  }
-}
+const prisma = new PrismaClient();
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  try {
-    const roleId = params.id;
-    const body = await req.json();
-    const { permissionId, enabled } = body as {
-      permissionId?: string;
-      enabled?: boolean;
-    };
+  const { id: roleId } = params;
+  const { permissionKey, enabled } = await req.json();
 
-    if (!permissionId)
-      return NextResponse.json(
-        { success: false, error: "permissionId required" },
-        { status: 400 }
-      );
-
-    if (enabled) {
-      // добавить связь (skipDuplicates)
-      await prisma.rolePermission.createMany({
-        data: [{ roleId, permissionId }],
-        skipDuplicates: true,
-      });
-    } else {
-      // удалить связь
-      await prisma.rolePermission.deleteMany({
-        where: { roleId, permissionId },
-      });
-    }
-
-    const role = await prisma.role.findUnique({
-      where: { id: roleId },
-      include: { permissions: { include: { permission: true } } },
-    });
-
-    return NextResponse.json({ success: true, data: role });
-  } catch (err) {
-    console.error("PATCH /api/roles/[id] error", err);
+  if (!permissionKey || typeof enabled !== "boolean") {
     return NextResponse.json(
-      { success: false, error: "Server error" },
-      { status: 500 }
+      { success: false, error: "Invalid request body" },
+      { status: 400 }
     );
   }
-}
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
   try {
-    await prisma.role.delete({ where: { id: params.id } });
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    console.error("DELETE /api/roles/[id] error", err);
+    if (enabled) {
+      await prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionKey: {
+            roleId: roleId,
+            permissionKey: permissionKey,
+          },
+        },
+        update: {},
+        create: {
+          roleId: roleId,
+          permissionKey: permissionKey,
+        },
+      });
+    } else {
+      await prisma.rolePermission.delete({
+        where: {
+          roleId_permissionKey: {
+            roleId: roleId,
+            permissionKey: permissionKey,
+          },
+        },
+      });
+    }
+    return NextResponse.json({
+      success: true,
+      message: "Permission toggled successfully",
+    });
+  } catch (error) {
+    console.error("Failed to toggle permission:", error);
     return NextResponse.json(
-      { success: false, error: "Server error" },
+      { success: false, error: "Internal Server Error" },
       { status: 500 }
     );
   }

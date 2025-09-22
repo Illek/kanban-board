@@ -220,7 +220,7 @@
   font-size: 0.875rem;
   color: var(--text-primary);
   font-family: "SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace;
-  line-height: 1.4;
+  line-height: 1;
 }
 
 /* Подсветка для различных типов разрешений */
