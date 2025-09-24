@@ -352,13 +352,23 @@ export default function AdminRolePanel() {
       return;
     }
 
-    // Здесь будет логика удаления через API
-    // Пока только UI
-    setRoles(prev => prev.filter(r => r.id !== roleId));
-    setOriginalRoles(prev => prev.filter(r => r.id !== roleId));
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/roles/${roleId}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.error("Delete role failed:", json);
+        alert("Ошибка при удалении роли: " + (json?.error || res.status));
+        return;
+      }
 
-    if (selectedRole?.id === roleId) {
-      setSelectedRole(roles.find(r => r.id !== roleId) || null);
+      // Перезагрузим данные с сервера, чтобы UI синхронизировался с DB
+      await load();
+    } catch (err) {
+      console.error("Failed to delete role:", err);
+      alert("Ошибка сети при удалении роли");
+    } finally {
+      setLoading(false);
     }
   };
 

@@ -1,84 +1,68 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { ApiResponse } from '@/types';
-import { User as PrismaUser, UserRole } from '@prisma/client';
+// src/app/api/users/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
-type User = PrismaUser;
+/**
+ * GET /api/users  - вернуть список пользователей с их назначенными ролями
+ * POST /api/users - создать пользователя { email, name, initialRoleId? }
+ */
 
-// GET /api/users - получить всех пользователей
-export async function GET(request: NextRequest): Promise<NextResponse<ApiResponse<User[]>>> {
+export async function GET() {
   try {
     const users = await prisma.user.findMany({
-      orderBy: {
-        createdAt: 'desc'
-      }
+      include: {
+        roles: {
+          include: { role: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
     });
-
-    return NextResponse.json({
-      success: true,
-      data: users,
-      message: 'Пользователи получены успешно'
-    });
+    return NextResponse.json({ success: true, data: users });
   } catch (error) {
-    console.error('Ошибка при получении пользователей:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при получении пользователей'
-    }, { status: 500 });
+    console.error("GET /api/users error:", error);
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }
 
-// POST /api/users - создать нового пользователя
-export async function POST(request: NextRequest): Promise<NextResponse<ApiResponse<User>>> {
+export async function POST(req: NextRequest) {
   try {
-    const body = await request.json();
-    const { email, name, role } = body;
+    const body = await req.json();
+    const { email, name, initialRoleId } = body ?? {};
 
-    if (!email || !name || !role) {
-      return NextResponse.json({
-        success: false,
-        error: 'Обязательные поля: email, name, role'
-      }, { status: 400 });
-    }
-
-    // Проверка валидности роли
-    if (!Object.values(UserRole).includes(role)) {
-      return NextResponse.json({
-        success: false,
-        error: 'Недопустимая роль пользователя'
-      }, { status: 400 });
-    }
-
-    // Проверка на существующий email
-    const existingUser = await prisma.user.findUnique({
-      where: { email }
-    });
-
-    if (existingUser) {
-      return NextResponse.json({
-        success: false,
-        error: 'Пользователь с таким email уже существует'
-      }, { status: 409 });
+    if (!email) {
+      return NextResponse.json(
+        { success: false, error: "Email is required" },
+        { status: 400 }
+      );
     }
 
     const newUser = await prisma.user.create({
       data: {
         email,
-        name,
-        role,
-      }
+        name: name ?? "",
+      },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: newUser,
-      message: 'Пользователь создан успешно'
-    }, { status: 201 });
+    // При необходимости добавить начальную роль в таблицу user_roles
+    if (initialRoleId) {
+      try {
+        await prisma.userRoleAssignment.create({
+          data: { userId: newUser.id, roleId: initialRoleId },
+        });
+      } catch (e) {
+        // ignore unique constraint if already exists
+      }
+    }
+
+    return NextResponse.json({ success: true, data: newUser }, { status: 201 });
   } catch (error) {
-    console.error('Ошибка при создании пользователя:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при создании пользователя'
-    }, { status: 500 });
+    console.error("POST /api/users error:", error);
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }
