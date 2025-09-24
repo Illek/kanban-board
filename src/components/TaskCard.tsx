@@ -59,7 +59,16 @@ export function TaskCard({ task, users }: TaskCardProps) {
         return "bg-gray-50";
     }
   };
-
+  const saveTask = async (id, updates) => {
+    const res = await fetch(`/api/tasks/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(updates),
+      headers: { "Content-Type": "application/json" },
+    });
+    const json = await res.json();
+    if (json.success)
+      setTasks(prev => prev.map(t => (t.id === id ? json.data : t)));
+  };
   const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
 
   // Универсальный парсер тегов

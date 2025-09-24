@@ -338,7 +338,7 @@ async function main() {
     update: {},
     create: {
       name: "Admin",
-      description: "Администратор системы",
+      description: "Администратор",
     },
   });
 
