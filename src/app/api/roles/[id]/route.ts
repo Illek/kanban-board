@@ -6,9 +6,9 @@ const prisma = new PrismaClient();
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id: roleId } = params;
+  const { id: roleId } = await params;
   const { permissionKey, enabled } = await req.json();
 
   if (!permissionKey || typeof enabled !== "boolean") {

@@ -4,9 +4,9 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const userId = params.id;
+  const { id: userId } = await params;
   const body = await req.json();
   const roleIds: string[] = Array.isArray(body.roleIds) ? body.roleIds : [];
 
@@ -16,7 +16,7 @@ export async function POST(
   if (roleIds.length > 0) {
     const data = roleIds.map(roleId => ({ userId, roleId }));
     // createMany (итого: несколько записей)
-    await prisma.userRoleAssignment.createMany({ data, skipDuplicates: true });
+    await prisma.userRoleAssignment.createMany({ data });
   }
 
   const userRoles = await prisma.userRoleAssignment.findMany({
