@@ -6,7 +6,8 @@ import { KanbanBoard } from "@/components/KanbanBoard";
 import { BoardSelector } from "@/components/BoardSelector";
 import { UserSelector } from "@/components/UserSelector";
 import { MaterialLibrary } from "@/components/MaterialLibrary";
-import AdminRolePanel from "@/components/AdminRolePanel";
+import { AdminRolePanel } from "@/components/AdminRolePanel";
+import { AdminUsersPanel } from "@/components/AdminUsersPanel";
 
 export default function Home() {
   const [boards, setBoards] = useState<Board[]>([]);
@@ -198,6 +199,16 @@ export default function Home() {
                 >
                   Админ-панель
                 </button>
+                <button
+                  onClick={() => setActiveTab("users")}
+                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    activeTab === "users"
+                      ? "bg-blue-100 text-blue-700"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  }`}
+                >
+                  Пользователи
+                </button>
               </nav>
 
               {/* Селектор доски только для канбана */}
@@ -245,8 +256,10 @@ export default function Home() {
           )
         ) : activeTab === "materials" ? (
           <MaterialLibrary currentUser={currentUser} />
-        ) : (
+        ) : activeTab === "roles" ? (
           <AdminRolePanel />
+        ) : (
+          <AdminUsersPanel />
         )}
       </main>
     </div>

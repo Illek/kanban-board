@@ -110,7 +110,7 @@ const PERMISSION_GROUPS: Record<
   },
 };
 
-export default function AdminRolePanel() {
+export function AdminRolePanel() {
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [originalRoles, setOriginalRoles] = useState<RoleItem[]>([]);
   const [allPermissions, setAllPermissions] = useState<PermissionKey[]>([]);
