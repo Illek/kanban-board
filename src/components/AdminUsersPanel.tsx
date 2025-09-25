@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 
+// Вместо кастомного типа используйте готовый
 type RoleItem = { id: string; name: string };
 type UserItem = {
   id: string;
   email: string;
   name: string;
+  password?: string;
   createdAt: string;
   roles?: { id: string; role: RoleItem }[];
 };
@@ -22,6 +25,9 @@ export function AdminUsersPanel() {
   const [form, setForm] = useState({ email: "", name: "", initialRoleId: "" });
   const [hasChanges, setHasChanges] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -243,6 +249,30 @@ export function AdminUsersPanel() {
     (total, user) => total + (user.roles?.length || 0),
     0
   );
+
+  const handlePasswordChange = async () => {
+    if (!editing || !newPassword) return;
+
+    try {
+      const response = await fetch(`/api/users/${editing.id}/password`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPassword }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setNewPassword("");
+        setIsChangingPassword(false);
+        alert("Пароль успешно изменен");
+      } else {
+        alert(data.error || "Ошибка при смене пароля");
+      }
+    } catch (error) {
+      console.error("Ошибка при смене пароля:", error);
+      alert("Произошла ошибка при смене пароля");
+    }
+  };
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -497,6 +527,7 @@ export function AdminUsersPanel() {
       {!isCollapsed && (
         <div className="grid grid-cols-12 gap-6">
           {/* Левая панель - список пользователей */}
+
           <div className="col-span-12 lg:col-span-4">
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
               <div className="flex justify-between items-center p-4 bg-gray-50 border-b border-gray-200">
@@ -734,6 +765,83 @@ export function AdminUsersPanel() {
                     </div>
                   </div>
 
+                  {/* Пароль */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-sm font-medium text-gray-700">
+                        Пароль
+                      </label>
+                      <button
+                        onClick={() =>
+                          setIsChangingPassword(!isChangingPassword)
+                        }
+                        className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                      >
+                        {isChangingPassword ? "Отменить" : "Изменить пароль"}
+                      </button>
+                    </div>
+
+                    {!isChangingPassword ? (
+                      <div className="relative">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-10 bg-gray-50"
+                          value="••••••••"
+                          readOnly
+                        />
+                        <button
+                          type="button"
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                          onClick={() => setShowPassword(!showPassword)}
+                        >
+                          {showPassword ? (
+                            <EyeSlashIcon className="h-4 w-4 text-gray-400" />
+                          ) : (
+                            <EyeIcon className="h-4 w-4 text-gray-400" />
+                          )}
+                        </button>
+                      </div>
+                    ) : null}
+
+                    <p className="text-xs text-gray-500 mt-1">
+                      Пароль скрыт для безопасности
+                    </p>
+
+                    {/* Форма смены пароля */}
+                    {isChangingPassword && (
+                      <div className="border-t pt-4 mt-4">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Новый пароль
+                        </label>
+                        <div className="flex space-x-2">
+                          <input
+                            type="password"
+                            className="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            value={newPassword}
+                            onChange={e => setNewPassword(e.target.value)}
+                            placeholder="Введите новый пароль"
+                          />
+                          <button
+                            onClick={handlePasswordChange}
+                            disabled={!newPassword}
+                            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            Сохранить
+                          </button>
+                          <button
+                            onClick={() => {
+                              setIsChangingPassword(false);
+                              setNewPassword("");
+                            }}
+                            className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50"
+                          >
+                            Отмена
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Роли */}
                   <div>
                     <div className="flex items-center justify-between mb-4">
@@ -789,7 +897,11 @@ export function AdminUsersPanel() {
                   {/* Кнопки действий */}
                   <div className="flex space-x-3 pt-4 border-t border-gray-200 justify-between">
                     <button
-                      onClick={() => setEditing(null)}
+                      onClick={() => {
+                        setEditing(null);
+                        setIsChangingPassword(false);
+                        setNewPassword("");
+                      }}
                       className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
                     >
                       Закрыть

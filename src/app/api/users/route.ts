@@ -10,18 +10,28 @@ import { prisma } from "@/lib/prisma";
 export async function GET() {
   try {
     const users = await prisma.user.findMany({
-      include: {
-        roles: {
-          include: { role: true },
-        },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        avatar: true,
+        createdAt: true,
+        updatedAt: true,
+        // Не включаем password в ответ
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: {
+        createdAt: "desc",
+      },
     });
-    return NextResponse.json({ success: true, data: users });
+
+    return NextResponse.json({
+      success: true,
+      data: users,
+    });
   } catch (error) {
-    console.error("GET /api/users error:", error);
     return NextResponse.json(
-      { success: false, error: "Server error" },
+      { success: false, error: "Ошибка при загрузке пользователей" },
       { status: 500 }
     );
   }

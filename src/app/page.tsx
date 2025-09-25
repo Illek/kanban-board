@@ -8,6 +8,7 @@ import { UserSelector } from "@/components/UserSelector";
 import { MaterialLibrary } from "@/components/MaterialLibrary";
 import { AdminRolePanel } from "@/components/AdminRolePanel";
 import { AdminUsersPanel } from "@/components/AdminUsersPanel";
+import { AuthForm } from "@/components/AuthForm";
 
 export default function Home() {
   const [boards, setBoards] = useState<Board[]>([]);
@@ -17,20 +18,44 @@ export default function Home() {
   const [users, setUsers] = useState<User[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"kanban" | "materials">("kanban");
+  const [activeTab, setActiveTab] = useState<
+    "kanban" | "materials" | "roles" | "users"
+  >("kanban");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Загрузка данных при инициализации
+  // Проверяем аутентификацию при загрузке
   useEffect(() => {
-    loadInitialData();
+    const savedUser = localStorage.getItem("currentUser");
+    if (savedUser) {
+      setCurrentUser(JSON.parse(savedUser));
+      setIsAuthenticated(true);
+      loadInitialData();
+    } else {
+      setIsLoading(false);
+    }
   }, []);
 
-  // Загрузка колонок и задач при смене доски
-  useEffect(() => {
-    if (selectedBoard) {
-      loadBoardData(selectedBoard.id);
+  const handleAuthSuccess = () => {
+    const savedUser = localStorage.getItem("currentUser");
+    if (savedUser) {
+      setCurrentUser(JSON.parse(savedUser));
+      setIsAuthenticated(true);
+      loadInitialData();
     }
-  }, [selectedBoard]);
+  };
 
+  const handleLogout = () => {
+    localStorage.removeItem("currentUser");
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+    setBoards([]);
+    setSelectedBoard(null);
+    setColumns([]);
+    setTasks([]);
+    setUsers([]);
+  };
+
+  // Загрузка данных при инициализации
   const loadInitialData = async () => {
     try {
       // Загружаем пользователей
@@ -38,8 +63,6 @@ export default function Home() {
       const usersData = await usersResponse.json();
       if (usersData.success) {
         setUsers(usersData.data);
-        // Устанавливаем первого пользователя как текущего (для демо)
-        setCurrentUser(usersData.data[0]);
       }
 
       // Загружаем доски
@@ -58,6 +81,13 @@ export default function Home() {
       setIsLoading(false);
     }
   };
+
+  // Загрузка колонок и задач при смене доски
+  useEffect(() => {
+    if (selectedBoard && isAuthenticated) {
+      loadBoardData(selectedBoard.id);
+    }
+  }, [selectedBoard, isAuthenticated]);
 
   const loadBoardData = async (boardId: string) => {
     try {
@@ -85,6 +115,8 @@ export default function Home() {
 
   const handleUserSelect = (user: User) => {
     setCurrentUser(user);
+    // Сохраняем выбранного пользователя в localStorage
+    localStorage.setItem("currentUser", JSON.stringify(user));
   };
 
   const handleTaskCreate = async (taskData: Partial<Task>) => {
@@ -147,6 +179,10 @@ export default function Home() {
     }
   };
 
+  if (!isAuthenticated) {
+    return <AuthForm onSuccess={handleAuthSuccess} />;
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -160,9 +196,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Заголовок */}
+      {/* Заголовок с кнопкой выхода */}
       <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-gray-900">Мини-СРМ</h1>
@@ -220,19 +256,28 @@ export default function Home() {
                 />
               )}
             </div>
-            {currentUser && (
-              <UserSelector
-                users={users}
-                currentUser={currentUser}
-                onUserSelect={handleUserSelect}
-              />
-            )}
+
+            <div className="flex items-center space-x-4">
+              {currentUser && (
+                <UserSelector
+                  users={users}
+                  currentUser={currentUser}
+                  onUserSelect={handleUserSelect}
+                />
+              )}
+              <button
+                onClick={handleLogout}
+                className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                Выйти
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
       {/* Основной контент */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === "kanban" ? (
           selectedBoard ? (
             <KanbanBoard

@@ -18,8 +18,11 @@ import {
   MaterialType,
 } from "@prisma/client";
 
-// Реэкспортируем типы
-export type User = PrismaUser;
+// Расширяем типы Prisma для поддержки дополнительных полей
+export interface User extends Omit<PrismaUser, "password"> {
+  password?: string; // Делаем пароль опциональным для клиентской стороны
+}
+
 export type Board = PrismaBoard;
 export type Column = PrismaColumn;
 export type Task = PrismaTask;
@@ -75,3 +78,40 @@ export interface BoardStats {
   overdueTasks: number;
   completedThisWeek: number;
 }
+
+// Типы для аутентификации
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  user: User;
+  token?: string; // Для будущей реализации JWT
+}
+
+// Типы для форм
+export interface UserFormData {
+  name: string;
+  email: string;
+  password?: string;
+  role?: UserRole;
+}
+
+// Типы для компонентов
+export interface UserWithRoles extends User {
+  roles?: {
+    id: string;
+    role: Role;
+  }[];
+}
+
+// Утилиты для TypeScript
+export type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+export type Required<T, K extends keyof T> = T & Required<Pick<T, K>>;
