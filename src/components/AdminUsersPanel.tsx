@@ -22,7 +22,12 @@ export function AdminUsersPanel() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<UserItem | null>(null);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ email: "", name: "", initialRoleId: "" });
+  const [form, setForm] = useState({
+    email: "",
+    name: "",
+    initialRoleId: "",
+    password: "",
+  });
   const [hasChanges, setHasChanges] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -86,11 +91,18 @@ export function AdminUsersPanel() {
       const res = await fetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          password: form.password || "123456", // Передаем пароль
+        }),
       });
       const json = await res.json();
       if (!json.success) return alert(json.error || "Ошибка");
-      setForm({ email: "", name: "", initialRoleId: "" });
+
+      // Показываем сообщение о созданном пароле
+      alert(json.message || "Пользователь создан");
+
+      setForm({ email: "", name: "", initialRoleId: "", password: "" });
       setCreating(false);
       await load();
     } finally {
@@ -254,13 +266,18 @@ export function AdminUsersPanel() {
     if (!editing || !newPassword) return;
 
     try {
-      const response = await fetch(`/api/users/${editing.id}/password`, {
+      console.log(`Отправляем запрос на: /api/users/${editing.id}`);
+
+      const response = await fetch(`/api/users/${editing.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: newPassword }),
       });
 
+      console.log("Статус ответа:", response.status);
+
       const data = await response.json();
+
       if (data.success) {
         setNewPassword("");
         setIsChangingPassword(false);
@@ -270,7 +287,7 @@ export function AdminUsersPanel() {
       }
     } catch (error) {
       console.error("Ошибка при смене пароля:", error);
-      alert("Произошла ошибка при смене пароля");
+      alert(`Произошла ошибка при смене пароля: ${error.message}`);
     }
   };
 
@@ -741,6 +758,24 @@ export function AdminUsersPanel() {
                         }}
                         placeholder="Имя пользователя"
                       />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Пароль
+                      </label>
+                      <input
+                        type="password"
+                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-xs"
+                        placeholder="Оставьте пустым для пароля по умолчанию (123456)"
+                        value={form.password}
+                        onChange={e =>
+                          setForm({ ...form, password: e.target.value })
+                        }
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        Если оставить пустым, будет установлен пароль "123456"
+                      </p>
                     </div>
 
                     <div>

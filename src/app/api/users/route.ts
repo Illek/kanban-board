@@ -1,11 +1,7 @@
 // src/app/api/users/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-/**
- * GET /api/users  - вернуть список пользователей с их назначенными ролями
- * POST /api/users - создать пользователя { email, name, initialRoleId? }
- */
+import bcrypt from "bcryptjs";
 
 export async function GET() {
   try {
@@ -40,7 +36,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, name, initialRoleId } = body ?? {};
+    const { email, name, initialRoleId, password } = body ?? {};
 
     if (!email) {
       return NextResponse.json(
@@ -49,10 +45,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ВАЖНО: Создаем временный пароль если не передан
+    const defaultPassword = password || "123456"; // Временный пароль
+    const hashedPassword = await bcrypt.hash(defaultPassword, 12);
+
     const newUser = await prisma.user.create({
       data: {
         email,
         name: name ?? "",
+        password: hashedPassword, // ДОБАВЛЯЕМ ПАРОЛЬ!
+        role: "EXECUTOR", // По умолчанию исполнитель
       },
     });
 
@@ -67,7 +69,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, data: newUser }, { status: 201 });
+    // Не возвращаем пароль в ответе
+    const { password: _, ...userWithoutPassword } = newUser;
+
+    return NextResponse.json(
+      {
+        success: true,
+        data: userWithoutPassword,
+        message: password
+          ? "Пользователь создан с заданным паролем"
+          : "Пользователь создан с временным паролем '123456'",
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("POST /api/users error:", error);
     return NextResponse.json(

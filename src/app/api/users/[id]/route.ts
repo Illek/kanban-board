@@ -1,10 +1,11 @@
 // src/app/api/users/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import bcryptjs from "bcryptjs";
 
 /**
  * GET /api/users/:id
- * PATCH /api/users/:id  (body: { name?, email? })
+ * PATCH /api/users/:id  (body: { name?, email?, password? })
  * DELETE /api/users/:id
  */
 
@@ -42,11 +43,24 @@ export async function PATCH(
   const { id } = await params;
   try {
     const body = await req.json();
-    const { name, email } = body ?? {};
+    const { name, email, password } = body ?? {};
 
     const updateData: Record<string, any> = {};
+
     if (typeof name === "string") updateData.name = name;
     if (typeof email === "string") updateData.email = email;
+
+    // Обработка пароля
+    if (typeof password === "string") {
+      if (password.length < 6) {
+        return NextResponse.json(
+          { success: false, error: "Пароль должен быть не менее 6 символов" },
+          { status: 400 }
+        );
+      }
+      // Хешируем пароль
+      updateData.password = await bcryptjs.hash(password, 12);
+    }
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
@@ -59,7 +73,17 @@ export async function PATCH(
       where: { id },
       data: updateData,
     });
-    return NextResponse.json({ success: true, data: updated });
+
+    // Не возвращаем пароль в ответе
+    const { password: _, ...userWithoutPassword } = updated;
+
+    return NextResponse.json({
+      success: true,
+      data: userWithoutPassword,
+      message: password
+        ? "Пользователь и пароль успешно обновлены"
+        : "Пользователь успешно обновлен",
+    });
   } catch (error) {
     console.error("PATCH /api/users/:id error:", error);
     // Unique constraint handling
