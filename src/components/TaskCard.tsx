@@ -1,14 +1,24 @@
 "use client";
 
 import { Task, User, TaskPriority } from "@/types";
-import { UserIcon, ClockIcon, CalendarIcon } from "@heroicons/react/24/outline";
+import { useState } from "react";
+import { TaskEditModal } from "./TaskEditModal";
+import {
+  UserIcon,
+  ClockIcon,
+  CalendarIcon,
+  PencilIcon,
+} from "@heroicons/react/24/outline";
 
 interface TaskCardProps {
   task: Task;
   users: User[];
+  currentUser: User;
 }
 
-export function TaskCard({ task, users }: TaskCardProps) {
+export function TaskCard({ task, users, currentUser }: TaskCardProps) {
+  const [isEditing, setIsEditing] = useState(false);
+
   const assignee = users.find(user => user.id === task.assigneeId);
 
   const handleDragStart = (e: React.DragEvent) => {
@@ -59,35 +69,42 @@ export function TaskCard({ task, users }: TaskCardProps) {
         return "bg-gray-50";
     }
   };
-  const saveTask = async (id, updates) => {
-    const res = await fetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(updates),
-      headers: { "Content-Type": "application/json" },
-    });
-    const json = await res.json();
-    if (json.success)
-      setTasks(prev => prev.map(t => (t.id === id ? json.data : t)));
-  };
+
   const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
 
   // Универсальный парсер тегов
   const parseTags = (tags: unknown): string[] => {
     if (!tags) return [];
-
-    if (Array.isArray(tags)) {
-      return tags.map(String);
-    }
+    if (Array.isArray(tags)) return tags.map(String);
 
     if (typeof tags === "string") {
-      try {
-        // Если это JSON-массив: '["todo","urgent"]'
-        const parsed = JSON.parse(tags);
-        return Array.isArray(parsed) ? parsed.map(String) : [tags];
-      } catch {
-        // Если это просто строка с запятыми: "todo, urgent"
-        return tags.split(",").map(tag => tag.trim());
+      let val: any = tags;
+      val = val.trim();
+
+      // Пробуем распарсить как JSON
+      for (let i = 0; i < 2; i++) {
+        try {
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) {
+            return parsed.map(String);
+          } else {
+            val = parsed;
+          }
+        } catch {
+          break;
+        }
       }
+
+      // если это массив в виде "tag1, tag2"
+      if (val.indexOf(",") >= 0) {
+        return val
+          .split(",")
+          .map((t: string) => t.trim())
+          .filter(Boolean);
+      }
+
+      if (val.length) return [val];
+      return [];
     }
 
     return [];
@@ -96,103 +113,121 @@ export function TaskCard({ task, users }: TaskCardProps) {
   const taskTags = parseTags(task.tags);
 
   return (
-    <div
-      draggable
-      onDragStart={handleDragStart}
-      className={`bg-white rounded-lg shadow-sm p-4 cursor-move hover:shadow-md transition-shadow relative ${getCardBackgroundColor(
-        task.priority
-      )}`} // Здесь добавляем класс фона
-    >
-      {/* Маркер приоритета */}
+    <>
       <div
-        className={`absolute left-0 top-2 bottom-2 w-3 rounded-lg ${getPriorityColor(
+        draggable
+        onDragStart={handleDragStart}
+        className={`bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow relative ${getCardBackgroundColor(
           task.priority
         )}`}
-      />
+      >
+        {/* Маркер приоритета */}
+        <div
+          className={`absolute left-0 top-2 bottom-2 w-3 rounded-lg ${getPriorityColor(
+            task.priority
+          )}`}
+        />
 
-      {/* Контент с отступом от маркера */}
-      <div className="ml-5">
-        {/* Заголовок задачи */}
-        <h4 className="font-medium text-gray-900 mb-2 line-clamp-2">
-          {task.title}
-        </h4>
+        {/* Контент */}
+        <div className="ml-5">
+          <div className="flex items-start justify-between mb-2">
+            <h4 className="font-medium text-gray-900 line-clamp-2 flex-1 pr-2">
+              {task.title}
+            </h4>
 
-        {/* Описание */}
-        {task.description && (
-          <p className="text-sm text-gray-600 mb-3 line-clamp-3">
-            {task.description}
-          </p>
-        )}
-
-        {/* Теги */}
-        {taskTags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-3">
-            {taskTags.map(tag => (
-              <span
-                key={tag}
-                className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Метаинформация */}
-        <div className="space-y-2">
-          {/* Приоритет */}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">
-              {getPriorityLabel(task.priority)}
-            </span>
-
-            {/* Исполнитель */}
-            {assignee && (
-              <div className="flex items-center space-x-1">
-                <UserIcon className="w-3 h-3 text-gray-400" />
-                <span className="text-xs text-gray-600">{assignee.name}</span>
-              </div>
-            )}
+            {/* Кнопка редактирования */}
+            <button
+              onClick={e => {
+                e.stopPropagation();
+                setIsEditing(true);
+              }}
+              className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-md transition-colors group"
+              title="Редактировать задачу"
+            >
+              <PencilIcon className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
+            </button>
           </div>
 
-          {/* Временная информация */}
-          <div className="flex items-center justify-between text-xs text-gray-500">
-            {/* Оценка времени */}
-            {task.estimatedHours && (
-              <div className="flex items-center space-x-1">
-                <ClockIcon className="w-3 h-3" />
-                <span>
-                  {task.actualHours
-                    ? `${task.actualHours}/${task.estimatedHours}ч`
-                    : `${task.estimatedHours}ч`}
-                </span>
-              </div>
-            )}
-
-            {/* Дедлайн */}
-            {task.dueDate && (
-              <div
-                className={`flex items-center space-x-1 ${
-                  isOverdue ? "text-red-500" : ""
-                }`}
-              >
-                <CalendarIcon className="w-3 h-3" />
-                <span>
-                  {new Date(task.dueDate).toLocaleDateString("ru-RU", {
-                    day: "2-digit",
-                    month: "2-digit",
-                  })}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Индикатор просроченности */}
-          {isOverdue && (
-            <div className="text-xs text-red-500 font-medium">Просрочено</div>
+          {task.description && (
+            <p className="text-sm text-gray-600 mb-3 line-clamp-3">
+              {task.description}
+            </p>
           )}
+
+          {taskTags.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-3">
+              {taskTags.map((tag, idx) => (
+                <span
+                  key={`${tag}-${idx}`}
+                  className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-gray-500">
+                {getPriorityLabel(task.priority)}
+              </span>
+
+              {assignee && (
+                <div className="flex items-center space-x-1">
+                  <UserIcon className="w-3 h-3 text-gray-400" />
+                  <span className="text-xs text-gray-600">{assignee.name}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-gray-500">
+              {task.estimatedHours && (
+                <div className="flex items-center space-x-1">
+                  <ClockIcon className="w-3 h-3" />
+                  <span>
+                    {task.actualHours
+                      ? `${task.actualHours}/${task.estimatedHours}ч`
+                      : `${task.estimatedHours}ч`}
+                  </span>
+                </div>
+              )}
+
+              {task.dueDate && (
+                <div
+                  className={`flex items-center space-x-1 ${
+                    isOverdue ? "text-red-500" : ""
+                  }`}
+                >
+                  <CalendarIcon className="w-3 h-3" />
+                  <span>
+                    {new Date(task.dueDate).toLocaleDateString("ru-RU", {
+                      day: "2-digit",
+                      month: "2-digit",
+                    })}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {isOverdue && (
+              <div className="text-xs text-red-500 font-medium">Просрочено</div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      {isEditing && (
+        <TaskEditModal
+          taskId={task.id}
+          currentUser={currentUser}
+          onClose={() => setIsEditing(false)}
+          onUpdated={() => {
+            // Перезагрузка данных - можно добавить callback
+            window.location.reload();
+          }}
+        />
+      )}
+    </>
   );
 }
