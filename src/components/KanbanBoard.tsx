@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Board, Column, Task, User, TaskPriority } from '@/types';
-import { KanbanColumn } from './KanbanColumn';
-import { TaskCreateModal } from './TaskCreateModal';
+import { useState } from "react";
+import { Board, Column, Task, User, TaskPriority } from "@/types";
+import { KanbanColumn } from "./KanbanColumn";
+import { TaskCreateModal } from "./TaskCreateModal";
 
 interface KanbanBoardProps {
   board: Board;
@@ -22,7 +22,7 @@ export function KanbanBoard({
   users,
   currentUser,
   onTaskCreate,
-  onTaskMove
+  onTaskMove,
 }: KanbanBoardProps) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedColumn, setSelectedColumn] = useState<Column | null>(null);
@@ -71,6 +71,7 @@ export function KanbanBoard({
             column={column}
             tasks={getTasksForColumn(column.id)}
             users={users}
+            currentUser={currentUser}
             onCreateTask={() => handleCreateTask(column.id)}
             onTaskMove={onTaskMove}
           />

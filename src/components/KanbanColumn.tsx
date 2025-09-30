@@ -1,14 +1,15 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Column, Task, User } from '@/types';
-import { TaskCard } from './TaskCard';
-import { PlusIcon } from '@heroicons/react/24/outline';
+import { useState } from "react";
+import { Column, Task, User } from "@/types";
+import { TaskCard } from "./TaskCard";
+import { PlusIcon } from "@heroicons/react/24/outline";
 
 interface KanbanColumnProps {
   column: Column;
   tasks: Task[];
   users: User[];
+  currentUser: User | null;
   onCreateTask: () => void;
   onTaskMove: (taskId: string, columnId: string, position: number) => void;
 }
@@ -17,8 +18,9 @@ export function KanbanColumn({
   column,
   tasks,
   users,
+  currentUser,
   onCreateTask,
-  onTaskMove
+  onTaskMove,
 }: KanbanColumnProps) {
   const [draggedOver, setDraggedOver] = useState(false);
 
@@ -34,8 +36,8 @@ export function KanbanColumn({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDraggedOver(false);
-    
-    const taskId = e.dataTransfer.getData('text/plain');
+
+    const taskId = e.dataTransfer.getData("text/plain");
     if (taskId) {
       // Определяем новую позицию (в конец колонки)
       const newPosition = tasks.length + 1;
@@ -46,9 +48,9 @@ export function KanbanColumn({
   return (
     <div className="flex-shrink-0 w-80">
       {/* Заголовок колонки */}
-      <div 
+      <div
         className="rounded-lg p-3 mb-4"
-        style={{ backgroundColor: column.color || '#f3f4f6' }}
+        style={{ backgroundColor: column.color || "#f3f4f6" }}
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-gray-900">{column.name}</h3>
@@ -61,9 +63,9 @@ export function KanbanColumn({
       {/* Область для задач */}
       <div
         className={`min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-colors ${
-          draggedOver 
-            ? 'border-blue-400 bg-blue-50' 
-            : 'border-gray-200 bg-gray-50'
+          draggedOver
+            ? "border-blue-400 bg-blue-50"
+            : "border-gray-200 bg-gray-50"
         }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -76,6 +78,7 @@ export function KanbanColumn({
               key={task.id}
               task={task}
               users={users}
+              currentUser={currentUser}
             />
           ))}
         </div>

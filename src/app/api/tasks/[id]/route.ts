@@ -1,7 +1,13 @@
-// Kanban/src/app/api/tasks/[id]/route.ts
+// src/app/api/tasks/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/types";
+
+/*
+  GET  /api/tasks/:id   -> возвращает задачу (creator, assignee, lastEditor)
+  PATCH /api/tasks/:id  -> обновляет задачу, записывает lastEditedBy (editorId)
+  DELETE /api/tasks/:id -> удаляет задачу
+*/
 
 export async function GET(
   request: NextRequest,
@@ -17,6 +23,7 @@ export async function GET(
         lastEditor: { select: { id: true, name: true, role: true } },
       },
     });
+
     if (!task) {
       return NextResponse.json(
         { success: false, message: "Задача не найдена" },
@@ -71,7 +78,7 @@ export async function PATCH(
     if (typeof columnId !== "undefined") updates.columnId = columnId;
     if (typeof boardId !== "undefined") updates.boardId = boardId;
 
-    // Обработка тегов
+    // tags: поддерживаем массив или строку
     if (typeof tags !== "undefined") {
       if (Array.isArray(tags)) {
         updates.tags = JSON.stringify(tags);
@@ -84,7 +91,7 @@ export async function PATCH(
         } catch {
           const arr = tags
             .split(",")
-            .map(t => t.trim())
+            .map((t: string) => t.trim())
             .filter(Boolean);
           updates.tags = JSON.stringify(arr);
         }
@@ -93,10 +100,9 @@ export async function PATCH(
       }
     }
 
-    // ВАЖНО: Обновляем lastEditedBy
+    // lastEditedBy (сохраняем id редактора)
     if (editorId) updates.lastEditedBy = editorId;
 
-    // КЛЮЧЕВОЕ ИЗМЕНЕНИЕ: включаем связанные данные при обновлении
     const updated = await prisma.task.update({
       where: { id },
       data: updates,

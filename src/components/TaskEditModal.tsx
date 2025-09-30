@@ -229,7 +229,6 @@ export function TaskEditModal({
                 />
               </div>
             </div>
-
             {/* Параметры задачи */}
             <div className="task-form-section">
               <div className="task-form-grid">
@@ -323,8 +322,8 @@ export function TaskEditModal({
                 <p className="task-form-hint">Разделяйте теги запятыми</p>
               </div>
             </div>
-
             {/* Информация о задаче */}
+            // В TaskEditModal.tsx, в разделе "Информация о задаче"
             <div className="task-meta-section">
               <h4 className="task-meta-title">
                 <ClockIcon className="task-meta-title-icon" />
@@ -369,7 +368,6 @@ export function TaskEditModal({
                 </div>
               </dl>
             </div>
-
             {/* Кнопки действий */}
             <div className="task-modal-footer">
               <button
