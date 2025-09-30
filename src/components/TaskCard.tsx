@@ -18,11 +18,16 @@ interface TaskCardProps {
 
 export function TaskCard({ task, users, currentUser }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [localTask, setLocalTask] = useState(task); // локальная копия
 
-  const assignee = users.find(user => user.id === task.assigneeId);
+  const assignee = users.find(user => user.id === localTask.assigneeId);
 
   const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.setData("text/plain", task.id);
+    e.dataTransfer.setData("text/plain", localTask.id);
+  };
+
+  const handleTaskUpdated = (updatedTask: Task) => {
+    setLocalTask(updatedTask); // обновляем локальную копию
   };
 
   const getPriorityColor = (priority: TaskPriority) => {
@@ -70,7 +75,8 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
     }
   };
 
-  const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
+  const isOverdue =
+    localTask.dueDate && new Date(localTask.dueDate) < new Date();
 
   // Универсальный парсер тегов
   const parseTags = (tags: unknown): string[] => {
@@ -110,7 +116,7 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
     return [];
   };
 
-  const taskTags = parseTags(task.tags);
+  const taskTags = parseTags(localTask.tags);
 
   return (
     <>
@@ -118,13 +124,13 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
         draggable
         onDragStart={handleDragStart}
         className={`bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow relative ${getCardBackgroundColor(
-          task.priority
+          localTask.priority
         )}`}
       >
         {/* Маркер приоритета */}
         <div
           className={`absolute left-0 top-2 bottom-2 w-3 rounded-lg ${getPriorityColor(
-            task.priority
+            localTask.priority
           )}`}
         />
 
@@ -132,7 +138,7 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
         <div className="ml-5">
           <div className="flex items-start justify-between mb-2">
             <h4 className="font-medium text-gray-900 line-clamp-2 flex-1 pr-2">
-              {task.title}
+              {localTask.title}
             </h4>
 
             {/* Кнопка редактирования */}
@@ -148,9 +154,9 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
             </button>
           </div>
 
-          {task.description && (
+          {localTask.description && (
             <p className="text-sm text-gray-600 mb-3 line-clamp-3">
-              {task.description}
+              {localTask.description}
             </p>
           )}
 
@@ -170,7 +176,7 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-gray-500">
-                {getPriorityLabel(task.priority)}
+                {getPriorityLabel(localTask.priority)}
               </span>
 
               {assignee && (
@@ -182,18 +188,18 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
             </div>
 
             <div className="flex items-center justify-between text-xs text-gray-500">
-              {task.estimatedHours && (
+              {localTask.estimatedHours && (
                 <div className="flex items-center space-x-1">
                   <ClockIcon className="w-3 h-3" />
                   <span>
-                    {task.actualHours
-                      ? `${task.actualHours}/${task.estimatedHours}ч`
-                      : `${task.estimatedHours}ч`}
+                    {localTask.actualHours
+                      ? `${localTask.actualHours}/${localTask.estimatedHours}ч`
+                      : `${localTask.estimatedHours}ч`}
                   </span>
                 </div>
               )}
 
-              {task.dueDate && (
+              {localTask.dueDate && (
                 <div
                   className={`flex items-center space-x-1 ${
                     isOverdue ? "text-red-500" : ""
@@ -201,7 +207,7 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
                 >
                   <CalendarIcon className="w-3 h-3" />
                   <span>
-                    {new Date(task.dueDate).toLocaleDateString("ru-RU", {
+                    {new Date(localTask.dueDate).toLocaleDateString("ru-RU", {
                       day: "2-digit",
                       month: "2-digit",
                     })}
@@ -219,13 +225,10 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
 
       {isEditing && (
         <TaskEditModal
-          taskId={task.id}
+          taskId={localTask.id}
           currentUser={currentUser}
           onClose={() => setIsEditing(false)}
-          onUpdated={() => {
-            // Перезагрузка данных - можно добавить callback
-            window.location.reload();
-          }}
+          onUpdated={handleTaskUpdated} // передаем обработчик обновления
         />
       )}
     </>

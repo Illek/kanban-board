@@ -2,14 +2,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/types";
-import { Task as PrismaTask } from "@prisma/client";
-
-/*
-  Поддерживаем:
-  - GET  /api/tasks/{id}  -> возвращает задачу (включая creator и assignee basic info)
-  - PATCH /api/tasks/{id} -> обновляет поля (title, description, tags, assigneeId, priority, dueDate, estimatedHours, position и т.д.)
-  - DELETE /api/tasks/{id} -> удаляет задачу (опционально)
-*/
 
 export async function GET(
   request: NextRequest,
@@ -22,6 +14,7 @@ export async function GET(
       include: {
         creator: { select: { id: true, name: true, role: true } },
         assignee: { select: { id: true, name: true, role: true } },
+        lastEditor: { select: { id: true, name: true, role: true } },
       },
     });
     if (!task) {
@@ -49,7 +42,6 @@ export async function PATCH(
   try {
     const body = await request.json();
 
-    // Разрешенные для обновления поля (добавьте/уберите по необходимости)
     const {
       title,
       description,
@@ -61,7 +53,7 @@ export async function PATCH(
       position,
       columnId,
       boardId,
-      editorId, // <-- id пользователя, который редактирует (опционально)
+      editorId,
     } = body;
 
     const updates: any = {};
@@ -79,12 +71,11 @@ export async function PATCH(
     if (typeof columnId !== "undefined") updates.columnId = columnId;
     if (typeof boardId !== "undefined") updates.boardId = boardId;
 
-    // tags: ожидаем либо массив, либо строку. Сохраняем как JSON-строку.
+    // Обработка тегов
     if (typeof tags !== "undefined") {
       if (Array.isArray(tags)) {
         updates.tags = JSON.stringify(tags);
       } else if (typeof tags === "string") {
-        // попробуем распарсить; если не JSON — сохраним как csv внутри json
         try {
           const parsed = JSON.parse(tags);
           updates.tags = JSON.stringify(
@@ -102,12 +93,18 @@ export async function PATCH(
       }
     }
 
-    // lastEditedBy — поле, которое мы предлагаем добавить в Prisma schema.
+    // ВАЖНО: Обновляем lastEditedBy
     if (editorId) updates.lastEditedBy = editorId;
 
+    // КЛЮЧЕВОЕ ИЗМЕНЕНИЕ: включаем связанные данные при обновлении
     const updated = await prisma.task.update({
       where: { id },
       data: updates,
+      include: {
+        creator: { select: { id: true, name: true, role: true } },
+        assignee: { select: { id: true, name: true, role: true } },
+        lastEditor: { select: { id: true, name: true, role: true } },
+      },
     });
 
     return NextResponse.json({ success: true, data: updated });

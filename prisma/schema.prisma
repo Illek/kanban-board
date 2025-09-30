@@ -88,6 +88,8 @@ model Task {
 
   creator   User           @relation("TaskCreator", fields: [createdBy], references: [id], onDelete: Cascade)
   assignee  User?          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  lastEditedBy String?
+  lastEditor   User?       @relation("TaskLastEditor", fields: [lastEditedBy], references: [id])
   board     Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
   column    Column         @relation(fields: [columnId], references: [id], onDelete: Cascade)
   comments  Comment[]
@@ -167,6 +169,7 @@ model User {
   boardMembers  BoardMember[] @relation("UserToBoardMember")
   createdTasks  Task[]        @relation("TaskCreator")
   assignedTasks Task[]        @relation("TaskAssignee")
+  lastEditedTasks Task[]      @relation("TaskLastEditor")
   materials     Material[]    @relation("UserMaterials")
   comments      Comment[]     @relation("UserComments")
   permissions   Permission[]

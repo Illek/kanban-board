@@ -869,7 +869,8 @@
   padding: 0;
   word-break: break-word;
   text-align: left;
-  display: flex;
+  /* display: flex; */
+  /* flex-shrink: 0; */
   align-items: center;
   gap: 0.25rem;
 }
@@ -878,6 +879,7 @@
   color: #6b7280;
   font-weight: 400;
   font-size: 0.8125rem;
+  flex-shrink: 0;
 }
 
 /* Footer */
