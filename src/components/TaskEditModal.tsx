@@ -16,6 +16,7 @@ interface TaskEditModalProps {
   currentUser: User;
   onClose: () => void;
   onUpdated?: (updatedTask: Task) => void;
+  onDeleted?: (taskId: string) => void;
 }
 
 export function TaskEditModal({
@@ -23,11 +24,13 @@ export function TaskEditModal({
   currentUser,
   onClose,
   onUpdated,
+  onDeleted,
 }: TaskEditModalProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [task, setTask] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Поля формы
   const [title, setTitle] = useState("");
@@ -50,6 +53,13 @@ export function TaskEditModal({
     return () => window.removeEventListener("keydown", handleEsc);
   }, [onClose]);
 
+  const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Разрешаем только буквы, цифры, дефис и запятую для разделения
+    const cleanedValue = value.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-\,\s]/g, "");
+    setTagsInput(cleanedValue);
+  };
+
   // Загрузка задачи и пользователей
   useEffect(() => {
     (async () => {
@@ -71,13 +81,20 @@ export function TaskEditModal({
           setDescription(taskData.description || "");
 
           // Парсим теги
-          try {
-            const parsed = JSON.parse(taskData.tags || "[]");
-            setTagsInput(
-              Array.isArray(parsed) ? parsed.join(", ") : String(parsed)
-            );
-          } catch {
-            setTagsInput(String(taskData.tags || ""));
+          if (taskData.tags) {
+            try {
+              const parsed = JSON.parse(taskData.tags);
+              if (Array.isArray(parsed)) {
+                setTagsInput(parsed.join(", "));
+              } else {
+                setTagsInput(String(parsed));
+              }
+            } catch {
+              // Если не удалось распарсить, значит это обычная строка
+              setTagsInput(taskData.tags);
+            }
+          } else {
+            setTagsInput("");
           }
 
           setPriority(taskData.priority || TaskPriority.MEDIUM);
@@ -102,20 +119,51 @@ export function TaskEditModal({
     })();
   }, [taskId]);
 
+  // Функция удаления задачи
+  async function handleDelete() {
+    const ok = confirm(
+      "Вы уверены, что хотите удалить эту задачу? Это действие необратимо."
+    );
+    if (!ok) return;
+
+    setIsDeleting(true);
+
+    try {
+      const res = await fetch(`/api/tasks/${taskId}`, { method: "DELETE" });
+      const json = await res.json();
+
+      if (json.success) {
+        if (onDeleted) onDeleted(taskId); // Вызываем onDeleted после успешного удаления
+        alert("Задача удалена");
+        onClose();
+      } else {
+        alert(json.message || "Не удалось удалить задачу");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Ошибка при удалении");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
 
     try {
+      // Валидация и очистка тегов
       const tags = tagsInput
         .split(",")
         .map(s => s.trim())
-        .filter(Boolean);
+        .filter(Boolean)
+        .map(tag => tag.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-]/g, "")) // Оставляем только буквы, цифры и дефис
+        .filter(tag => tag.length > 0); // Убираем пустые после очистки
 
       const body: any = {
         title,
         description,
-        tags,
+        tags: tags.length > 0 ? tags : null,
         priority,
         assigneeId: assigneeId || null,
         dueDate: dueDate || null,
@@ -316,14 +364,16 @@ export function TaskEditModal({
                 <input
                   className="task-form-input"
                   value={tagsInput}
-                  onChange={e => setTagsInput(e.target.value)}
+                  onChange={handleTagsChange}
                   placeholder="ui, тест, bug, фича"
                 />
-                <p className="task-form-hint">Разделяйте теги запятыми</p>
+                <p className="task-form-hint">
+                  Разрешены только буквы, цифры и дефис. Теги разделяются
+                  запятыми.
+                </p>
               </div>
             </div>
             {/* Информация о задаче */}
-            // В TaskEditModal.tsx, в разделе "Информация о задаче"
             <div className="task-meta-section">
               <h4 className="task-meta-title">
                 <ClockIcon className="task-meta-title-icon" />
@@ -369,19 +419,29 @@ export function TaskEditModal({
               </dl>
             </div>
             {/* Кнопки действий */}
+
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="task-btn task-btn-danger" // ⬅️ ДОБАВЛЕНО
+              disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
+            >
+              {isDeleting ? "Удаление..." : "Удалить задачу"}
+            </button>
+
             <div className="task-modal-footer">
               <button
                 type="button"
                 onClick={onClose}
                 className="task-btn task-btn-secondary"
-                disabled={saving}
+                disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
               >
                 Отмена
               </button>
               <button
                 type="submit"
                 className="task-btn task-btn-primary"
-                disabled={saving}
+                disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
               >
                 {saving ? (
                   <>

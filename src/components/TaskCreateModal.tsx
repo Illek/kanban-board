@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Column, Task, User, TaskPriority } from '@/types';
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useState } from "react";
+import { Column, Task, User, TaskPriority } from "@/types";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 
 interface TaskCreateModalProps {
   column: Column;
@@ -15,20 +15,39 @@ export function TaskCreateModal({
   column,
   users,
   onSubmit,
-  onClose
+  onClose,
 }: TaskCreateModalProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>(TaskPriority.MEDIUM);
-  const [assigneeId, setAssigneeId] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [estimatedHours, setEstimatedHours] = useState('');
-  const [tags, setTags] = useState('');
+  const [assigneeId, setAssigneeId] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [estimatedHours, setEstimatedHours] = useState("");
+  const [tags, setTags] = useState("");
+
+  const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Разрешаем только буквы, цифры, дефис и запятую для разделения
+    const cleanedValue = value.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-\,\s]/g, "");
+    setTags(cleanedValue);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!title.trim()) return;
+
+    // Валидация и очистка тегов
+    const cleanedTags =
+      tags.trim() === ""
+        ? undefined
+        : tags
+            .split(",")
+            .map(tag => tag.trim())
+            .filter(Boolean)
+            .map(tag => tag.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-]/g, "")) // Оставляем только буквы, цифры и дефис
+            .filter(tag => tag.length > 0) // Убираем пустые после очистки
+            .join(", ");
 
     const taskData: Partial<Task> = {
       title: title.trim(),
@@ -37,7 +56,7 @@ export function TaskCreateModal({
       assigneeId: assigneeId || undefined,
       dueDate: dueDate ? new Date(dueDate) : undefined,
       estimatedHours: estimatedHours ? parseInt(estimatedHours) : undefined,
-      tags: JSON.stringify(tags ? tags.split(',').map(tag => tag.trim()).filter(Boolean) : []),
+      tags: cleanedTags,
     };
 
     onSubmit(taskData);
@@ -69,7 +88,7 @@ export function TaskCreateModal({
             <input
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={e => setTitle(e.target.value)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Введите название задачи"
               required
@@ -83,7 +102,7 @@ export function TaskCreateModal({
             </label>
             <textarea
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={e => setDescription(e.target.value)}
               rows={3}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Опишите задачу подробнее"
@@ -97,7 +116,7 @@ export function TaskCreateModal({
             </label>
             <select
               value={priority}
-              onChange={(e) => setPriority(e.target.value as TaskPriority)}
+              onChange={e => setPriority(e.target.value as TaskPriority)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value={TaskPriority.LOW}>Низкий</option>
@@ -114,7 +133,7 @@ export function TaskCreateModal({
             </label>
             <select
               value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
+              onChange={e => setAssigneeId(e.target.value)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value="">Не назначен</option>
@@ -134,7 +153,7 @@ export function TaskCreateModal({
             <input
               type="date"
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              onChange={e => setDueDate(e.target.value)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
@@ -148,7 +167,7 @@ export function TaskCreateModal({
               type="number"
               min="1"
               value={estimatedHours}
-              onChange={(e) => setEstimatedHours(e.target.value)}
+              onChange={e => setEstimatedHours(e.target.value)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Количество часов"
             />
@@ -162,10 +181,13 @@ export function TaskCreateModal({
             <input
               type="text"
               value={tags}
-              onChange={(e) => setTags(e.target.value)}
+              onChange={handleTagsChange}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="дизайн, ui/ux, backend (через запятую)"
             />
+            <p className="text-xs text-gray-500 mt-1">
+              Разрешены только буквы, цифры и дефис. Теги разделяются запятыми.
+            </p>
           </div>
 
           {/* Кнопки */}

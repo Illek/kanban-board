@@ -1,13 +1,46 @@
 // src/app/api/permissions/route.ts
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-// GET /api/permissions - получить все доступные разрешения
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    // Если у вас есть таблица SystemPermission
+    const url = new URL(request.url);
+    const userId = url.searchParams.get("userId");
+    const boardId = url.searchParams.get("boardId");
+
+    if (userId && boardId) {
+      // composite unique defined in Prisma: @@unique([userId, boardId])
+      // try findUnique via composite key:
+      const permission = await prisma.permission.findUnique({
+        where: {
+          userId_boardId: { userId, boardId } as any, // prisma generated composite key
+        },
+      });
+
+      if (permission) {
+        return NextResponse.json({ success: true, data: permission });
+      } else {
+        // default — все false
+        return NextResponse.json({
+          success: true,
+          data: {
+            userId,
+            boardId,
+            canView: false,
+            canEdit: false,
+            canDelete: false,
+            canManageUsers: false,
+            canCreateTasks: false,
+            canEditOwnTasks: false,
+            canDeleteTasks: false,
+          },
+        });
+      }
+    }
+
+    // Если userId/boardId не переданы — возвращаем список системных прав (существующая логика).
     const systemPermissions = await prisma.systemPermission.findMany({
       select: {
         key: true,
@@ -15,39 +48,20 @@ export async function GET() {
       },
     });
 
-    const permissionKeys = systemPermissions.map(p => p.key);
+    if (systemPermissions && systemPermissions.length > 0) {
+      return NextResponse.json({ success: true, data: systemPermissions });
+    }
 
-    return NextResponse.json({
-      success: true,
-      data: permissionKeys,
-    });
-  } catch (error) {
-    console.error("Error fetching permissions:", error);
-
-    // Если таблица не существует, возвращаем стандартные разрешения
     const defaultPermissions = [
-      "user.manage",
-      "role.manage",
-      "task.full",
-      "gallery.full",
-      "settings.manage",
       "task.create",
-      "task.view.own",
-      "task.chat",
-      "task.download.result",
-      "task.view.team",
-      "task.assign.designer",
-      "user.add.designer",
-      "task.reassign",
-      "gallery.view.team",
-      "task.take",
-      "task.view.assigned",
-      "task.edit.progress",
-      "task.set.deadline",
-      "task.upload.result",
-      "gallery.view.own",
-      "task.edit.own",
-      "gallery.view.shared",
+      "task.view",
+      "task.delete",
+      "board.create",
+      "board.delete",
+      "column.create",
+      "column.delete",
+      "task.edit",
+      "task.assign",
     ];
 
     return NextResponse.json({

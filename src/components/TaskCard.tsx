@@ -14,9 +14,15 @@ interface TaskCardProps {
   task: Task;
   users: User[];
   currentUser: User;
+  onDeleted?: (taskId: string) => void;
 }
 
-export function TaskCard({ task, users, currentUser }: TaskCardProps) {
+export function TaskCard({
+  task,
+  users,
+  currentUser,
+  onDeleted,
+}: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [localTask, setLocalTask] = useState(task); // локальная копия
 
@@ -229,6 +235,10 @@ export function TaskCard({ task, users, currentUser }: TaskCardProps) {
           currentUser={currentUser}
           onClose={() => setIsEditing(false)}
           onUpdated={handleTaskUpdated} // передаем обработчик обновления
+          onDeleted={id => {
+            setIsEditing(false);
+            if (onDeleted) onDeleted(id);
+          }}
         />
       )}
     </>

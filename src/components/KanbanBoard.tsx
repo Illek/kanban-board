@@ -13,6 +13,10 @@ interface KanbanBoardProps {
   currentUser: User | null;
   onTaskCreate: (taskData: Partial<Task>) => void;
   onTaskMove: (taskId: string, columnId: string, position: number) => void;
+  onTaskDelete?: (taskId: string) => void;
+  onColumnCreate: () => void;
+  onColumnEdit: (column: Column) => void;
+  onColumnDelete: (columnId: string) => void;
 }
 
 export function KanbanBoard({
@@ -23,6 +27,10 @@ export function KanbanBoard({
   currentUser,
   onTaskCreate,
   onTaskMove,
+  onTaskDelete,
+  onColumnCreate,
+  onColumnEdit,
+  onColumnDelete,
 }: KanbanBoardProps) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedColumn, setSelectedColumn] = useState<Column | null>(null);
@@ -74,6 +82,7 @@ export function KanbanBoard({
             currentUser={currentUser}
             onCreateTask={() => handleCreateTask(column.id)}
             onTaskMove={onTaskMove}
+            onTaskDelete={onTaskDelete}
           />
         ))}
       </div>

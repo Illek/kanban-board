@@ -44,6 +44,11 @@ export default function Home() {
     }
   };
 
+  const handleTaskDelete = async (taskId: string) => {
+    // оптимистично: удаляем локально (или после подтверждения от API)
+    setTasks(prev => prev.filter(t => t.id !== taskId));
+  };
+
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
     setCurrentUser(null);
@@ -288,6 +293,7 @@ export default function Home() {
               currentUser={currentUser}
               onTaskCreate={handleTaskCreate}
               onTaskMove={handleTaskMove}
+              onTaskDelete={handleTaskDelete}
             />
           ) : (
             <div className="text-center py-12">
