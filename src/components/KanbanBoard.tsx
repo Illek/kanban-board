@@ -5,6 +5,20 @@ import { Board, Column, Task, User, TaskPriority } from "@/types";
 import { KanbanColumn } from "./KanbanColumn";
 import { TaskCreateModal } from "./TaskCreateModal";
 
+// Палитра цветов для колонок
+const COLUMN_COLORS = [
+  "#e3f2fd", // soft blue
+  "#fff3e0", // soft peach
+  "#f3e5f5", // soft lilac
+  "#e8f5e8", // soft green
+  "#ffe0f0", // soft pink
+  "#e1f5fe", // soft cyan
+  "#f0f4c3", // soft lime
+  "#f9fbe7", // light lemon
+  "#fce4ec", // pale pink
+  "#ede7f6", // pastel purple
+];
+
 interface KanbanBoardProps {
   board: Board;
   columns: Column[];
@@ -59,6 +73,10 @@ export function KanbanBoard({
     const name = prompt("Название новой колонки:");
     if (!name?.trim()) return;
 
+    // Случайный выбор цвета из палитры
+    const color =
+      COLUMN_COLORS[Math.floor(Math.random() * COLUMN_COLORS.length)];
+
     try {
       const response = await fetch(`/api/columns`, {
         method: "POST",
@@ -69,6 +87,7 @@ export function KanbanBoard({
           name: name.trim(),
           boardId: board.id,
           status: "TODO",
+          color: color, // <-- ДОБАВЛЕНО: передача цвета
         }),
       });
 
@@ -76,7 +95,6 @@ export function KanbanBoard({
 
       if (response.ok && json.success) {
         console.log("Колонка создана:", json.data);
-        // Вызываем колбэк для обновления состояния в родителе
         if (onColumnCreated) {
           onColumnCreated(json.data);
         }

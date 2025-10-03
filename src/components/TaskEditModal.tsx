@@ -239,7 +239,7 @@ export function TaskEditModal({
           <button
             aria-label="Закрыть"
             onClick={onClose}
-            className="task-modal-close"
+            className="task-modal-close btn-danger"
           >
             <XMarkIcon className="task-icon" />
           </button>
@@ -418,58 +418,59 @@ export function TaskEditModal({
                 </div>
               </dl>
             </div>
+
             {/* Кнопки действий */}
-
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="task-btn task-btn-danger" // ⬅️ ДОБАВЛЕНО
-              disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
-            >
-              {isDeleting ? "Удаление..." : "Удалить задачу"}
-            </button>
-
             <div className="task-modal-footer">
               <button
                 type="button"
-                onClick={onClose}
-                className="task-btn task-btn-secondary"
+                onClick={handleDelete}
+                className="task-btn task-btn-danger"
                 disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
               >
-                Отмена
+                {isDeleting ? "Удаление..." : "Удалить задачу"}
               </button>
-              <button
-                type="submit"
-                className="task-btn task-btn-primary"
-                disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
-              >
-                {saving ? (
-                  <>
-                    <svg
-                      className="task-btn-spinner"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                    <span>Сохранение...</span>
-                  </>
-                ) : (
-                  <span>Сохранить</span>
-                )}
-              </button>
+              <div className="flex justify-between items-center gap-4">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="task-btn task-btn-secondary"
+                  disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  className="task-btn task-btn-primary"
+                  disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
+                >
+                  {saving ? (
+                    <>
+                      <svg
+                        className="task-btn-spinner"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                      <span>Сохранение...</span>
+                    </>
+                  ) : (
+                    <span>Сохранить</span>
+                  )}
+                </button>
+              </div>
             </div>
           </form>
         </div>

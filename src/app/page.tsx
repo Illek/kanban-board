@@ -188,6 +188,15 @@ export default function Home() {
     }
   };
 
+  const handleColumnEdit = (updatedColumn: Column) => {
+    setColumns(prevColumns =>
+      prevColumns.map(column =>
+        // Находим старую колонку по ID и заменяем ее новой
+        column.id === updatedColumn.id ? updatedColumn : column
+      )
+    );
+  };
+
   const handleTaskMove = async (
     taskId: string,
     newColumnId: string,
@@ -337,6 +346,7 @@ export default function Home() {
               onTaskMove={handleTaskMove}
               onTaskDelete={handleTaskDelete}
               onColumnCreated={handleColumnCreated}
+              onColumnEdit={handleColumnEdit}
               onColumnDeleted={handleColumnDeleted}
             />
           ) : (

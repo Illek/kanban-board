@@ -29,6 +29,8 @@ export function KanbanColumn({
   onColumnDeleted,
 }: KanbanColumnProps) {
   const [draggedOver, setDraggedOver] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [columnName, setColumnName] = useState(column.name);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -61,29 +63,78 @@ export function KanbanColumn({
     onColumnDeleted?.(column.id);
   };
 
+  const handleDoubleClick = () => {
+    setIsEditing(true);
+  };
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setColumnName(e.target.value);
+  };
+
+  const handleBlur = () => {
+    setIsEditing(false);
+    const newName = columnName.trim();
+
+    if (newName !== column.name && newName.length > 0) {
+      onColumnUpdated?.(column.id, newName);
+    } else {
+      setColumnName(column.name);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.currentTarget.blur();
+    } else if (e.key === "Escape") {
+      setColumnName(column.name);
+      setIsEditing(false);
+    }
+  };
+
   return (
     <div className="flex-shrink-0 w-80">
       {/* Заголовок колонки */}
       <div
-        className="rounded-lg p-3 mb-4"
+        className="flex-shrink-0 rounded-lg p-3 mb-4"
         style={{ backgroundColor: column.color || "#f3f4f6" }}
+        onDoubleClick={handleDoubleClick}
       >
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-gray-900">{column.name}</h3>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleEditColumn}
-              className="text-blue-600 hover:text-blue-800 transition-colors"
-              title="Редактировать колонку"
-            >
-              ✏️
-            </button>
+          <div className="flex-1 min-w-0">
+            {isEditing ? (
+              <input
+                type="text"
+                value={columnName}
+                onChange={handleNameChange}
+                onBlur={handleBlur}
+                onKeyDown={handleKeyDown}
+                className="font-semibold text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                autoFocus
+              />
+            ) : (
+              <h3 className="font-semibold text-gray-900 truncate">
+                {column.name}
+              </h3>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 ml-2">
             <button
               onClick={handleDeleteColumn}
-              className="text-red-600 hover:text-red-800 transition-colors"
+              className="btn-icon text-red-600 hover:text-red-800 transition-colors"
               title="Удалить колонку"
             >
-              🗑
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  fill="#4b5563ff"
+                  d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
+                />
+              </svg>
             </button>
             <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600">
               {tasks.length}
