@@ -114,6 +114,45 @@ export default function Home() {
     }
   };
 
+  const handleBoardCreated = async (board: Board) => {
+    // Вставляем новую доску локально и делаем её выбранной
+    setBoards(prev => [board, ...prev]);
+    setSelectedBoard(board);
+    // Подгружаем колонки/задачи для новой доски (обычно пустые, но безопасно)
+    await loadBoardData(board.id);
+  };
+
+  const handleBoardDeleted = (boardId: string) => {
+    setBoards(prevBoards => {
+      const newBoards = prevBoards.filter(b => b.id !== boardId);
+      // Если текущая выбранная доска была удалена — переключаем
+      if (selectedBoard?.id === boardId) {
+        const next = newBoards[0] ?? null;
+        setSelectedBoard(next);
+        if (next) {
+          loadBoardData(next.id);
+        } else {
+          setColumns([]);
+          setTasks([]);
+        }
+      }
+      return newBoards;
+    });
+  };
+
+  const handleColumnCreated = (column: Column) => {
+    // Просто перезагрузим колонки и задачи для текущей доски
+    if (selectedBoard) {
+      loadBoardData(selectedBoard.id);
+    }
+  };
+
+  const handleColumnDeleted = (columnId: string) => {
+    if (selectedBoard) {
+      loadBoardData(selectedBoard.id);
+    }
+  };
+
   const handleBoardSelect = (board: Board) => {
     setSelectedBoard(board);
   };
@@ -258,6 +297,9 @@ export default function Home() {
                   boards={boards}
                   selectedBoard={selectedBoard}
                   onBoardSelect={handleBoardSelect}
+                  onBoardCreated={handleBoardCreated}
+                  onBoardDeleted={handleBoardDeleted}
+                  currentUser={currentUser}
                 />
               )}
             </div>
@@ -294,6 +336,8 @@ export default function Home() {
               onTaskCreate={handleTaskCreate}
               onTaskMove={handleTaskMove}
               onTaskDelete={handleTaskDelete}
+              onColumnCreated={handleColumnCreated}
+              onColumnDeleted={handleColumnDeleted}
             />
           ) : (
             <div className="text-center py-12">

@@ -13,6 +13,8 @@ interface KanbanColumnProps {
   onCreateTask: () => void;
   onTaskMove: (taskId: string, columnId: string, position: number) => void;
   onTaskDelete?: (taskId: string) => void;
+  onColumnUpdated?: (columnId: string, newName: string) => void;
+  onColumnDeleted?: (columnId: string) => void;
 }
 
 export function KanbanColumn({
@@ -23,6 +25,8 @@ export function KanbanColumn({
   onCreateTask,
   onTaskMove,
   onTaskDelete,
+  onColumnUpdated,
+  onColumnDeleted,
 }: KanbanColumnProps) {
   const [draggedOver, setDraggedOver] = useState(false);
 
@@ -41,10 +45,20 @@ export function KanbanColumn({
 
     const taskId = e.dataTransfer.getData("text/plain");
     if (taskId) {
-      // Определяем новую позицию (в конец колонки)
       const newPosition = tasks.length + 1;
       onTaskMove(taskId, column.id, newPosition);
     }
+  };
+
+  const handleEditColumn = () => {
+    const newName = prompt("Новое имя колонки:", column.name);
+    if (!newName || newName === column.name) return;
+    onColumnUpdated?.(column.id, newName);
+  };
+
+  const handleDeleteColumn = () => {
+    if (!confirm("Удалить колонку вместе с задачами?")) return;
+    onColumnDeleted?.(column.id);
   };
 
   return (
@@ -56,9 +70,25 @@ export function KanbanColumn({
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-gray-900">{column.name}</h3>
-          <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600">
-            {tasks.length}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleEditColumn}
+              className="text-blue-600 hover:text-blue-800 transition-colors"
+              title="Редактировать колонку"
+            >
+              ✏️
+            </button>
+            <button
+              onClick={handleDeleteColumn}
+              className="text-red-600 hover:text-red-800 transition-colors"
+              title="Удалить колонку"
+            >
+              🗑
+            </button>
+            <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600">
+              {tasks.length}
+            </span>
+          </div>
         </div>
       </div>
 

@@ -14,9 +14,9 @@ interface KanbanBoardProps {
   onTaskCreate: (taskData: Partial<Task>) => void;
   onTaskMove: (taskId: string, columnId: string, position: number) => void;
   onTaskDelete?: (taskId: string) => void;
-  onColumnCreate: () => void;
-  onColumnEdit: (column: Column) => void;
-  onColumnDelete: (columnId: string) => void;
+  onColumnCreated?: (column: Column) => void;
+  onColumnEdit?: (column: Column) => void;
+  onColumnDelete?: (columnId: string) => void;
 }
 
 export function KanbanBoard({
@@ -28,7 +28,7 @@ export function KanbanBoard({
   onTaskCreate,
   onTaskMove,
   onTaskDelete,
-  onColumnCreate,
+  onColumnCreated,
   onColumnEdit,
   onColumnDelete,
 }: KanbanBoardProps) {
@@ -52,6 +52,94 @@ export function KanbanBoard({
       });
       setIsCreateModalOpen(false);
       setSelectedColumn(null);
+    }
+  };
+
+  const handleCreateColumn = async () => {
+    const name = prompt("Название новой колонки:");
+    if (!name?.trim()) return;
+
+    try {
+      const response = await fetch(`/api/columns`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          boardId: board.id,
+          status: "TODO",
+        }),
+      });
+
+      const json = await response.json();
+
+      if (response.ok && json.success) {
+        console.log("Колонка создана:", json.data);
+        // Вызываем колбэк для обновления состояния в родителе
+        if (onColumnCreated) {
+          onColumnCreated(json.data);
+        }
+        alert("Колонка успешно создана!");
+      } else {
+        console.error("Ошибка создания колонки:", json);
+        alert(json.message || "Ошибка при создании колонки");
+      }
+    } catch (error) {
+      console.error("Network error:", error);
+      alert("Ошибка сети при создании колонки");
+    }
+  };
+
+  const handleColumnEdit = async (columnId: string, newName: string) => {
+    if (!newName?.trim()) return;
+
+    try {
+      const response = await fetch(`/api/columns/${columnId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newName.trim() }),
+      });
+
+      const json = await response.json();
+
+      if (response.ok && json.success) {
+        // Вызываем колбэк для обновления состояния в родителе
+        if (onColumnEdit) {
+          onColumnEdit(json.data);
+        }
+        alert("Колонка успешно переименована!");
+      } else {
+        alert(json.message || "Ошибка редактирования колонки");
+      }
+    } catch (error) {
+      console.error("Ошибка:", error);
+      alert("Ошибка при редактировании колонки");
+    }
+  };
+
+  const handleColumnDelete = async (columnId: string) => {
+    if (!confirm("Удалить колонку вместе с задачами?")) return;
+
+    try {
+      const response = await fetch(`/api/columns/${columnId}`, {
+        method: "DELETE",
+      });
+
+      const json = await response.json();
+
+      if (response.ok && json.success) {
+        // Вызываем колбэк для обновления состояния в родителе
+        if (onColumnDelete) {
+          onColumnDelete(columnId);
+        }
+        alert("Колонка успешно удалена!");
+      } else {
+        alert(json.message || "Ошибка удаления колонки");
+      }
+    } catch (error) {
+      console.error("Ошибка:", error);
+      alert("Ошибка при удалении колонки");
     }
   };
 
@@ -83,8 +171,20 @@ export function KanbanBoard({
             onCreateTask={() => handleCreateTask(column.id)}
             onTaskMove={onTaskMove}
             onTaskDelete={onTaskDelete}
+            onColumnUpdated={handleColumnEdit}
+            onColumnDeleted={handleColumnDelete}
           />
         ))}
+
+        <div className="flex-shrink-0 w-80 mt-2">
+          <button
+            onClick={handleCreateColumn}
+            className="w-full h-full min-h-[500px] p-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors flex flex-col items-center justify-center"
+          >
+            <span className="text-2xl mb-2">+</span>
+            <span>Добавить колонку</span>
+          </button>
+        </div>
       </div>
 
       {/* Модальное окно создания задачи */}
