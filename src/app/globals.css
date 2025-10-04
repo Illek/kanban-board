@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 /* COMMON STYLES */
+.ck-editor__editable {
+  min-height: 200px; /* увеличивает высоту рабочей области */
+  max-height: 500px; /* можно ограничить сверху */
+}
 
 .task-btn-danger {
   @apply px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors;
@@ -1149,8 +1153,8 @@
 
 /* Success button - green */
 .btn-success {
-  padding: 0.5rem 1rem;
   border-radius: 0.5rem;
+  padding: 8px 7px 7px 8px;
   font-weight: 500;
   font-size: 0.875rem;
   transition: all 0.2s;
@@ -1160,13 +1164,13 @@
   gap: 0.5rem;
   cursor: pointer;
   border: 1px solid transparent;
-  background-color: #16a34a;
+  background-color: #45c975;
   color: white;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
 .btn-success:hover:not(:disabled) {
-  background-color: #15803d;
+  background-color: #32ae60;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
@@ -1186,7 +1190,7 @@
 
 /* Danger button - red */
 .btn-danger {
-  padding: 0.5rem 1rem;
+  padding: 8px 7px 7px 8px;
   border-radius: 0.5rem;
   font-weight: 500;
   font-size: 0.875rem;
@@ -1197,19 +1201,19 @@
   gap: 0.5rem;
   cursor: pointer;
   border: 1px solid transparent;
-  background-color: #dc2626;
+  background-color: #ff3333;
   color: white;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background-color: #b91c1c;
+  background-color: #ea3131;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
 .btn-danger:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.5);
+  /* box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.5); */
 }
 
 .btn-danger:disabled {

@@ -10,6 +10,7 @@ import {
   TagIcon,
   FlagIcon,
 } from "@heroicons/react/24/outline";
+import { RichTextEditor } from "./RichTextEditor";
 
 interface TaskEditModalProps {
   taskId: string;
@@ -268,12 +269,10 @@ export function TaskEditModal({
                 <label className="task-form-label">
                   <span className="task-form-label-text">Описание</span>
                 </label>
-                <textarea
-                  className="task-form-textarea"
+                <RichTextEditor
                   value={description}
-                  onChange={e => setDescription(e.target.value)}
-                  placeholder="Подробное описание задачи"
-                  rows={3}
+                  onChange={setDescription}
+                  placeholder="Подробное описание задачи..."
                 />
               </div>
             </div>

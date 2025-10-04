@@ -161,9 +161,10 @@ export function TaskCard({
           </div>
 
           {localTask.description && (
-            <p className="text-sm text-gray-600 mb-3 line-clamp-3">
-              {localTask.description}
-            </p>
+            <div
+              className="text-sm text-gray-800 break-words line-clamp-2 mb-2"
+              dangerouslySetInnerHTML={{ __html: localTask.description }}
+            />
           )}
 
           {taskTags.length > 0 && (

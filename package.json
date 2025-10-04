@@ -14,6 +14,8 @@
     "create-columns": "tsx scripts/create-columns.ts"
   },
   "dependencies": {
+    "@ckeditor/ckeditor5-build-classic": "^41.4.2",
+    "@ckeditor/ckeditor5-react": "^11.0.0",
     "@heroicons/react": "^2.2.0",
     "@prisma/client": "^6.16.2",
     "bcryptjs": "^3.0.2",
