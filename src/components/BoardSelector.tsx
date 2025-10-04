@@ -122,7 +122,7 @@ export function BoardSelector({
               clipRule="evenodd"
             />
           </svg>
-          создать доску
+          Cоздать доску
         </button>
 
         <button
