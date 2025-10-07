@@ -191,6 +191,7 @@ export function KanbanBoard({
             onTaskDelete={onTaskDelete}
             onColumnUpdated={handleColumnEdit}
             onColumnDeleted={handleColumnDelete}
+            boardName={board.name}
           />
         ))}
 

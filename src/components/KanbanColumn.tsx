@@ -10,6 +10,7 @@ interface KanbanColumnProps {
   tasks: Task[];
   users: User[];
   currentUser: User | null;
+  boardName: string;
   onCreateTask: () => void;
   onTaskMove: (taskId: string, columnId: string, position: number) => void;
   onTaskDelete?: (taskId: string) => void;
@@ -27,6 +28,7 @@ export function KanbanColumn({
   onTaskDelete,
   onColumnUpdated,
   onColumnDeleted,
+  boardName,
 }: KanbanColumnProps) {
   const [draggedOver, setDraggedOver] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -163,6 +165,8 @@ export function KanbanColumn({
               users={users}
               currentUser={currentUser}
               onDeleted={onTaskDelete}
+              currentColumnName={column.name}
+              boardName={boardName}
             />
           ))}
         </div>

@@ -3,6 +3,7 @@
 import { Task, User, TaskPriority } from "@/types";
 import { useState } from "react";
 import { TaskEditModal } from "./TaskEditModal";
+import { TaskView } from "./TaskView";
 import {
   UserIcon,
   ClockIcon,
@@ -15,6 +16,8 @@ interface TaskCardProps {
   users: User[];
   currentUser: User;
   onDeleted?: (taskId: string) => void;
+  currentColumnName: string;
+  boardName: string;
 }
 
 export function TaskCard({
@@ -22,9 +25,20 @@ export function TaskCard({
   users,
   currentUser,
   onDeleted,
+  currentColumnName,
+  boardName,
 }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [isViewing, setIsViewing] = useState(false);
   const [localTask, setLocalTask] = useState(task); // локальная копия
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Игнорируем клик, если он был на кнопке редактирования, чтобы не было конфликта
+    if ((e.target as HTMLElement).closest("button")) {
+      return;
+    }
+    setIsViewing(true);
+  };
 
   const assignee = users.find(user => user.id === localTask.assigneeId);
 
@@ -129,9 +143,10 @@ export function TaskCard({
       <div
         draggable
         onDragStart={handleDragStart}
+        onClick={handleCardClick}
         className={`bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow relative ${getCardBackgroundColor(
           localTask.priority
-        )}`}
+        )} cursor-pointer`}
       >
         {/* Маркер приоритета */}
         <div
@@ -152,6 +167,7 @@ export function TaskCard({
               onClick={e => {
                 e.stopPropagation();
                 setIsEditing(true);
+                setIsViewing(false);
               }}
               className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-md transition-colors group"
               title="Редактировать задачу"
@@ -159,6 +175,23 @@ export function TaskCard({
               <PencilIcon className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
             </button>
           </div>
+
+          {isViewing && ( // <-- ДОБАВЬТЕ РЕНДЕРИНГ TaskView
+            <TaskView
+              taskId={localTask.id}
+              currentUserId={currentUser.id}
+              currentColumnName={currentColumnName} // <-- ПРОПСЫ
+              boardName={boardName} // <-- ПРОПСЫ
+              onClose={() => setIsViewing(false)}
+              // Принудительно обновляем карточку, если в модальном окне были получены новые данные
+              onTaskUpdated={handleTaskUpdated}
+              onEdit={() => {
+                // Клик на "Редактировать" внутри TaskView
+                setIsViewing(false);
+                setIsEditing(true);
+              }}
+            />
+          )}
 
           {localTask.description && (
             <div
