@@ -1,7 +1,7 @@
 // src/components/RichTextEditor.tsx
 "use client";
 
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 
 interface RichTextEditorProps {
   value: string;
@@ -16,44 +16,53 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement | null>(null);
   const editorInstanceRef = useRef<any>(null);
-  // Храним промис создания, чтобы при cleanup дождаться/отменить результат
   const creationPromiseRef = useRef<Promise<any> | null>(null);
 
+  // держим актуальную ссылку на onChange, чтобы не пересоздавать эффект
+  const onChangeRef = useRef(onChange);
   useEffect(() => {
-    let cancelled = false;
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    // guard — выполняем только на клиенте
+    if (typeof window === "undefined") return;
+    if (!editorRef.current) return;
+    if (editorInstanceRef.current) return; // уже создан
+
+    let mounted = true;
 
     const init = async () => {
-      // защита: если уже создан — сразу выйти
-      if (!editorRef.current || editorInstanceRef.current) return;
-
       try {
-        // динамический импорт билда
-        const { default: ClassicEditor } = await import(
-          "@ckeditor/ckeditor5-build-classic"
-        );
+        // ВАЖНО: импортируем ТОЛЬКО сборку (build). НЕ импортируйте одновременно 'ckeditor5' или
+        // отдельные плагины из других мест — это вызывает ckeditor-duplicated-modules.
+        const module = await import("@ckeditor/ckeditor5-build-classic");
+        const ClassicEditor =
+          (module as any).default || (module as any).ClassicEditor || module;
 
-        // если размонтировали до импорта — не продолжаем
-        if (cancelled) return;
-
-        // запускаем создание и запоминаем промис
+        // создаём редактор на div
         const creation = ClassicEditor.create(editorRef.current, {
           placeholder: placeholder || "Введите текст...",
-          toolbar: [
-            "heading",
-            "|",
-            "bold",
-            "italic",
-            "underline",
-            "|",
-            "bulletedList",
-            "numberedList",
-            "|",
-            "link",
-            "blockQuote",
-            "|",
-            "undo",
-            "redo",
-          ],
+          // toolbar: допустим минимально-универсальный набор — оставьте/подправьте под вашу сборку
+          toolbar: {
+            items: [
+              "heading",
+              "|",
+              "bold",
+              "italic",
+              "underline",
+              "link",
+              "bulletedList",
+              "numberedList",
+              "outdent",
+              "indent",
+              "|",
+              "insertTable",
+              "blockQuote",
+              "undo",
+              "redo",
+            ],
+          },
           heading: {
             options: [
               {
@@ -75,46 +84,59 @@ export function RichTextEditor({
               },
             ],
           },
+          image: {
+            toolbar: [
+              "imageTextAlternative",
+              "imageStyle:full",
+              "imageStyle:side",
+            ],
+            resizeUnit: "%",
+          },
+          table: {
+            contentToolbar: ["tableColumn", "tableRow", "mergeTableCells"],
+          },
         });
 
         creationPromiseRef.current = creation;
-
         const editor = await creation;
 
-        // если размонтировали после создания — корректно уничтожаем и выходим
-        if (cancelled) {
-          try {
-            await editor.destroy();
-          } catch (err) {
-            // игнорируем ошибки destroy
-          }
+        // если компонент размонтирован в процессе создания — уничтожим editor и выйдем
+        if (!mounted) {
+          editor.destroy().catch(() => {});
           return;
         }
 
-        // Присваиваем экземпляр и настраиваем синхронизацию
         editorInstanceRef.current = editor;
+
+        // set initial data
         editor.setData(value || "");
+
+        // слушаем изменения и передаём наружу
         editor.model.document.on("change:data", () => {
           try {
-            onChange(editor.getData());
-          } catch (e) {
-            // безопасная обработка ошибок колбэка
-            console.error("Ошибка onChange в CKEditor:", e);
+            const data = editor.getData();
+            onChangeRef.current?.(data);
+          } catch (err) {
+            console.error("Ошибка получения данных из CKEditor:", err);
           }
         });
-      } catch (error) {
-        // если что-то пошло не так — логируем (не ломаем приложение)
-        console.error("Ошибка инициализации CKEditor:", error);
+      } catch (err: any) {
+        console.error("Ошибка инициализации CKEditor:", err);
+
+        // если это дубликаты — подсказываем пользователю явную рекомендацию
+        if (err?.message?.includes?.("ckeditor-duplicated-modules")) {
+          console.error(
+            "Найдены дубликаты CKEditor в node_modules. Решение: убедитесь, что вы используете ТОЛЬКО один источник CKEditor (например, @ckeditor/ckeditor5-build-classic) и удалите пакет 'ckeditor5' или другие конфликтующие пакеты. Затем выполните npm ci / npm install заново."
+          );
+        }
       }
     };
 
     init();
 
     return () => {
-      // отметим, что компонент размонтирован
-      cancelled = true;
+      mounted = false;
 
-      // Если в процессе создавался редактор — после завершения промиса уничтожим его
       const creation = creationPromiseRef.current;
       if (creation) {
         creation
@@ -128,11 +150,9 @@ export function RichTextEditor({
             creationPromiseRef.current = null;
           })
           .catch(() => {
-            // если создание упало — ничего не нужно делать
             creationPromiseRef.current = null;
           });
       } else {
-        // если уже создан раньше и промиса нет — уничтожим сразу
         if (editorInstanceRef.current) {
           editorInstanceRef.current.destroy().catch((err: any) => {
             console.error("Ошибка при уничтожении редактора:", err);
@@ -141,17 +161,20 @@ export function RichTextEditor({
         }
       }
     };
-  }, [placeholder, onChange]); // onChange входит в deps, placeholder — тоже
+    // intentionally not including `onChange` or `value` here — синхронизируем value в отдельном эффекте
+  }, [placeholder]);
 
-  // Синхронизация внешнего value -> редактор
+  // синхронизация внешнего value -> редактор
   useEffect(() => {
-    if (
-      editorInstanceRef.current &&
-      typeof editorInstanceRef.current.getData === "function"
-    ) {
-      const current = editorInstanceRef.current.getData();
+    const editor = editorInstanceRef.current;
+    if (editor && typeof editor.getData === "function") {
+      const current = editor.getData();
       if (current !== value) {
-        editorInstanceRef.current.setData(value || "");
+        try {
+          editor.setData(value || "");
+        } catch (err) {
+          console.error("Ошибка при установке данных в CKEditor:", err);
+        }
       }
     }
   }, [value]);
@@ -166,7 +189,6 @@ export function RichTextEditor({
           overflow: hidden;
           background: white;
         }
-        /* Немного пониженный z-index для тулбара — чтобы не перекрывал input заголовка в модалке */
         .rich-text-editor :global(.ck-toolbar) {
           border: none !important;
           border-bottom: 1px solid #e5e7eb !important;
@@ -178,6 +200,8 @@ export function RichTextEditor({
           font-family: inherit;
           font-size: 14px;
           line-height: 1.5;
+          min-height: 140px;
+          padding: 12px;
         }
       `}</style>
     </div>
