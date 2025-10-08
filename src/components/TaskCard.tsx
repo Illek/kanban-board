@@ -10,6 +10,7 @@ import {
   CalendarIcon,
   PencilIcon,
 } from "@heroicons/react/24/outline";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface TaskCardProps {
   task: Task;
@@ -30,10 +31,14 @@ export function TaskCard({
 }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isViewing, setIsViewing] = useState(false);
-  const [localTask, setLocalTask] = useState(task); // локальная копия
+  const [localTask, setLocalTask] = useState(task);
+  const { canEdit, canEditOwnTasks } = usePermissions(currentUser?.id);
+
+  // Проверяем, может ли пользователь редактировать эту задачу
+  const canEditThisTask =
+    canEdit || (canEditOwnTasks && task.creatorId === currentUser.id);
 
   const handleCardClick = (e: React.MouseEvent) => {
-    // Игнорируем клик, если он был на кнопке редактирования, чтобы не было конфликта
     if ((e.target as HTMLElement).closest("button")) {
       return;
     }
@@ -47,7 +52,7 @@ export function TaskCard({
   };
 
   const handleTaskUpdated = (updatedTask: Task) => {
-    setLocalTask(updatedTask); // обновляем локальную копию
+    setLocalTask(updatedTask);
   };
 
   const getPriorityColor = (priority: TaskPriority) => {
@@ -98,7 +103,6 @@ export function TaskCard({
   const isOverdue =
     localTask.dueDate && new Date(localTask.dueDate) < new Date();
 
-  // Универсальный парсер тегов
   const parseTags = (tags: unknown): string[] => {
     if (!tags) return [];
     if (Array.isArray(tags)) return tags.map(String);
@@ -107,7 +111,6 @@ export function TaskCard({
       let val: any = tags;
       val = val.trim();
 
-      // Пробуем распарсить как JSON
       for (let i = 0; i < 2; i++) {
         try {
           const parsed = JSON.parse(val);
@@ -121,7 +124,6 @@ export function TaskCard({
         }
       }
 
-      // если это массив в виде "tag1, tag2"
       if (val.indexOf(",") >= 0) {
         return val
           .split(",")
@@ -162,31 +164,31 @@ export function TaskCard({
               {localTask.title}
             </h4>
 
-            {/* Кнопка редактирования */}
-            <button
-              onClick={e => {
-                e.stopPropagation();
-                setIsEditing(true);
-                setIsViewing(false);
-              }}
-              className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-md transition-colors group"
-              title="Редактировать задачу"
-            >
-              <PencilIcon className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
-            </button>
+            {/* Кнопка редактирования - только для пользователей с правами */}
+            {canEditThisTask && (
+              <button
+                onClick={e => {
+                  e.stopPropagation();
+                  setIsEditing(true);
+                  setIsViewing(false);
+                }}
+                className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-md transition-colors group"
+                title="Редактировать задачу"
+              >
+                <PencilIcon className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
+              </button>
+            )}
           </div>
 
-          {isViewing && ( // <-- ДОБАВЬТЕ РЕНДЕРИНГ TaskView
+          {isViewing && (
             <TaskView
               taskId={localTask.id}
               currentUserId={currentUser.id}
-              currentColumnName={currentColumnName} // <-- ПРОПСЫ
-              boardName={boardName} // <-- ПРОПСЫ
+              currentColumnName={currentColumnName}
+              boardName={boardName}
               onClose={() => setIsViewing(false)}
-              // Принудительно обновляем карточку, если в модальном окне были получены новые данные
               onTaskUpdated={handleTaskUpdated}
               onEdit={() => {
-                // Клик на "Редактировать" внутри TaskView
                 setIsViewing(false);
                 setIsEditing(true);
               }}
@@ -268,7 +270,7 @@ export function TaskCard({
           taskId={localTask.id}
           currentUser={currentUser}
           onClose={() => setIsEditing(false)}
-          onUpdated={handleTaskUpdated} // передаем обработчик обновления
+          onUpdated={handleTaskUpdated}
           onDeleted={id => {
             setIsEditing(false);
             if (onDeleted) onDeleted(id);

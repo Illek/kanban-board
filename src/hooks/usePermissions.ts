@@ -1,49 +1,87 @@
 // src/hooks/usePermissions.ts
 "use client";
 
-import { useEffect, useState } from "react";
-import { Permission } from "@/types";
+import { useEffect, useState, useCallback } from "react";
+import { EffectivePermissions } from "@/lib/permissionController";
 
 export function usePermissions(
   userId?: string | null,
   boardId?: string | null
 ) {
-  const [permission, setPermission] = useState<Permission | null>(null);
+  const [permissions, setPermissions] = useState<EffectivePermissions | null>(
+    null
+  );
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!userId || !boardId) {
-      setPermission(null);
+    if (!userId) {
+      setPermissions(null);
       return;
     }
+
     let mounted = true;
     setLoading(true);
-    fetch(`/api/permissions?userId=${userId}&boardId=${boardId}`)
-      .then(r => r.json())
-      .then(j => {
+    setError(null);
+
+    const url = `/api/permissions?userId=${userId}${
+      boardId ? `&boardId=${boardId}` : ""
+    }`;
+
+    fetch(url)
+      .then(async res => {
+        const data = await res.json();
         if (!mounted) return;
-        if (j && j.success) setPermission(j.data);
-        else setPermission(null);
+        if (data.success) setPermissions(data.data);
+        else {
+          setPermissions(null);
+          setError(data.error || "Не удалось получить права");
+        }
       })
       .catch(() => {
-        if (!mounted) return;
-        setPermission(null);
+        if (mounted) {
+          setPermissions(null);
+          setError("Ошибка при загрузке прав доступа");
+        }
       })
       .finally(() => mounted && setLoading(false));
+
     return () => {
       mounted = false;
     };
   }, [userId, boardId]);
 
+  const can = useCallback(
+    (key: keyof EffectivePermissions) => !!permissions?.[key],
+    [permissions]
+  );
+  const canAny = useCallback(
+    (keys: (keyof EffectivePermissions)[]) =>
+      !!permissions && keys.some(k => !!permissions[k]),
+    [permissions]
+  );
+  const canAll = useCallback(
+    (keys: (keyof EffectivePermissions)[]) =>
+      !!permissions && keys.every(k => !!permissions[k]),
+    [permissions]
+  );
+
   return {
-    permission,
+    permissions,
     loading,
-    canView: !!permission?.canView,
-    canEdit: !!permission?.canEdit,
-    canDelete: !!permission?.canDelete,
-    canCreateTasks: !!permission?.canCreateTasks,
-    canEditOwnTasks: !!permission?.canEditOwnTasks,
-    canDeleteTasks: !!permission?.canDeleteTasks,
-    canManageUsers: !!permission?.canManageUsers,
+    error,
+    can,
+    canAny,
+    canAll,
+    canView: !!permissions?.canView,
+    canEdit: !!permissions?.canEdit,
+    canDelete: !!permissions?.canDelete,
+    canCreate: !!permissions?.canCreate,
+    canCreateTasks: !!permissions?.canCreateTasks,
+    canEditOwnTasks: !!permissions?.canEditOwnTasks,
+    canDeleteTasks: !!permissions?.canDeleteTasks,
+    canManageUsers: !!permissions?.canManageUsers,
+    canManageRoles: !!permissions?.canManageRoles,
+    canAccessAdmin: !!permissions?.canAccessAdmin,
   };
 }

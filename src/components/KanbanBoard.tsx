@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Board, Column, Task, User, TaskPriority } from "@/types";
 import { KanbanColumn } from "./KanbanColumn";
 import { TaskCreateModal } from "./TaskCreateModal";
+import { usePermissions } from "@/hooks/usePermissions";
 
 // Палитра цветов для колонок
 const COLUMN_COLORS = [
@@ -30,7 +31,8 @@ interface KanbanBoardProps {
   onTaskDelete?: (taskId: string) => void;
   onColumnCreated?: (column: Column) => void;
   onColumnEdit?: (column: Column) => void;
-  onColumnDelete?: (columnId: string) => void;
+  onColumnDeleted?: (columnId: string) => void; // Изменено: onColumnDelete → onColumnDeleted
+  onBoardDeleted?: (boardId: string) => void;
 }
 
 export function KanbanBoard({
@@ -44,10 +46,17 @@ export function KanbanBoard({
   onTaskDelete,
   onColumnCreated,
   onColumnEdit,
-  onColumnDelete,
+  onColumnDeleted, // Изменено: onColumnDelete → onColumnDeleted
+  onBoardDeleted,
 }: KanbanBoardProps) {
+  // Получаем права на доску (используем canEdit как разрешение на изменение структуры доски)
+  const { canEdit } = usePermissions(
+    currentUser?.id ?? null,
+    board?.id ?? null
+  );
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedColumn, setSelectedColumn] = useState<Column | null>(null);
+  const { canDelete } = usePermissions(currentUser?.id, board?.id);
 
   const handleCreateTask = (columnId: string) => {
     const column = columns.find(c => c.id === columnId);
@@ -69,7 +78,44 @@ export function KanbanBoard({
     }
   };
 
+  const handleDeleteBoard = async () => {
+    if (!confirm("Удалить текущую доску со всеми колонками и задачами?"))
+      return;
+
+    try {
+      const res = await fetch(`/api/boards/${board.id}`, {
+        method: "DELETE",
+      });
+
+      const json = await res.json();
+
+      if (res.ok && json.success) {
+        console.log("Доска удалена:", board.id);
+        if (onBoardDeleted) {
+          onBoardDeleted(board.id);
+        }
+        alert("Доска успешно удалена!");
+      } else {
+        alert(json.message || "Ошибка удаления доски");
+      }
+    } catch (error) {
+      console.error("Ошибка:", error);
+      alert("Ошибка при удалении доски");
+    }
+  };
+
   const handleCreateColumn = async () => {
+    if (!currentUser) {
+      alert("Нужно войти в систему, чтобы создать колонку.");
+      return;
+    }
+
+    // проверяем локально наличие права — хитрый быстрый файервол для UX
+    if (!canEdit) {
+      alert("У вас нет прав на создание колонок на этой доске.");
+      return;
+    }
+
     const name = prompt("Название новой колонки:");
     if (!name?.trim()) return;
 
@@ -82,12 +128,15 @@ export function KanbanBoard({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          // безопасный перенос actor-а в заголовке
+          "x-user-id": currentUser.id,
         },
         body: JSON.stringify({
           name: name.trim(),
           boardId: board.id,
           status: "TODO",
-          color: color, // <-- ДОБАВЛЕНО: передача цвета
+          color,
+          createdBy: currentUser.id, // на сервере часто ожидают createdBy/actorId
         }),
       });
 
@@ -95,13 +144,12 @@ export function KanbanBoard({
 
       if (response.ok && json.success) {
         console.log("Колонка создана:", json.data);
-        if (onColumnCreated) {
-          onColumnCreated(json.data);
-        }
+        if (onColumnCreated) onColumnCreated(json.data);
         alert("Колонка успешно создана!");
       } else {
+        // покажем полезный лог — json может содержать error/message
         console.error("Ошибка создания колонки:", json);
-        alert(json.message || "Ошибка при создании колонки");
+        alert(json?.message || json?.error || "Ошибка при создании колонки");
       }
     } catch (error) {
       console.error("Network error:", error);
@@ -137,23 +185,52 @@ export function KanbanBoard({
   };
 
   const handleColumnDelete = async (columnId: string) => {
-    if (!confirm("Удалить колонку вместе с задачами?")) return;
+    // УБРАЛИ confirm() - он уже есть в KanbanColumn!
+
+    console.log("🔴 handleColumnDelete called with:", columnId);
+    console.log("🔴 onColumnDeleted prop:", onColumnDeleted); // Исправлено имя переменной
+    console.log("🔴 Props received:", {
+      onColumnDeleted,
+      onColumnCreated,
+      onColumnEdit,
+    }); // Дополнительная отладка
+
+    if (!currentUser?.id) {
+      alert("Необходимо войти в систему");
+      return;
+    }
 
     try {
+      console.log("Sending DELETE request for column:", columnId);
+
       const response = await fetch(`/api/columns/${columnId}`, {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: currentUser.id }),
       });
 
       const json = await response.json();
 
+      console.log("DELETE response:", { ok: response.ok, json });
+
       if (response.ok && json.success) {
-        // Вызываем колбэк для обновления состояния в родителе
-        if (onColumnDelete) {
-          onColumnDelete(columnId);
+        console.log("🔴 Calling onColumnDeleted callback with:", columnId);
+
+        if (onColumnDeleted) {
+          onColumnDeleted(columnId);
+          console.log("✅ onColumnDeleted callback executed successfully!");
+        } else {
+          console.error("❌ onColumnDeleted is not defined!");
+          console.error("All props:", {
+            onColumnDeleted,
+            onColumnCreated,
+            onColumnEdit,
+            onBoardDeleted,
+          });
         }
         alert("Колонка успешно удалена!");
       } else {
-        alert(json.message || "Ошибка удаления колонки");
+        alert(json.error || json.message || "Ошибка удаления колонки");
       }
     } catch (error) {
       console.error("Ошибка:", error);
@@ -169,11 +246,35 @@ export function KanbanBoard({
 
   return (
     <div className="h-full">
-      {/* Заголовок доски */}
-      <div className="mb-6">
-        <h2 className="text-3xl font-bold text-gray-900">{board.name}</h2>
-        {board.description && (
-          <p className="text-gray-600 mt-2">{board.description}</p>
+      {/* Заголовок доски с кнопкой удаления */}
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h2 className="text-3xl font-bold text-gray-900">{board.name}</h2>
+          {board.description && (
+            <p className="text-gray-600 mt-2">{board.description}</p>
+          )}
+        </div>
+
+        {/* Кнопка удаления доски */}
+        {canDelete && (
+          <button
+            onClick={handleDeleteBoard}
+            className="btn-danger flex items-center space-x-2"
+            title="Удалить доску"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+            >
+              <path
+                fill="#efefefff"
+                d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
+              />
+            </svg>
+            <span>Удалить доску</span>
+          </button>
         )}
       </div>
 
@@ -195,15 +296,18 @@ export function KanbanBoard({
           />
         ))}
 
-        <div className="flex-shrink-0 w-80 mt-2">
-          <button
-            onClick={handleCreateColumn}
-            className="w-full h-full min-h-[500px] p-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors flex flex-col items-center justify-center"
-          >
-            <span className="text-2xl mb-2">+</span>
-            <span>Добавить колонку</span>
-          </button>
-        </div>
+        {/* Кнопка добавления колонки - показывается только если есть права */}
+        {canEdit && (
+          <div className="flex-shrink-0 w-80 mt-2">
+            <button
+              onClick={handleCreateColumn}
+              className="w-full h-full min-h-[500px] p-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors flex flex-col items-center justify-center"
+            >
+              <span className="text-2xl mb-2">+</span>
+              <span>Добавить колонку</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Модальное окно создания задачи */}

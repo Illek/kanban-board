@@ -1,122 +1,133 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { ApiResponse } from '@/types';
-import { Column as PrismaColumn, TaskStatus } from '@prisma/client';
+//src\app\api\columns\route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { ApiResponse } from "@/types";
+import { Column as PrismaColumn, TaskStatus } from "@prisma/client";
+import { hasPermission } from "@/lib/permissionController";
 
 type Column = PrismaColumn;
 
 // GET /api/columns - получить колонки
-export async function GET(request: NextRequest): Promise<NextResponse<ApiResponse<Column[]>>> {
+export async function GET(
+  request: NextRequest
+): Promise<NextResponse<ApiResponse<Column[]>>> {
   try {
     const { searchParams } = new URL(request.url);
-    const boardId = searchParams.get('boardId');
+    const boardId = searchParams.get("boardId");
 
     let columns;
 
     if (boardId) {
       columns = await prisma.column.findMany({
         where: { boardId },
-        orderBy: { position: 'asc' }
+        orderBy: { position: "asc" },
       });
     } else {
       columns = await prisma.column.findMany({
-        orderBy: [
-          { boardId: 'asc' },
-          { position: 'asc' }
-        ]
+        orderBy: [{ boardId: "asc" }, { position: "asc" }],
       });
     }
 
     return NextResponse.json({
       success: true,
       data: columns,
-      message: 'Колонки получены успешно'
+      message: "Колонки получены успешно",
     });
   } catch (error) {
-    console.error('Ошибка при получении колонок:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при получении колонок'
-    }, { status: 500 });
+    console.error("Ошибка при получении колонок:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Ошибка при получении колонок",
+      },
+      { status: 500 }
+    );
   }
 }
 
 // POST /api/columns - создать новую колонку
-export async function POST(request: NextRequest): Promise<NextResponse<ApiResponse<Column>>> {
+export async function POST(req: NextRequest) {
   try {
-    const body = await request.json();
+    const body = await req.json();
     const { name, boardId, status, color } = body;
 
-    if (!name || !boardId || !status) {
-      return NextResponse.json({
-        success: false,
-        error: 'Обязательные поля: name, boardId, status'
-      }, { status: 400 });
+    // Получаем текущего пользователя из заголовков или тела запроса
+    const currentUserId = req.headers.get("x-user-id") || body.currentUserId;
+
+    if (!currentUserId) {
+      return NextResponse.json(
+        { success: false, error: "Требуется авторизация" },
+        { status: 401 }
+      );
     }
 
-    // Проверяем, что доска существует
-    const board = await prisma.board.findUnique({
-      where: { id: boardId }
-    });
-
-    if (!board) {
-      return NextResponse.json({
-        success: false,
-        error: 'Доска не найдена'
-      }, { status: 404 });
+    // Проверяем права на создание колонки
+    const canCreateColumn = await hasPermission(
+      currentUserId,
+      boardId,
+      "column.create"
+    );
+    if (!canCreateColumn) {
+      return NextResponse.json(
+        { success: false, error: "Недостаточно прав для создания колонки" },
+        { status: 403 }
+      );
     }
 
-    // Проверяем валидность статуса
-    if (!Object.values(TaskStatus).includes(status)) {
-      return NextResponse.json({
-        success: false,
-        error: 'Недопустимый статус колонки'
-      }, { status: 400 });
+    if (!name || !boardId) {
+      return NextResponse.json(
+        { success: false, error: "Название и ID доски обязательны" },
+        { status: 400 }
+      );
     }
 
-    // Получаем следующую позицию для новой колонки
-    const lastColumn = await prisma.column.findFirst({
+    const maxPos = await prisma.column.aggregate({
       where: { boardId },
-      orderBy: { position: 'desc' }
+      _max: { position: true },
     });
 
-    const position = lastColumn ? lastColumn.position + 1 : 0;
+    const position = (maxPos._max.position ?? 0) + 1;
 
+    // Создаем колонку
     const newColumn = await prisma.column.create({
       data: {
-        name,
+        name: name.trim(),
         boardId,
-        status,
-        color: color || null,
-        position
-      }
+        status: status || "TODO",
+        color: color || "#f3f4f6",
+        position,
+      },
     });
 
     return NextResponse.json({
       success: true,
       data: newColumn,
-      message: 'Колонка создана успешно'
-    }, { status: 201 });
+    });
   } catch (error) {
-    console.error('Ошибка при создании колонки:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при создании колонки'
-    }, { status: 500 });
+    console.error("Ошибка при создании колонки:", error);
+    return NextResponse.json(
+      { success: false, error: "Ошибка сервера" },
+      { status: 500 }
+    );
   }
 }
 
 // PUT /api/columns - обновить позиции колонок
-export async function PUT(request: NextRequest): Promise<NextResponse<ApiResponse<Column[]>>> {
+export async function PUT(
+  request: NextRequest
+): Promise<NextResponse<ApiResponse<Column[]>>> {
   try {
     const body = await request.json();
     const { updates } = body; // массив { id, position }
 
     if (!Array.isArray(updates)) {
-      return NextResponse.json({
-        success: false,
-        error: 'Ожидается массив обновлений'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Ожидается массив обновлений",
+        },
+        { status: 400 }
+      );
     }
 
     const updatedColumns: Column[] = [];
@@ -125,7 +136,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse<ApiRespons
       try {
         const updatedColumn = await prisma.column.update({
           where: { id: update.id },
-          data: { position: update.position }
+          data: { position: update.position },
         });
         updatedColumns.push(updatedColumn);
       } catch (error) {
@@ -136,13 +147,16 @@ export async function PUT(request: NextRequest): Promise<NextResponse<ApiRespons
     return NextResponse.json({
       success: true,
       data: updatedColumns,
-      message: 'Позиции колонок обновлены успешно'
+      message: "Позиции колонок обновлены успешно",
     });
   } catch (error) {
-    console.error('Ошибка при обновлении позиций колонок:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при обновлении позиций колонок'
-    }, { status: 500 });
+    console.error("Ошибка при обновлении позиций колонок:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Ошибка при обновлении позиций колонок",
+      },
+      { status: 500 }
+    );
   }
 }

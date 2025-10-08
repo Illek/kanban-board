@@ -33,6 +33,19 @@ export function AdminUsersPanel() {
   const [showPassword, setShowPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [actorId, setActorId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const s = localStorage.getItem("currentUser");
+      if (s) {
+        const cu = JSON.parse(s);
+        if (cu?.id) setActorId(cu.id);
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
 
   async function load() {
     setLoading(true);
@@ -87,6 +100,7 @@ export function AdminUsersPanel() {
   async function createUser() {
     if (!form.email) return alert("Email обязателен");
     setLoading(true);
+
     try {
       const res = await fetch("/api/users", {
         method: "POST",
@@ -94,17 +108,27 @@ export function AdminUsersPanel() {
         body: JSON.stringify({
           ...form,
           password: form.password || "123456", // Передаем пароль
+          actorId: actorId || null, // ID текущего пользователя
         }),
       });
+
       const json = await res.json();
-      if (!json.success) return alert(json.error || "Ошибка");
 
-      // Показываем сообщение о созданном пароле
-      alert(json.message || "Пользователь создан");
+      if (!json.success) {
+        console.error("Ошибка при создании пользователя:", json);
+        return alert(json.error || "Ошибка");
+      }
 
+      alert(json.message || "Пользователь успешно создан");
+
+      // Сброс формы
       setForm({ email: "", name: "", initialRoleId: "", password: "" });
       setCreating(false);
+
       await load();
+    } catch (error) {
+      console.error("Ошибка запроса при создании пользователя:", error);
+      alert("Ошибка при создании пользователя");
     } finally {
       setLoading(false);
     }
@@ -130,7 +154,11 @@ export function AdminUsersPanel() {
           const res = await fetch(`/api/users/${user.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: user.name, email: user.email }),
+            body: JSON.stringify({
+              name: user.name,
+              email: user.email,
+              actorId,
+            }),
           });
           const json = await res.json();
           if (!json.success) {
@@ -155,7 +183,7 @@ export function AdminUsersPanel() {
           const res = await fetch(`/api/users/${user.id}/roles`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ roleIds: currentRoleIds }),
+            body: JSON.stringify({ roleIds: currentRoleIds, actorId }),
           });
           const json = await res.json();
           if (!json.success) {
@@ -205,7 +233,11 @@ export function AdminUsersPanel() {
     if (!confirm("Удалить пользователя?")) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/users/${id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actorId }),
+      });
       const json = await res.json();
       if (!json.success) return alert(json.error || "Ошибка");
       await load();
@@ -271,7 +303,12 @@ export function AdminUsersPanel() {
       const response = await fetch(`/api/users/${editing.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: newPassword }),
+        body: JSON.stringify({
+          name: editing.name,
+          email: editing.email,
+          password: newPassword ? newPassword : undefined,
+          actorId,
+        }),
       });
 
       console.log("Статус ответа:", response.status);
@@ -287,7 +324,9 @@ export function AdminUsersPanel() {
       }
     } catch (error) {
       console.error("Ошибка при смене пароля:", error);
-      alert(`Произошла ошибка при смене пароля: ${error.message}`);
+      const errorMessage =
+        error instanceof Error ? error.message : "Неизвестная ошибка";
+      alert(`Произошла ошибка при смене пароля: ${errorMessage}`);
     }
   };
 

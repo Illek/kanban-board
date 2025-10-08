@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/types";
 import { Task as PrismaTask, TaskStatus, TaskPriority } from "@prisma/client";
+import { hasPermission } from "@/lib/permissionController";
 
 type Task = PrismaTask;
 
@@ -16,19 +17,16 @@ export async function GET(
     const status = searchParams.get("status");
     const assigneeId = searchParams.get("assigneeId");
 
-    let where: any = {};
+    let where: any = {}; // Фильтр по доске
 
-    // Фильтр по доске
     if (boardId) {
       where.boardId = boardId;
-    }
+    } // Фильтр по статусу
 
-    // Фильтр по статусу
     if (status) {
       where.status = status;
-    }
+    } // Фильтр по исполнителю
 
-    // Фильтр по исполнителю
     if (assigneeId) {
       where.assigneeId = assigneeId;
     }
@@ -60,19 +58,37 @@ export async function POST(
   request: NextRequest
 ): Promise<NextResponse<ApiResponse<Task>>> {
   try {
-    const body = await request.json();
+    const body = await request.json(); // 1. Определяем createdBy один раз
+
+    const createdBy =
+      body.createdBy || request.headers.get("x-user-id") || null;
+
+    if (!createdBy) {
+      return NextResponse.json(
+        { success: false, error: "createdBy required" },
+        { status: 400 }
+      );
+    } // 2. Первая проверка прав
+
+    const allowed = await hasPermission(createdBy, body.boardId, "task.create");
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, error: "Нет прав на создание задачи" },
+        { status: 403 }
+      );
+    } // 3. Деструктуризация body, исключая создателя, который уже объявлен
+
     const {
       title,
       description,
       priority = TaskPriority.MEDIUM,
       boardId,
       columnId,
-      assigneeId,
-      createdBy,
+      assigneeId, // createdBy, <-- УДАЛЕНА ПОВТОРНАЯ ДЕКЛАРАЦИЯ
       tags = [],
       dueDate,
       estimatedHours,
-    } = body;
+    } = body; // 4. УДАЛЕНА ВТОРАЯ ПРОВЕРКА ПРАВ (строки 98-103) // const userId = body.createdBy || request.headers.get("x-user-id"); // const ok = await hasPermission(userId, boardId, "task.create"); // if (!ok) { //   return NextResponse.json( //     { success: false, error: "Нет прав на создание задачи" }, //     { status: 403 } //   ); // }
 
     if (!title || !boardId || !columnId || !createdBy) {
       return NextResponse.json(
@@ -82,9 +98,8 @@ export async function POST(
         },
         { status: 400 }
       );
-    }
+    } // Проверяем, что доска и колонка существуют
 
-    // Проверяем, что доска и колонка существуют
     const board = await prisma.board.findUnique({
       where: { id: boardId },
     });
@@ -111,9 +126,8 @@ export async function POST(
         },
         { status: 404 }
       );
-    }
+    } // Проверяем, что создатель существует
 
-    // Проверяем, что создатель существует
     const creator = await prisma.user.findUnique({
       where: { id: createdBy },
     });
@@ -126,9 +140,8 @@ export async function POST(
         },
         { status: 404 }
       );
-    }
+    } // Проверяем, что исполнитель существует (если указан)
 
-    // Проверяем, что исполнитель существует (если указан)
     if (assigneeId) {
       const assignee = await prisma.user.findUnique({
         where: { id: assigneeId },
@@ -143,9 +156,8 @@ export async function POST(
           { status: 404 }
         );
       }
-    }
+    } // Получаем следующую позицию в колонке
 
-    // Получаем следующую позицию в колонке
     const lastTask = await prisma.task.findFirst({
       where: { columnId },
       orderBy: { position: "desc" },

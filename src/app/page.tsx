@@ -23,11 +23,12 @@ export default function Home() {
   >("kanban");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Проверяем аутентификацию при загрузке
+  // === Проверяем авторизацию ===
   useEffect(() => {
     const savedUser = localStorage.getItem("currentUser");
     if (savedUser) {
-      setCurrentUser(JSON.parse(savedUser));
+      const parsedUser = JSON.parse(savedUser);
+      setCurrentUser(parsedUser);
       setIsAuthenticated(true);
       loadInitialData();
     } else {
@@ -38,15 +39,11 @@ export default function Home() {
   const handleAuthSuccess = () => {
     const savedUser = localStorage.getItem("currentUser");
     if (savedUser) {
-      setCurrentUser(JSON.parse(savedUser));
+      const parsedUser = JSON.parse(savedUser);
+      setCurrentUser(parsedUser);
       setIsAuthenticated(true);
       loadInitialData();
     }
-  };
-
-  const handleTaskDelete = async (taskId: string) => {
-    // оптимистично: удаляем локально (или после подтверждения от API)
-    setTasks(prev => prev.filter(t => t.id !== taskId));
   };
 
   const handleLogout = () => {
@@ -60,25 +57,21 @@ export default function Home() {
     setUsers([]);
   };
 
-  // Загрузка данных при инициализации
+  // === Инициализация ===
   const loadInitialData = async () => {
     try {
-      // Загружаем пользователей
-      const usersResponse = await fetch("/api/users");
-      const usersData = await usersResponse.json();
-      if (usersData.success) {
-        setUsers(usersData.data);
-      }
+      const [usersRes, boardsRes] = await Promise.all([
+        fetch("/api/users"),
+        fetch("/api/boards"),
+      ]);
 
-      // Загружаем доски
-      const boardsResponse = await fetch("/api/boards");
-      const boardsData = await boardsResponse.json();
+      const usersData = await usersRes.json();
+      const boardsData = await boardsRes.json();
+
+      if (usersData.success) setUsers(usersData.data);
       if (boardsData.success) {
         setBoards(boardsData.data);
-        // Выбираем первую доску по умолчанию
-        if (boardsData.data.length > 0) {
-          setSelectedBoard(boardsData.data[0]);
-        }
+        if (boardsData.data.length > 0) setSelectedBoard(boardsData.data[0]);
       }
     } catch (error) {
       console.error("Ошибка при загрузке данных:", error);
@@ -87,7 +80,7 @@ export default function Home() {
     }
   };
 
-  // Загрузка колонок и задач при смене доски
+  // === При смене доски ===
   useEffect(() => {
     if (selectedBoard && isAuthenticated) {
       loadBoardData(selectedBoard.id);
@@ -96,106 +89,67 @@ export default function Home() {
 
   const loadBoardData = async (boardId: string) => {
     try {
-      // Загружаем колонки
-      const columnsResponse = await fetch(`/api/columns?boardId=${boardId}`);
-      const columnsData = await columnsResponse.json();
-      if (columnsData.success) {
-        setColumns(columnsData.data);
-      }
+      const [columnsRes, tasksRes] = await Promise.all([
+        fetch(`/api/columns?boardId=${boardId}`),
+        fetch(`/api/tasks?boardId=${boardId}`),
+      ]);
 
-      // Загружаем задачи
-      const tasksResponse = await fetch(`/api/tasks?boardId=${boardId}`);
-      const tasksData = await tasksResponse.json();
-      if (tasksData.success) {
-        setTasks(tasksData.data);
-      }
+      const columnsData = await columnsRes.json();
+      const tasksData = await tasksRes.json();
+
+      if (columnsData.success) setColumns(columnsData.data);
+      if (tasksData.success) setTasks(tasksData.data);
     } catch (error) {
       console.error("Ошибка при загрузке данных доски:", error);
     }
   };
 
+  // === Обработчики ===
+  const handleBoardSelect = (board: Board) => setSelectedBoard(board);
+  const handleUserSelect = (user: User) => {
+    setCurrentUser(user);
+    localStorage.setItem("currentUser", JSON.stringify(user));
+  };
+
   const handleBoardCreated = async (board: Board) => {
-    // Вставляем новую доску локально и делаем её выбранной
     setBoards(prev => [board, ...prev]);
     setSelectedBoard(board);
-    // Подгружаем колонки/задачи для новой доски (обычно пустые, но безопасно)
     await loadBoardData(board.id);
   };
 
   const handleBoardDeleted = (boardId: string) => {
-    setBoards(prevBoards => {
-      const newBoards = prevBoards.filter(b => b.id !== boardId);
-      // Если текущая выбранная доска была удалена — переключаем
+    setBoards(prev => {
+      const updated = prev.filter(b => b.id !== boardId);
       if (selectedBoard?.id === boardId) {
-        const next = newBoards[0] ?? null;
+        const next = updated[0] ?? null;
         setSelectedBoard(next);
-        if (next) {
-          loadBoardData(next.id);
-        } else {
-          setColumns([]);
-          setTasks([]);
-        }
+        next ? loadBoardData(next.id) : (setColumns([]), setTasks([]));
       }
-      return newBoards;
+      return updated;
     });
-  };
-
-  const handleColumnCreated = (column: Column) => {
-    // Просто перезагрузим колонки и задачи для текущей доски
-    if (selectedBoard) {
-      loadBoardData(selectedBoard.id);
-    }
-  };
-
-  const handleColumnDeleted = (columnId: string) => {
-    if (selectedBoard) {
-      loadBoardData(selectedBoard.id);
-    }
-  };
-
-  const handleBoardSelect = (board: Board) => {
-    setSelectedBoard(board);
-  };
-
-  const handleUserSelect = (user: User) => {
-    setCurrentUser(user);
-    // Сохраняем выбранного пользователя в localStorage
-    localStorage.setItem("currentUser", JSON.stringify(user));
   };
 
   const handleTaskCreate = async (taskData: Partial<Task>) => {
     if (!selectedBoard || !currentUser) return;
-
     try {
-      const response = await fetch("/api/tasks", {
+      const res = await fetch("/api/tasks", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...taskData,
           boardId: selectedBoard.id,
           createdBy: currentUser.id,
         }),
       });
-
-      const data = await response.json();
-      if (data.success) {
-        setTasks(prev => [...prev, data.data]);
-      }
+      const data = await res.json();
+      if (data.success) setTasks(prev => [...prev, data.data]);
     } catch (error) {
       console.error("Ошибка при создании задачи:", error);
     }
   };
 
-  const handleColumnEdit = (updatedColumn: Column) => {
-    setColumns(prevColumns =>
-      prevColumns.map(column =>
-        // Находим старую колонку по ID и заменяем ее новой
-        column.id === updatedColumn.id ? updatedColumn : column
-      )
-    );
-  };
+  const handleTaskDelete = (taskId: string) =>
+    setTasks(prev => prev.filter(t => t.id !== taskId));
 
   const handleTaskMove = async (
     taskId: string,
@@ -203,28 +157,23 @@ export default function Home() {
     newPosition: number
   ) => {
     try {
-      const response = await fetch("/api/tasks", {
+      const res = await fetch("/api/tasks", {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           updates: [
             { id: taskId, columnId: newColumnId, position: newPosition },
           ],
         }),
       });
-
-      const data = await response.json();
+      const data = await res.json();
       if (data.success) {
-        // Обновляем локальное состояние
         setTasks(prev =>
-          prev.map(task => {
-            if (task.id === taskId) {
-              return { ...task, columnId: newColumnId, position: newPosition };
-            }
-            return task;
-          })
+          prev.map(task =>
+            task.id === taskId
+              ? { ...task, columnId: newColumnId, position: newPosition }
+              : task
+          )
         );
       }
     } catch (error) {
@@ -232,31 +181,68 @@ export default function Home() {
     }
   };
 
-  if (!isAuthenticated) {
-    return <AuthForm onSuccess={handleAuthSuccess} />;
-  }
+  // === НОВЫЕ обработчики для колонок ===
+  const handleColumnCreated = (newColumn: Column) => {
+    console.log("handleColumnCreated called:", newColumn); // Отладка
+    setColumns(prev =>
+      [...prev, newColumn].sort((a, b) => a.position - b.position)
+    );
+  };
 
-  if (isLoading) {
+  const handleColumnEdit = (updatedColumn: Column) => {
+    console.log("handleColumnEdit called:", updatedColumn); // Отладка
+    setColumns(prev =>
+      prev.map(col => (col.id === updatedColumn.id ? updatedColumn : col))
+    );
+  };
+
+  const handleColumnDeleted = (columnId: string) => {
+    console.log("✅ handleColumnDeleted called with:", columnId); // Отладка
+    console.log("Current columns before delete:", columns); // Отладка
+
+    // Удаляем колонку из состояния
+    setColumns(prev => {
+      const updated = prev.filter(col => col.id !== columnId);
+      console.log("Updated columns after delete:", updated); // Отладка
+      return updated;
+    });
+
+    // Удаляем все задачи из этой колонки
+    setTasks(prev => {
+      const updated = prev.filter(task => task.columnId !== columnId);
+      console.log("Updated tasks after column delete:", updated); // Отладка
+      return updated;
+    });
+
+    console.log("✅ handleColumnDeleted completed"); // Отладка
+  };
+
+  // === Проверка ролей ===
+  const isAdmin =
+    currentUser?.role === "ADMIN" || currentUser?.role === "OWNER";
+
+  // === Отображение ===
+  if (!isAuthenticated) return <AuthForm onSuccess={handleAuthSuccess} />;
+  if (isLoading)
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500 mx-auto"></div>
           <p className="mt-4 text-gray-600">Загрузка...</p>
         </div>
       </div>
     );
-  }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Заголовок с кнопкой выхода */}
+      {/* ======= Хедер ======= */}
       <header className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-gray-900">Мини-СРМ</h1>
 
-              {/* Табы навигации */}
+              {/* Навигация */}
               <nav className="flex space-x-4">
                 <button
                   onClick={() => setActiveTab("kanban")}
@@ -266,7 +252,7 @@ export default function Home() {
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                   }`}
                 >
-                  Канбан-доска
+                  Канбан
                 </button>
                 <button
                   onClick={() => setActiveTab("materials")}
@@ -278,29 +264,32 @@ export default function Home() {
                 >
                   Материалы
                 </button>
-                <button
-                  onClick={() => setActiveTab("roles")}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    activeTab === "roles"
-                      ? "bg-blue-100 text-blue-700"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                  }`}
-                >
-                  Админ-панель
-                </button>
-                <button
-                  onClick={() => setActiveTab("users")}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    activeTab === "users"
-                      ? "bg-blue-100 text-blue-700"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                  }`}
-                >
-                  Пользователи
-                </button>
+                {isAdmin && (
+                  <>
+                    <button
+                      onClick={() => setActiveTab("roles")}
+                      className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                        activeTab === "roles"
+                          ? "bg-blue-100 text-blue-700"
+                          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                      }`}
+                    >
+                      Роли и права
+                    </button>
+                    <button
+                      onClick={() => setActiveTab("users")}
+                      className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                        activeTab === "users"
+                          ? "bg-blue-100 text-blue-700"
+                          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                      }`}
+                    >
+                      Пользователи
+                    </button>
+                  </>
+                )}
               </nav>
 
-              {/* Селектор доски только для канбана */}
               {activeTab === "kanban" && selectedBoard && (
                 <BoardSelector
                   boards={boards}
@@ -332,7 +321,7 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Основной контент */}
+      {/* ======= Контент ======= */}
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === "kanban" ? (
           selectedBoard ? (
@@ -346,8 +335,9 @@ export default function Home() {
               onTaskMove={handleTaskMove}
               onTaskDelete={handleTaskDelete}
               onColumnCreated={handleColumnCreated}
-              onColumnEdit={handleColumnEdit}
               onColumnDeleted={handleColumnDeleted}
+              onColumnEdit={handleColumnEdit}
+              onBoardDeleted={handleBoardDeleted}
             />
           ) : (
             <div className="text-center py-12">
@@ -362,9 +352,15 @@ export default function Home() {
         ) : activeTab === "materials" ? (
           <MaterialLibrary currentUser={currentUser} />
         ) : activeTab === "roles" ? (
-          <AdminRolePanel />
+          isAdmin ? (
+            <AdminRolePanel currentUser={currentUser} />
+          ) : (
+            <p>Недостаточно прав</p>
+          )
+        ) : isAdmin ? (
+          <AdminUsersPanel currentUser={currentUser} />
         ) : (
-          <AdminUsersPanel />
+          <p>Недостаточно прав</p>
         )}
       </main>
     </div>

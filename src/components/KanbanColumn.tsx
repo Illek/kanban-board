@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Column, Task, User } from "@/types";
 import { TaskCard } from "./TaskCard";
 import { PlusIcon } from "@heroicons/react/24/outline";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface KanbanColumnProps {
   column: Column;
@@ -33,6 +34,9 @@ export function KanbanColumn({
   const [draggedOver, setDraggedOver] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [columnName, setColumnName] = useState(column.name);
+  const { canCreateTasks, canEdit, canDelete } = usePermissions(
+    currentUser?.id
+  );
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -54,19 +58,24 @@ export function KanbanColumn({
     }
   };
 
-  const handleEditColumn = () => {
-    const newName = prompt("Новое имя колонки:", column.name);
-    if (!newName || newName === column.name) return;
-    onColumnUpdated?.(column.id, newName);
-  };
+  // УДАЛЕНО: handleEditColumn - больше не нужен
 
-  const handleDeleteColumn = () => {
-    if (!confirm("Удалить колонку вместе с задачами?")) return;
+  const handleDeleteColumn = async () => {
+    // Убедитесь, что подтверждение происходит только ОДИН раз
+    const confirmed = window.confirm(
+      `Удалить колонку "${column.name}" вместе с задачами (${tasks.length})?`
+    );
+
+    if (!confirmed) return;
+
+    // Вызываем родительский обработчик без дополнительных подтверждений
     onColumnDeleted?.(column.id);
   };
 
   const handleDoubleClick = () => {
-    setIsEditing(true);
+    if (canEdit) {
+      setIsEditing(true);
+    }
   };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -121,23 +130,26 @@ export function KanbanColumn({
           </div>
 
           <div className="flex items-center gap-2 ml-2">
-            <button
-              onClick={handleDeleteColumn}
-              className="btn-icon text-red-600 hover:text-red-800 transition-colors"
-              title="Удалить колонку"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="21"
-                height="21"
-                viewBox="0 0 24 24"
+            {/* Кнопка удаления колонки - только для пользователей с правами */}
+            {canDelete && (
+              <button
+                onClick={handleDeleteColumn}
+                className="btn-icon text-red-600 hover:text-red-800 transition-colors"
+                title="Удалить колонку"
               >
-                <path
-                  fill="#4b5563ff"
-                  d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
-                />
-              </svg>
-            </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    fill="#4b5563ff"
+                    d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
+                  />
+                </svg>
+              </button>
+            )}
             <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600">
               {tasks.length}
             </span>
@@ -158,27 +170,32 @@ export function KanbanColumn({
       >
         {/* Задачи */}
         <div className="space-y-3">
-          {tasks.map(task => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              users={users}
-              currentUser={currentUser}
-              onDeleted={onTaskDelete}
-              currentColumnName={column.name}
-              boardName={boardName}
-            />
-          ))}
+          {tasks.map(
+            task =>
+              currentUser && (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  users={users}
+                  currentUser={currentUser}
+                  onDeleted={onTaskDelete}
+                  currentColumnName={column.name}
+                  boardName={boardName}
+                />
+              )
+          )}
         </div>
 
-        {/* Кнопка добавления задачи */}
-        <button
-          onClick={onCreateTask}
-          className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors flex items-center justify-center space-x-2"
-        >
-          <PlusIcon className="w-5 h-5" />
-          <span>Добавить задачу</span>
-        </button>
+        {/* Кнопка добавления задачи - только для пользователей с правами */}
+        {canCreateTasks && (
+          <button
+            onClick={onCreateTask}
+            className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors flex items-center justify-center space-x-2"
+          >
+            <PlusIcon className="w-5 h-5" />
+            <span>Добавить задачу</span>
+          </button>
+        )}
       </div>
     </div>
   );

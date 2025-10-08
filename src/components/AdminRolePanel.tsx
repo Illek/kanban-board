@@ -1,3 +1,4 @@
+// src/components/admin/AdminRolePanel.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -110,9 +111,25 @@ const PERMISSION_GROUPS: Record<
   },
 };
 
+// -----------------------------------------------------------
+// Генерируем полный список ключей разрешений локально,
+// так как компонент сам знает о всех разрешениях.
+const ALL_PERMISSION_KEYS: PermissionKey[] = Object.values(
+  PERMISSION_GROUPS
+).flatMap(group => group.permissions);
+// -----------------------------------------------------------
+
+const fetchRolesAndPermissions = async () => {
+  const res = await fetch("/api/roles");
+  const json = await res.json();
+  if (!json.success) throw new Error(json.message);
+  return json.data;
+};
+
 export function AdminRolePanel() {
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [originalRoles, setOriginalRoles] = useState<RoleItem[]>([]);
+  // Исходно: const [allPermissions, setAllPermissions] = useState<PermissionKey[]>([]);
   const [allPermissions, setAllPermissions] = useState<PermissionKey[]>([]);
   const [selectedRole, setSelectedRole] = useState<RoleItem | null>(null);
   const [loading, setLoading] = useState(false);
@@ -123,13 +140,17 @@ export function AdminRolePanel() {
   async function load() {
     setLoading(true);
     try {
-      const [rRes, pRes] = await Promise.all([
-        fetch("/api/roles"),
-        fetch("/api/permissions"),
-      ]);
+      // -------------------------------------------------------------
+      // УДАЛЯЕМ вызов fetch("/api/permissions"), так как он, вероятно, не работает для этой цели
+      // const [rRes, pRes] = await Promise.all([
+      //   fetch("/api/roles"),
+      //   fetch("/api/permissions"),
+      // ]);
+      const rRes = await fetch("/api/roles");
+      // -------------------------------------------------------------
 
       const rJson = await rRes.json();
-      const pJson = await pRes.json();
+      // const pJson = await pRes.json(); // <-- Удалено
 
       if (rJson.success) {
         const rolesWithPermsMap = rJson.data.map((r: any) => ({
@@ -154,9 +175,9 @@ export function AdminRolePanel() {
 
         setHasChanges(false);
       }
-      if (pJson.success) {
-        setAllPermissions(pJson.data);
-      }
+
+      setAllPermissions(ALL_PERMISSION_KEYS);
+      // -------------------------------------------------------------
     } catch (e) {
       console.error("Error loading data:", e);
     } finally {

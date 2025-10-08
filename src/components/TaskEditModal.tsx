@@ -130,7 +130,16 @@ export function TaskEditModal({
     setIsDeleting(true);
 
     try {
-      const res = await fetch(`/api/tasks/${taskId}`, { method: "DELETE" });
+      const res = await fetch(`/api/tasks/${taskId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          // повсюду используем единый header:
+          "x-user-id": currentUser?.id ?? "",
+        },
+        // body необязателен, но многие роуты читают body.userId
+        body: JSON.stringify({ userId: currentUser?.id }),
+      });
       const json = await res.json();
 
       if (json.success) {
