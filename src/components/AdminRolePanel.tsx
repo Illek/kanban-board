@@ -126,7 +126,16 @@ const fetchRolesAndPermissions = async () => {
   return json.data;
 };
 
-export function AdminRolePanel() {
+type AdminRolePanelProps = {
+  currentUser: {
+    id: string;
+    email: string;
+    name: string;
+    role?: string;
+  };
+};
+
+export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [originalRoles, setOriginalRoles] = useState<RoleItem[]>([]);
   // Исходно: const [allPermissions, setAllPermissions] = useState<PermissionKey[]>([]);

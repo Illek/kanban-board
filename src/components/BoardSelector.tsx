@@ -11,6 +11,7 @@ interface BoardSelectorProps {
   selectedBoard: Board | null;
   onBoardSelect: (board: Board) => void;
   onBoardCreated?: (board: Board) => void;
+  onBoardDeleted: (boardId: string) => void;
   currentUser: User | null;
 }
 
@@ -19,6 +20,7 @@ export function BoardSelector({
   selectedBoard,
   onBoardSelect,
   onBoardCreated,
+  onBoardDeleted,
   currentUser,
 }: BoardSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);

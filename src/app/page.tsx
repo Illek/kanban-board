@@ -352,13 +352,27 @@ export default function Home() {
         ) : activeTab === "materials" ? (
           <MaterialLibrary currentUser={currentUser} />
         ) : activeTab === "roles" ? (
-          isAdmin ? (
-            <AdminRolePanel currentUser={currentUser} />
+          isAdmin && currentUser ? (
+            <AdminRolePanel
+              currentUser={{
+                id: currentUser.id,
+                email: currentUser.email,
+                name: currentUser.name,
+                role: currentUser.role,
+              }}
+            />
           ) : (
             <p>Недостаточно прав</p>
           )
-        ) : isAdmin ? (
-          <AdminUsersPanel currentUser={currentUser} />
+        ) : isAdmin && currentUser ? (
+          <AdminUsersPanel
+            currentUser={{
+              id: currentUser.id,
+              email: currentUser.email,
+              name: currentUser.name,
+              role: currentUser.role,
+            }}
+          />
         ) : (
           <p>Недостаточно прав</p>
         )}

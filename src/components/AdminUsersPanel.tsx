@@ -14,7 +14,16 @@ type UserItem = {
   roles?: { id: string; role: RoleItem }[];
 };
 
-export function AdminUsersPanel() {
+type AdminUsersPanelProps = {
+  currentUser: {
+    id: string;
+    email: string;
+    name: string;
+    role?: string;
+  };
+};
+
+export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
   const [users, setUsers] = useState<UserItem[]>([]);
   const [originalUsers, setOriginalUsers] = useState<UserItem[]>([]);
   const [roles, setRoles] = useState<RoleItem[]>([]);
