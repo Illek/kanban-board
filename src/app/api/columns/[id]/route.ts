@@ -45,13 +45,18 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params;
 
   try {
+    // читаем тело, если оно есть
     const body = await request.json().catch(() => ({}));
-    const userId = body.userId || request.headers.get("x-user-id") || null;
+    const userId =
+      request.headers.get("x-user-id") ||
+      body.userId ||
+      new URL(request.url).searchParams.get("userId") ||
+      null;
 
-    console.log("DELETE column request:", { id, userId, body }); // Для отладки
+    console.log("DELETE column request:", { id, userId });
 
     if (!userId) {
       return NextResponse.json(
@@ -60,9 +65,7 @@ export async function DELETE(
       );
     }
 
-    // Находим колонку, чтобы получить ее boardId для проверки прав
     const column = await prisma.column.findUnique({ where: { id } });
-
     if (!column) {
       return NextResponse.json(
         { success: false, error: "Column not found" },
@@ -70,27 +73,25 @@ export async function DELETE(
       );
     }
 
-    // Проверяем права на удаление колонки
     const ok = await hasPermission(userId, column.boardId, "column.delete");
 
-    console.log("Permission check:", { userId, boardId: column.boardId, ok }); // Для отладки
+    console.log("Permission check:", { userId, boardId: column.boardId, ok });
 
     if (!ok) {
       return NextResponse.json(
-        { success: false, error: "Нет прав" },
+        { success: false, error: "Нет прав на удаление колонки" },
         { status: 403 }
       );
     }
 
-    // Удаляем колонку (cascade по схеме удалит задачи)
     await prisma.column.delete({ where: { id } });
 
-    console.log("Column deleted successfully:", id); // Для отладки
+    console.log("Column deleted successfully:", id);
 
     return NextResponse.json({
       success: true,
       message: "Колонка удалена",
-      data: { id }, // Возвращаем ID удаленной колонки
+      data: { id },
     });
   } catch (error) {
     console.error("DELETE column error:", error);

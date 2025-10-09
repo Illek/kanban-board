@@ -185,19 +185,26 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse<ApiResponse<any>>> {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params;
 
   try {
+    // --- Попробуем извлечь userId из разных источников ---
     let body: any = {};
     try {
       body = await request.json();
     } catch {
-      /* no body */
+      /* тело пустое — нормально для DELETE */
     }
 
-    const userId = extractUserIdFromReq(request, body);
+    // 1. Извлекаем из токена или сессии (если реализовано)
+    let userId =
+      (await extractUserIdFromReq(request, body)) ||
+      request.headers.get("x-user-id") || // поддержка кастомного хедера
+      new URL(request.url).searchParams.get("userId") || // поддержка query ?userId=
+      body.userId ||
+      null;
 
-    console.log("DELETE task request:", { id, userId, body }); // Для отладки
+    console.log("DELETE task request:", { id, userId });
 
     if (!userId) {
       return NextResponse.json(
@@ -231,7 +238,7 @@ export async function DELETE(
       canDeleteAny,
       canDeleteOwn,
       isOwner: task.createdBy === userId,
-    }); // Для отладки
+    });
 
     if (!canDeleteAny && !(canDeleteOwn && task.createdBy === userId)) {
       return NextResponse.json(
@@ -242,12 +249,12 @@ export async function DELETE(
 
     await prisma.task.delete({ where: { id } });
 
-    console.log("Task deleted successfully:", id); // Для отладки
+    console.log("Task deleted successfully:", id);
 
     return NextResponse.json({
       success: true,
       message: "Задача удалена",
-      data: { id }, // Возвращаем ID удаленной задачи
+      data: { id },
     });
   } catch (error) {
     console.error("DELETE /api/tasks/[id] error:", error);

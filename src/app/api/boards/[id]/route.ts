@@ -24,16 +24,50 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params;
+
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const userId =
+      request.headers.get("x-user-id") ||
+      body.userId ||
+      new URL(request.url).searchParams.get("userId") ||
+      null;
+
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: "userId required" },
+        { status: 400 }
+      );
+    }
+
+    const board = await prisma.board.findUnique({ where: { id } });
+    if (!board) {
+      return NextResponse.json(
+        { success: false, error: "Board not found" },
+        { status: 404 }
+      );
+    }
+
+    const canEdit = await hasPermission(userId, board.id, "board.edit");
+    if (!canEdit) {
+      return NextResponse.json(
+        { success: false, error: "Нет прав на редактирование доски" },
+        { status: 403 }
+      );
+    }
+
     const updated = await prisma.board.update({
       where: { id },
-      data: body, // ожидать: { name?: string, description?: string }
+      data: {
+        name: body.name,
+        description: body.description,
+      },
     });
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
-    console.error(error);
+    console.error("PATCH /api/boards/[id] error:", error);
     return NextResponse.json(
       { success: false, error: "Ошибка обновления доски" },
       { status: 500 }

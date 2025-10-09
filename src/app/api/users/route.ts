@@ -1,6 +1,6 @@
-// src/app/api/users/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { hasPermission } from "@/lib/permissionController";
 import bcrypt from "bcryptjs";
 
 export async function GET() {
@@ -14,18 +14,13 @@ export async function GET() {
         avatar: true,
         createdAt: true,
         updatedAt: true,
-        // Не включаем password в ответ
       },
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: users,
-    });
+    return NextResponse.json({ success: true, data: users });
   } catch (error) {
+    console.error("GET /api/users error:", error);
     return NextResponse.json(
       { success: false, error: "Ошибка при загрузке пользователей" },
       { status: 500 }
@@ -38,6 +33,27 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, name, initialRoleId, password } = body ?? {};
 
+    const actorId =
+      req.headers.get("x-user-id") ||
+      body.actorId ||
+      new URL(req.url).searchParams.get("actorId") ||
+      null;
+
+    if (!actorId) {
+      return NextResponse.json(
+        { success: false, error: "actorId required" },
+        { status: 400 }
+      );
+    }
+
+    const canCreate = await hasPermission(actorId, null, "user.create");
+    if (!canCreate) {
+      return NextResponse.json(
+        { success: false, error: "Нет прав на создание пользователей" },
+        { status: 403 }
+      );
+    }
+
     if (!email) {
       return NextResponse.json(
         { success: false, error: "Email is required" },
@@ -45,31 +61,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ВАЖНО: Создаем временный пароль если не передан
-    const defaultPassword = password || "123456"; // Временный пароль
+    const defaultPassword = password || "123456";
     const hashedPassword = await bcrypt.hash(defaultPassword, 12);
 
     const newUser = await prisma.user.create({
       data: {
         email,
         name: name ?? "",
-        password: hashedPassword, // ДОБАВЛЯЕМ ПАРОЛЬ!
-        role: "EXECUTOR", // По умолчанию исполнитель
+        password: hashedPassword,
+        role: "EXECUTOR",
       },
     });
 
-    // При необходимости добавить начальную роль в таблицу user_roles
     if (initialRoleId) {
       try {
         await prisma.userRoleAssignment.create({
           data: { userId: newUser.id, roleId: initialRoleId },
         });
       } catch (e) {
-        // ignore unique constraint if already exists
+        // ignore duplicate role
       }
     }
 
-    // Не возвращаем пароль в ответе
     const { password: _, ...userWithoutPassword } = newUser;
 
     return NextResponse.json(
