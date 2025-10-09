@@ -45,24 +45,23 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params;
 
   try {
     const body = await request.json().catch(() => ({}));
-    const userId = body.userId || request.headers.get("x-user-id") || null;
+    const userId = body.userId || request.headers.get("x-user-id");
 
-    console.log("DELETE board request:", { id, userId }); // Для отладки
+    console.log("DELETE board request:", { id, userId }); // For debugging
 
     if (!userId) {
       return NextResponse.json(
-        { success: false, error: "userId required" },
+        { success: false, error: "userId is required" },
         { status: 400 }
       );
     }
 
-    // Находим доску
+    // Find the board first
     const board = await prisma.board.findUnique({ where: { id } });
-
     if (!board) {
       return NextResponse.json(
         { success: false, error: "Board not found" },
@@ -70,32 +69,27 @@ export async function DELETE(
       );
     }
 
-    // Проверяем права на удаление доски
-    const ok = await hasPermission(userId, id, "board.delete");
-
-    console.log("Permission check:", { userId, boardId: id, ok }); // Для отладки
-
-    if (!ok) {
+    // Check permissions
+    const canDelete = await hasPermission(userId, id, "board.delete");
+    if (!canDelete) {
       return NextResponse.json(
-        { success: false, error: "Нет прав" },
+        { success: false, error: "No permission to delete board" },
         { status: 403 }
       );
     }
 
-    // Удаляем доску (cascade удалит колонки/задачи)
+    // Delete the board
     await prisma.board.delete({ where: { id } });
-
-    console.log("Board deleted successfully:", id); // Для отладки
 
     return NextResponse.json({
       success: true,
-      message: "Доска удалена",
-      data: { id }, // Возвращаем ID удаленной доски
+      message: "Board deleted successfully",
+      data: { id },
     });
   } catch (error) {
     console.error("DELETE board error:", error);
     return NextResponse.json(
-      { success: false, error: "Ошибка при удалении доски" },
+      { success: false, error: "Error deleting board" },
       { status: 500 }
     );
   }

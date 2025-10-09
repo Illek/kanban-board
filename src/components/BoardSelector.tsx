@@ -3,7 +3,11 @@
 
 import { useState } from "react";
 import { Board, User } from "@/types";
-import { ChevronDownIcon, PlusIcon } from "@heroicons/react/24/outline";
+import {
+  ChevronDownIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
 import { usePermissions } from "@/hooks/usePermissions";
 
 interface BoardSelectorProps {
@@ -24,7 +28,10 @@ export function BoardSelector({
   currentUser,
 }: BoardSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { canCreate } = usePermissions(currentUser?.id, selectedBoard?.id);
+  const { canCreate, canDelete } = usePermissions(
+    currentUser?.id,
+    selectedBoard?.id
+  );
 
   const handleBoardSelect = (board: Board) => {
     onBoardSelect(board);
@@ -69,6 +76,39 @@ export function BoardSelector({
     }
   };
 
+  const handleDeleteBoard = async (board: Board) => {
+    if (!canDelete) return;
+    if (!confirm(`Удалить доску "${board.name}"?`)) return;
+    if (!currentUser) return;
+
+    try {
+      const res = await fetch(`/api/boards/${board.id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser.id, // Add user ID in header
+        },
+        body: JSON.stringify({
+          userId: currentUser.id, // Add user ID in body also for redundancy
+        }),
+      });
+
+      const json = await res.json();
+
+      if (res.ok && json.success) {
+        onBoardDeleted(board.id);
+        setIsOpen(false);
+        alert("Доска успешно удалена!");
+      } else {
+        console.error("Delete board error:", json);
+        alert(json.error || json.message || "Ошибка удаления доски");
+      }
+    } catch (error) {
+      console.error("Ошибка:", error);
+      alert("Ошибка при удалении доски");
+    }
+  };
+
   return (
     <div className="relative inline-block text-left">
       <div className="flex items-center space-x-2">
@@ -93,17 +133,32 @@ export function BoardSelector({
             </button>
           )}
           <div className="py-1">
-            {/* Список досок */}
             {boards.map(b => (
-              <button
+              <div
                 key={b.id}
-                onClick={() => handleBoardSelect(b)}
-                className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 ${
-                  selectedBoard?.id === b.id ? "bg-blue-50 text-blue-600" : ""
-                }`}
+                className="flex items-center justify-between px-4 py-2 hover:bg-gray-100"
               >
-                {b.name}
-              </button>
+                <button
+                  onClick={() => handleBoardSelect(b)}
+                  className={`text-left text-sm flex-grow ${
+                    selectedBoard?.id === b.id ? "text-blue-600" : ""
+                  }`}
+                >
+                  {b.name}
+                </button>
+                {canDelete && (
+                  <button
+                    onClick={e => {
+                      e.stopPropagation();
+                      handleDeleteBoard(b);
+                    }}
+                    className="p-1 text-red-500 hover:bg-red-50 rounded"
+                    title="Удалить доску"
+                  >
+                    <TrashIcon className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </div>

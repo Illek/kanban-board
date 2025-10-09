@@ -256,7 +256,7 @@ export function KanbanBoard({
         </div>
 
         {/* Кнопка удаления доски */}
-        {canDelete && (
+        {/* {canDelete && (
           <button
             onClick={handleDeleteBoard}
             className="btn-danger flex items-center space-x-2"
@@ -275,7 +275,7 @@ export function KanbanBoard({
             </svg>
             <span>Удалить доску</span>
           </button>
-        )}
+        )} */}
       </div>
 
       {/* Канбан колонки */}
