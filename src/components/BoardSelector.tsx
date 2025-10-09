@@ -114,7 +114,7 @@ export function BoardSelector({
       <div className="flex items-center space-x-2">
         <div
           onClick={() => setIsOpen(s => !s)}
-          className="cursor-pointer px-3 py-2 border rounded flex items-center space-x-2 bg-white hover:bg-gray-50"
+          className="min-w-[128px] cursor-pointer px-3 py-2 border rounded-lg flex items-center justify-between space-x-2 bg-white hover:bg-gray-50"
         >
           <span>{selectedBoard ? selectedBoard.name : "Выберите доску"}</span>
           <ChevronDownIcon className="w-4 h-4" />
@@ -123,20 +123,20 @@ export function BoardSelector({
 
       {isOpen && (
         <div className="absolute mt-2 w-64 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
-          {canCreate && (
-            <button
-              onClick={handleCreateBoard}
-              className="btn-success flex items-center space-x-2"
-            >
-              <PlusIcon className="w-4 h-4" />
-              <span>Создать доску</span>
-            </button>
-          )}
-          <div className="py-1">
+          <div className="py-2 px-2">
+            {canCreate && (
+              <button
+                onClick={handleCreateBoard}
+                className="btn-success w-[100%] mb-1 flex items-center space-x-2"
+              >
+                <PlusIcon className="w-4 h-4" />
+                <span>Создать доску</span>
+              </button>
+            )}
             {boards.map(b => (
               <div
                 key={b.id}
-                className="flex items-center justify-between px-4 py-2 hover:bg-gray-100"
+                className="flex rounded-md items-center justify-between px-2 py-2 hover:bg-gray-100"
               >
                 <button
                   onClick={() => handleBoardSelect(b)}

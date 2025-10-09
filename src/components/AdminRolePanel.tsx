@@ -138,7 +138,6 @@ type AdminRolePanelProps = {
 export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [originalRoles, setOriginalRoles] = useState<RoleItem[]>([]);
-  // Исходно: const [allPermissions, setAllPermissions] = useState<PermissionKey[]>([]);
   const [allPermissions, setAllPermissions] = useState<PermissionKey[]>([]);
   const [selectedRole, setSelectedRole] = useState<RoleItem | null>(null);
   const [loading, setLoading] = useState(false);
@@ -149,17 +148,8 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
   async function load() {
     setLoading(true);
     try {
-      // -------------------------------------------------------------
-      // УДАЛЯЕМ вызов fetch("/api/permissions"), так как он, вероятно, не работает для этой цели
-      // const [rRes, pRes] = await Promise.all([
-      //   fetch("/api/roles"),
-      //   fetch("/api/permissions"),
-      // ]);
       const rRes = await fetch("/api/roles");
-      // -------------------------------------------------------------
-
       const rJson = await rRes.json();
-      // const pJson = await pRes.json(); // <-- Удалено
 
       if (rJson.success) {
         const rolesWithPermsMap = rJson.data.map((r: any) => ({
@@ -177,7 +167,6 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         setRoles(rolesWithPermsMap);
         setOriginalRoles(JSON.parse(JSON.stringify(rolesWithPermsMap)));
 
-        // Выбираем первую роль по умолчанию
         if (rolesWithPermsMap.length > 0 && !selectedRole) {
           setSelectedRole(rolesWithPermsMap[0]);
         }
@@ -186,7 +175,6 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       }
 
       setAllPermissions(ALL_PERMISSION_KEYS);
-      // -------------------------------------------------------------
     } catch (e) {
       console.error("Error loading data:", e);
     } finally {
@@ -384,7 +372,14 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/roles/${roleId}`, { method: "DELETE" });
+      const res = await fetch(`/api/roles/${roleId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser?.id ?? "",
+        },
+        body: JSON.stringify({ actorId: currentUser?.id }),
+      });
       const json = await res.json();
       if (!res.ok || !json.success) {
         console.error("Delete role failed:", json);

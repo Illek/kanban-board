@@ -85,6 +85,11 @@ export function KanbanBoard({
     try {
       const res = await fetch(`/api/boards/${board.id}`, {
         method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser?.id ?? "",
+        },
+        body: JSON.stringify({ actorId: currentUser?.id }),
       });
 
       const json = await res.json();
@@ -205,7 +210,10 @@ export function KanbanBoard({
 
       const response = await fetch(`/api/columns/${columnId}`, {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser?.id ?? "",
+        },
         body: JSON.stringify({ userId: currentUser.id }),
       });
 
