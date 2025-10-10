@@ -12,10 +12,21 @@ export type EffectivePermissions = {
   canCreateTasks: boolean;
   canEditOwnTasks: boolean;
   canDeleteTasks: boolean;
-  // ДОБАВЛЕНО недостающие поля для полного доступа
+  canManageColumns: boolean;
+  // Дополненные granular flags
   canCreate: boolean;
   canManageRoles: boolean;
   canAccessAdmin: boolean;
+
+  // Granular task-level
+  canAssign: boolean;
+  canSetDeadline: boolean;
+  canEditProgress: boolean;
+  canUploadResult: boolean;
+  canDownloadResult: boolean;
+  canTakeTask: boolean;
+  canReassign: boolean;
+  canEditFields: boolean; // общий "task.edit"
 };
 
 const EMPTY: EffectivePermissions = {
@@ -26,9 +37,18 @@ const EMPTY: EffectivePermissions = {
   canCreateTasks: false,
   canEditOwnTasks: false,
   canDeleteTasks: false,
+  canManageColumns: false,
   canCreate: false,
   canManageRoles: false,
   canAccessAdmin: false,
+  canAssign: false,
+  canSetDeadline: false,
+  canEditProgress: false,
+  canUploadResult: false,
+  canDownloadResult: false,
+  canTakeTask: false,
+  canReassign: false,
+  canEditFields: false,
 };
 
 export async function isAdmin(userId?: string | null): Promise<boolean> {
@@ -62,6 +82,7 @@ export async function getEffectivePermissions(
       canCreate: true,
       canManageRoles: true,
       canAccessAdmin: true,
+      canManageColumns: true,
     };
   }
 
@@ -80,9 +101,10 @@ export async function getEffectivePermissions(
           canCreateTasks: !!p.canCreateTasks,
           canEditOwnTasks: !!p.canEditOwnTasks,
           canDeleteTasks: !!p.canDeleteTasks,
-          canCreate: !!p.canCreateTasks || !!p.canEdit, // Дополнительное поле
+          canCreate: !!p.canCreateTasks,
           canManageRoles: !!p.canManageUsers,
           canAccessAdmin: !!p.canManageUsers,
+          canManageColumns: !!p.canEdit,
         };
       }
     } catch (e) {
@@ -118,6 +140,31 @@ export async function getEffectivePermissions(
   // Маппинг системных ключей в флаги
   if (keys.has("board.view")) out.canView = true;
   if (keys.has("board.edit")) out.canEdit = true;
+  if (keys.has("column.manage") || keys.has("column.edit"))
+    out.canManageColumns = true;
+
+  // granular task permissions (from SystemPermission keys)
+  if (keys.has("task.assign") || keys.has("task.assign.designer"))
+    out.canAssign = true;
+  if (keys.has("task.set.deadline")) out.canSetDeadline = true;
+  if (keys.has("task.edit.progress")) out.canEditProgress = true;
+  if (keys.has("task.upload.result")) out.canUploadResult = true;
+  if (keys.has("task.download.result")) out.canDownloadResult = true;
+  if (keys.has("task.take")) out.canTakeTask = true;
+  if (keys.has("task.reassign")) out.canReassign = true;
+
+  // convenience: if role has task.full -> set main edit flags
+  if (keys.has("task.full")) {
+    out.canEdit = true;
+    out.canCreateTasks = true;
+    out.canEditFields = true;
+    out.canAssign = true;
+    out.canSetDeadline = true;
+    out.canEditProgress = true;
+    out.canUploadResult = true;
+    out.canDownloadResult = true;
+  }
+
   if (keys.has("board.delete")) out.canDelete = true;
 
   if (keys.has("task.create")) out.canCreateTasks = true;
@@ -132,6 +179,8 @@ export async function getEffectivePermissions(
     out.canManageRoles = true;
     out.canAccessAdmin = true;
   }
+
+  if (out.canEdit) out.canEditOwnTasks = true;
 
   // Дополнительные вычисляемые права
   out.canCreate = out.canCreateTasks || out.canEdit || out.canManageUsers;
@@ -162,8 +211,9 @@ export async function hasPermission(
     "board.edit": eff.canEdit,
     "board.delete": eff.canDelete,
 
-    "column.create": eff.canEdit,
-    "column.delete": eff.canDelete,
+    "column.create": eff.canManageColumns,
+    "column.delete": eff.canManageColumns,
+    "column.rename": eff.canManageColumns,
 
     "task.create": eff.canCreateTasks,
     "task.edit": eff.canEdit,
@@ -177,5 +227,34 @@ export async function hasPermission(
     "admin.access": eff.canAccessAdmin,
   };
 
-  return !!map[permissionKey];
+  // Если ключ явно есть в карте — возвращаем
+  if (map.hasOwnProperty(permissionKey)) {
+    return !!map[permissionKey];
+  }
+
+  // --- Fallback: если ключ не покрыт map, проверим напрямую системные пермишены через роли ---
+  try {
+    // найти роли пользователя и их role.permissions, искать permissionKey
+    const assignments = await prisma.userRoleAssignment.findMany({
+      where: { userId },
+      include: {
+        role: {
+          include: {
+            permissions: true, // role->role_permissions (permissionKey)
+          },
+        },
+      },
+    });
+
+    for (const a of assignments) {
+      const perms = a.role?.permissions || [];
+      if (perms.some((rp: any) => rp.permission?.key === permissionKey)) {
+        return true;
+      }
+    }
+  } catch (e) {
+    console.error("hasPermission fallback error:", e);
+  }
+
+  return false;
 }

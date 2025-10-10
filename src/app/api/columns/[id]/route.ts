@@ -27,6 +27,33 @@ export async function PATCH(
   const { id } = await params; // ВАЖНО: await для params!
   try {
     const body = await request.json();
+    // извлечь userId (можно из заголовка x-user-id или из body)
+    const body = await request.json();
+    const userId =
+      request.headers.get("x-user-id") || body.editorId || body.userId;
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: "Требуется авторизация" },
+        { status: 401 }
+      );
+    }
+
+    // Проверяем право на редактирование колонки
+    const canEditColumn = await hasPermission(
+      userId,
+      column.boardId,
+      "column.edit"
+    );
+    if (!canEditColumn) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Недостаточно прав для редактирования колонки",
+        },
+        { status: 403 }
+      );
+    }
+
     const updated = await prisma.column.update({
       where: { id },
       data: body, // ожидаем: { name?: string, color?: string, position?: number, status?: ... }

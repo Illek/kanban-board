@@ -1,4 +1,4 @@
-//src\app\api\columns\route.ts
+//src/app/api/columns/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/types";
@@ -118,7 +118,7 @@ export async function PUT(
 ): Promise<NextResponse<ApiResponse<Column[]>>> {
   try {
     const body = await request.json();
-    const { updates } = body; // массив { id, position }
+    const { updates, boardId, userId } = body; // теперь ждём userId и boardId
 
     if (!Array.isArray(updates)) {
       return NextResponse.json(
@@ -130,6 +130,34 @@ export async function PUT(
       );
     }
 
+    // --- Проверка прав доступа ---
+    if (!userId || !boardId) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Не указан пользователь или доска",
+        },
+        { status: 400 }
+      );
+    }
+
+    const canManageColumns = await hasPermission(
+      userId,
+      boardId,
+      "column.manage"
+    );
+
+    if (!canManageColumns) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Недостаточно прав для изменения порядка колонок",
+        },
+        { status: 403 }
+      );
+    }
+
+    // --- Обновляем позиции ---
     const updatedColumns: Column[] = [];
 
     for (const update of updates) {

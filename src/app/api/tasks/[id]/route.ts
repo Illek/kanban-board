@@ -72,7 +72,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse<ApiResponse<any>>> {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params; // await обязателен
 
   try {
     const body = await request.json();
@@ -85,7 +85,7 @@ export async function PATCH(
       );
     }
 
-    // получаем задачу чтобы знать boardId и creatorId
+    // --- Проверяем, существует ли задача ---
     const task = await prisma.task.findUnique({ where: { id } });
     if (!task) {
       return NextResponse.json(
@@ -94,6 +94,7 @@ export async function PATCH(
       );
     }
 
+    // --- Проверяем общие права редактирования ---
     const canEditAny = await hasPermission(editorId, task.boardId, "task.edit");
     const canEditOwn = await hasPermission(
       editorId,
@@ -101,14 +102,16 @@ export async function PATCH(
       "task.edit.own"
     );
 
-    if (!canEditAny && !(canEditOwn && task.createdBy === editorId)) {
+    const isCreator = task.createdBy === editorId;
+
+    if (!canEditAny && !(canEditOwn && isCreator)) {
       return NextResponse.json(
         { success: false, message: "Нет прав для редактирования задачи" },
         { status: 403 }
       );
     }
 
-    // -- строим объект updates (как было у тебя)
+    // --- Проверки по каждому полю ---
     const {
       title,
       description,
@@ -124,43 +127,94 @@ export async function PATCH(
 
     const updates: any = {};
 
-    if (typeof title !== "undefined") updates.title = title;
-    if (typeof description !== "undefined") updates.description = description;
-    if (typeof assigneeId !== "undefined")
-      updates.assigneeId = assigneeId || null;
-    if (typeof priority !== "undefined") updates.priority = priority;
-    if (typeof dueDate !== "undefined")
-      updates.dueDate = dueDate ? new Date(dueDate) : null;
-    if (typeof estimatedHours !== "undefined")
-      updates.estimatedHours = estimatedHours || null;
-    if (typeof position !== "undefined") updates.position = position;
-    if (typeof columnId !== "undefined") updates.columnId = columnId;
-    if (typeof boardId !== "undefined") updates.boardId = boardId;
-
-    if (typeof tags !== "undefined") {
-      if (Array.isArray(tags)) {
-        updates.tags = JSON.stringify(tags);
-      } else if (typeof tags === "string") {
-        try {
-          const parsed = JSON.parse(tags);
-          updates.tags = JSON.stringify(
-            Array.isArray(parsed) ? parsed : [parsed]
-          );
-        } catch {
-          const arr = tags
-            .split(",")
-            .map((t: string) => t.trim())
-            .filter(Boolean);
-          updates.tags = JSON.stringify(arr);
-        }
-      } else {
-        updates.tags = JSON.stringify([]);
+    if (typeof title !== "undefined") {
+      if (await hasPermission(editorId, task.boardId, "task.edit.title")) {
+        updates.title = title;
       }
     }
 
-    // lastEditedBy
+    if (typeof description !== "undefined") {
+      if (
+        await hasPermission(editorId, task.boardId, "task.edit.description")
+      ) {
+        updates.description = description;
+      }
+    }
+
+    if (typeof assigneeId !== "undefined") {
+      if (await hasPermission(editorId, task.boardId, "task.edit.assignee")) {
+        updates.assigneeId = assigneeId || null;
+      }
+    }
+
+    if (typeof priority !== "undefined") {
+      if (await hasPermission(editorId, task.boardId, "task.edit.priority")) {
+        updates.priority = priority;
+      }
+    }
+
+    if (typeof dueDate !== "undefined") {
+      if (await hasPermission(editorId, task.boardId, "task.edit.dueDate")) {
+        updates.dueDate = dueDate ? new Date(dueDate) : null;
+      }
+    }
+
+    if (typeof estimatedHours !== "undefined") {
+      if (
+        await hasPermission(editorId, task.boardId, "task.edit.estimatedHours")
+      ) {
+        updates.estimatedHours = estimatedHours || null;
+      }
+    }
+
+    if (typeof tags !== "undefined") {
+      if (await hasPermission(editorId, task.boardId, "task.edit.tags")) {
+        if (Array.isArray(tags)) {
+          updates.tags = JSON.stringify(tags);
+        } else if (typeof tags === "string") {
+          try {
+            const parsed = JSON.parse(tags);
+            updates.tags = JSON.stringify(
+              Array.isArray(parsed) ? parsed : [parsed]
+            );
+          } catch {
+            const arr = tags
+              .split(",")
+              .map((t: string) => t.trim())
+              .filter(Boolean);
+            updates.tags = JSON.stringify(arr);
+          }
+        } else {
+          updates.tags = JSON.stringify([]);
+        }
+      }
+    }
+
+    if (typeof columnId !== "undefined" || typeof position !== "undefined") {
+      if (await hasPermission(editorId, task.boardId, "task.move")) {
+        if (typeof columnId !== "undefined") updates.columnId = columnId;
+        if (typeof position !== "undefined") updates.position = position;
+      }
+    }
+
+    if (typeof boardId !== "undefined") {
+      if (await hasPermission(editorId, task.boardId, "task.move.board")) {
+        updates.boardId = boardId;
+      }
+    }
+
+    // --- Запоминаем, кто редактировал ---
     updates.lastEditedBy = editorId;
 
+    // --- Если нечего обновлять ---
+    if (Object.keys(updates).length === 1 && updates.lastEditedBy) {
+      return NextResponse.json({
+        success: false,
+        message: "Нет доступных для изменения полей или недостаточно прав",
+      });
+    }
+
+    // --- Обновляем задачу ---
     const updated = await prisma.task.update({
       where: { id },
       data: updates,

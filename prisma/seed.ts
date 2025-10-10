@@ -20,10 +20,10 @@ async function main() {
   await prisma.column.deleteMany({});
   await prisma.boardMember.deleteMany({});
   await prisma.board.deleteMany({});
-  await prisma.rolePermission.deleteMany({}); // Добавить эту строку
-  await prisma.userRoleAssignment.deleteMany({}); // Добавить эту строку
-  await prisma.role.deleteMany({}); // Добавить эту строку
-  await prisma.systemPermission.deleteMany({}); // Добавить эту строку
+  await prisma.rolePermission.deleteMany({});
+  await prisma.userRoleAssignment.deleteMany({});
+  await prisma.role.deleteMany({});
+  await prisma.systemPermission.deleteMany({});
   await prisma.user.deleteMany({});
 
   console.log("👥 Создание пользователей...");
@@ -296,6 +296,18 @@ async function main() {
     { key: "task.full", description: "Полные права на задачи" },
     { key: "gallery.full", description: "Полные права на галерею" },
     { key: "settings.manage", description: "Управление настройками" },
+
+    // ✅ добавлены недостающие ключи
+    { key: "column.create", description: "Создание колонок" },
+    { key: "column.delete", description: "Удаление колонок" },
+    { key: "column.update", description: "Редактирование колонок" },
+    { key: "board.create", description: "Создание досок" },
+    { key: "board.delete", description: "Удаление досок" },
+    { key: "board.update", description: "Редактирование досок" },
+    { key: "board.invite", description: "Добавление участников доски" },
+    { key: "board.view", description: "Просмотр досок" },
+
+    // существующие ниже
     { key: "task.create", description: "Создание задач" },
     { key: "task.view.own", description: "Просмотр своих задач" },
     { key: "task.chat", description: "Чат в задачах" },
