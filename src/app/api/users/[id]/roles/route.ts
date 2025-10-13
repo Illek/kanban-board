@@ -9,9 +9,9 @@ import { Prisma } from "@prisma/client";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const userId = params.id;
+  const { id: userId } = await params;
   let body: any;
 
   try {
@@ -97,7 +97,6 @@ export async function POST(
         ? [
             prisma.userRoleAssignment.createMany({
               data: assignmentsToCreate,
-              skipDuplicates: true,
             }),
           ]
         : []),
