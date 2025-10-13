@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissionController";
+import { extractUserIdFromReq } from "@/lib/auth";
 
 export async function GET(
   request: NextRequest,
@@ -25,10 +26,10 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-
   try {
     const body = await request.json().catch(() => ({}));
-    const userId =
+    let userId =
+      extractUserIdFromReq(request as any, body) ||
       request.headers.get("x-user-id") ||
       body.userId ||
       new URL(request.url).searchParams.get("userId") ||

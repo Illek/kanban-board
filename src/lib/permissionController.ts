@@ -51,13 +51,19 @@ const EMPTY: EffectivePermissions = {
   canEditFields: false,
 };
 
-export async function isAdmin(userId?: string | null): Promise<boolean> {
-  if (!userId) return false;
-  const user = await prisma.user.findUnique({
+export async function isAdmin(userId: string) {
+  const userWithRoles = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true },
+    include: { roles: { include: { role: true } } },
   });
-  return !!(user && (user.role === "ADMIN" || user.role === "OWNER"));
+
+  if (!userWithRoles) return false;
+
+  // Проверяем есть ли роль ADMIN в динамических ролях
+  return (
+    userWithRoles.roles.some(r => r.role.name.toUpperCase() === "ADMIN") ||
+    userWithRoles.role === "ADMIN" // fallback для старых данных
+  );
 }
 
 /**

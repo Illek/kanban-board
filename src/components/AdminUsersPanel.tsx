@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
+import { apiFetch } from "@/lib/apiClient";
 
-// Вместо кастомного типа используйте готовый
 type RoleItem = { id: string; name: string };
 type UserItem = {
   id: string;
@@ -42,29 +42,14 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [actorId, setActorId] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      const s = localStorage.getItem("currentUser");
-      if (s) {
-        const cu = JSON.parse(s);
-        if (cu?.id) setActorId(cu.id);
-      }
-    } catch (e) {
-      // ignore
-    }
-  }, []);
 
   async function load() {
     setLoading(true);
     try {
-      const [uRes, rRes] = await Promise.all([
-        fetch("/api/users"),
-        fetch("/api/roles"),
+      const [uJson, rJson] = await Promise.all([
+        apiFetch("/api/users", {}, currentUser.id),
+        apiFetch("/api/roles", {}, currentUser.id),
       ]);
-      const uJson = await uRes.json();
-      const rJson = await rRes.json();
 
       if (uJson.success) {
         setUsers(uJson.data);
@@ -76,6 +61,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       setHasChanges(false);
     } catch (e) {
       console.error(e);
+      alert("Ошибка при загрузке данных");
     } finally {
       setLoading(false);
     }
@@ -85,7 +71,6 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     load();
   }, []);
 
-  // Проверка на наличие изменений
   useEffect(() => {
     const hasAnyChanges = users.some((user, index) => {
       const originalUser = originalUsers[index];
@@ -111,17 +96,18 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          password: form.password || "123456", // Передаем пароль
-          actorId: actorId || null, // ID текущего пользователя
-        }),
-      });
-
-      const json = await res.json();
+      const json = await apiFetch(
+        "/api/users",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            ...form,
+            password: form.password || "123456",
+            actorId: currentUser.id,
+          }),
+        },
+        currentUser.id
+      );
 
       if (!json.success) {
         console.error("Ошибка при создании пользователя:", json);
@@ -129,11 +115,8 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       }
 
       alert(json.message || "Пользователь успешно создан");
-
-      // Сброс формы
       setForm({ email: "", name: "", initialRoleId: "", password: "" });
       setCreating(false);
-
       await load();
     } catch (error) {
       console.error("Ошибка запроса при создании пользователя:", error);
@@ -145,80 +128,144 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
 
   async function saveChanges() {
     if (!hasChanges) return;
-
     setSaving(true);
     let errorOccurred = false;
 
     try {
-      // Сохраняем изменения для каждого измененного пользователя
-      for (const user of users) {
+      // Используем глубокую копию для безопасных манипуляций в цикле
+      const updatedUsers: UserItem[] = JSON.parse(JSON.stringify(users));
+
+      for (const user of updatedUsers) {
+        if (errorOccurred) break;
+
         const originalUser = originalUsers.find(u => u.id === user.id);
         if (!originalUser) continue;
 
-        // Проверяем изменения в основной информации
-        if (
-          user.name !== originalUser.name ||
-          user.email !== originalUser.email
-        ) {
-          const res = await fetch(`/api/users/${user.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: user.name,
-              email: user.email,
-              actorId,
-            }),
-          });
-          const json = await res.json();
-          if (!json.success) {
-            console.error(
-              `Ошибка при обновлении пользователя ${user.name}:`,
-              json.error
-            );
-            errorOccurred = true;
-            break;
-          }
-        }
-
-        // Проверяем изменения в ролях
         const currentRoleIds = (user.roles || []).map(r => r.role.id).sort();
         const originalRoleIds = (originalUser.roles || [])
           .map(r => r.role.id)
           .sort();
 
+        // -----------------------------------------------------------
+        // I. Обновление основных данных (Имя, Email, Пароль) - PATCH
+        // -----------------------------------------------------------
+        const userDetailsChanged =
+          user.name !== originalUser.name || user.email !== originalUser.email;
+
+        const passwordChanged = user.password && user.password.length >= 6;
+
+        if (userDetailsChanged || passwordChanged) {
+          try {
+            const bodyPayload: Record<string, any> = {
+              name: user.name,
+              email: user.email,
+              actorId: currentUser.id,
+            };
+            if (passwordChanged) {
+              bodyPayload.password = user.password;
+            }
+
+            const json = await apiFetch(
+              `/api/users/${user.id}`,
+              {
+                method: "PATCH",
+                body: JSON.stringify(bodyPayload),
+              },
+              currentUser.id
+            );
+
+            if (!json.success) {
+              throw new Error(
+                json.error || "Ошибка при обновлении пользователя"
+              );
+            }
+
+            // Обновляем локальную рабочую копию данными от сервера
+            user.name = json.data.name;
+            user.email = json.data.email;
+            user.password = undefined; // Сбрасываем поле пароля
+            user.updatedAt = json.data.updatedAt; // Опционально: обновить updatedAt
+          } catch (err: any) {
+            console.error(
+              `Ошибка при обновлении пользователя ${user.email}:`,
+              err
+            );
+            errorOccurred = true;
+            alert(err.message || `Не удалось обновить ${user.email}`);
+            break;
+          }
+        }
+
+        // -----------------------------------------------------------
+        // II. Обновление ролей - POST
+        // -----------------------------------------------------------
         if (
           JSON.stringify(currentRoleIds) !== JSON.stringify(originalRoleIds)
         ) {
-          const res = await fetch(`/api/users/${user.id}/roles`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ roleIds: currentRoleIds, actorId }),
-          });
-          const json = await res.json();
-          if (!json.success) {
-            console.error(
-              `Ошибка при обновлении ролей пользователя ${user.name}:`,
-              json.error
+          try {
+            const json = await apiFetch(
+              `/api/users/${user.id}/roles`,
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  roleIds: currentRoleIds,
+                  actorId: currentUser.id,
+                }),
+              },
+              currentUser.id
             );
+
+            // Проверка json.success теперь вернет ошибку, если не найден roleId
+            if (!json.success) {
+              throw new Error(json.error || "Ошибка при сохранении ролей");
+            }
+
+            // АКТУАЛЬНОЕ ОБНОВЛЕНИЕ ЛОКАЛЬНОГО СОСТОЯНИЯ
+            // Сервер возвращает ПОЛНЫЙ объект пользователя (json.data)
+            const updatedUserFromRoles = json.data;
+
+            // Полностью заменяем объект пользователя в рабочей копии
+            Object.assign(user, updatedUserFromRoles);
+          } catch (err: any) {
+            console.error("Ошибка при сохранении ролей:", err);
             errorOccurred = true;
+            alert(
+              err.message ||
+                "Не удалось сохранить роли для пользователя " + user.email
+            );
             break;
           }
         }
       }
 
+      // -----------------------------------------------------------
+      // III. Финализация
+      // -----------------------------------------------------------
       if (!errorOccurred) {
-        setOriginalUsers(JSON.parse(JSON.stringify(users)));
+        setUsers(updatedUsers);
+
+        // Обновляем редактируемого пользователя
+        if (editing) {
+          const currentEdit = updatedUsers.find(u => u.id === editing.id);
+          if (currentEdit) {
+            setEditing(currentEdit);
+          }
+        }
+
+        // Синхронизируем originalUsers, чтобы сбросить флаг изменений
+        setOriginalUsers(JSON.parse(JSON.stringify(updatedUsers)));
         setHasChanges(false);
         alert("Изменения успешно сохранены!");
       } else {
         alert(
           "Произошла ошибка при сохранении. Некоторые изменения могли не сохраниться."
         );
+        // Перезагрузка данных с сервера для сброса всех несохраненных изменений
         await load();
       }
     } catch (err) {
       console.error("saveChanges error:", err);
-      alert("Ошибка при сохранении изменений");
+      alert("Критическая ошибка при сохранении изменений");
       await load();
     } finally {
       setSaving(false);
@@ -228,13 +275,9 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
   const discardChanges = () => {
     setUsers(JSON.parse(JSON.stringify(originalUsers)));
     setHasChanges(false);
-
-    // Обновляем editing если он был изменен
     if (editing) {
       const originalEditingUser = originalUsers.find(u => u.id === editing.id);
-      if (originalEditingUser) {
-        setEditing(originalEditingUser);
-      }
+      if (originalEditingUser) setEditing(originalEditingUser);
     }
   };
 
@@ -242,14 +285,19 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     if (!confirm("Удалить пользователя?")) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/users/${id}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ actorId }),
-      });
-      const json = await res.json();
+      const json = await apiFetch(
+        `/api/users/${id}`,
+        {
+          method: "DELETE",
+          body: JSON.stringify({ actorId: currentUser.id }),
+        },
+        currentUser.id
+      );
       if (!json.success) return alert(json.error || "Ошибка");
       await load();
+    } catch (error) {
+      console.error("Ошибка при удалении пользователя:", error);
+      alert("Ошибка при удалении пользователя");
     } finally {
       setLoading(false);
     }
@@ -263,10 +311,8 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
 
         let newRoles;
         if (hasRole) {
-          // Удаляем роль
           newRoles = currentRoles.filter(r => r.role.id !== roleId);
         } else {
-          // Добавляем роль
           const roleToAdd = roles.find(r => r.id === roleId);
           if (roleToAdd) {
             newRoles = [
@@ -284,13 +330,9 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     });
 
     setUsers(updatedUsers);
-
-    // Обновляем editing если это текущий редактируемый пользователь
     if (editing && editing.id === userId) {
       const updatedUser = updatedUsers.find(u => u.id === userId);
-      if (updatedUser) {
-        setEditing(updatedUser);
-      }
+      if (updatedUser) setEditing(updatedUser);
     }
   };
 
@@ -298,46 +340,41 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     return (user.roles || []).map(r => r.role.id);
   };
 
-  const activeRoleAssignments = users.reduce(
-    (total, user) => total + (user.roles?.length || 0),
-    0
-  );
-
   const handlePasswordChange = async () => {
     if (!editing || !newPassword) return;
 
     try {
-      console.log(`Отправляем запрос на: /api/users/${editing.id}`);
+      const json = await apiFetch(
+        `/api/users/${editing.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: editing.name,
+            email: editing.email,
+            password: newPassword,
+            actorId: currentUser.id,
+          }),
+        },
+        currentUser.id
+      );
 
-      const response = await fetch(`/api/users/${editing.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: editing.name,
-          email: editing.email,
-          password: newPassword ? newPassword : undefined,
-          actorId,
-        }),
-      });
-
-      console.log("Статус ответа:", response.status);
-
-      const data = await response.json();
-
-      if (data.success) {
+      if (json.success) {
         setNewPassword("");
         setIsChangingPassword(false);
         alert("Пароль успешно изменен");
       } else {
-        alert(data.error || "Ошибка при смене пароля");
+        alert(json.error || "Ошибка при смене пароля");
       }
     } catch (error) {
       console.error("Ошибка при смене пароля:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Неизвестная ошибка";
-      alert(`Произошла ошибка при смене пароля: ${errorMessage}`);
+      alert("Произошла ошибка при смене пароля");
     }
   };
+
+  const activeRoleAssignments = users.reduce(
+    (total, user) => total + (user.roles?.length || 0),
+    0
+  );
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -425,7 +462,70 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
           </div>
         </div>
 
-        <div className="flex items-center space-x-2">{hasChanges && <></>}</div>
+        <div className="flex items-center space-x-2">
+          {hasChanges && (
+            <>
+              <button
+                onClick={discardChanges}
+                className="flex items-center space-x-1 px-3 py-1.5 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+              >
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm">Отменить</span>
+              </button>
+
+              <button
+                onClick={saveChanges}
+                disabled={saving}
+                className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+              >
+                {saving ? (
+                  <svg
+                    className="w-4 h-4 animate-spin"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                )}
+                <span className="text-sm">
+                  {saving ? "Сохранение..." : "Сохранить"}
+                </span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Статистика */}
@@ -592,7 +692,6 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       {!isCollapsed && (
         <div className="grid grid-cols-12 gap-6">
           {/* Левая панель - список пользователей */}
-
           <div className="col-span-12 lg:col-span-4">
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
               <div className="flex justify-between items-center p-4 bg-gray-50 border-b border-gray-200">
@@ -604,7 +703,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                     setCreating(!creating);
                     setEditing(null);
                   }}
-                  className="flex items-center  space-x-1 px-2.5 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm"
+                  className="flex items-center space-x-1 px-2.5 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm"
                 >
                   <svg
                     className="w-4 h-4"
@@ -760,7 +859,6 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                       </p>
                     </div>
 
-                    {/* Уведомление о несохраненных изменениях */}
                     {hasChanges && (
                       <div className="flex items-center space-x-2 px-3 py-1.5 bg-orange-100 text-orange-800 rounded-lg">
                         <svg
@@ -806,24 +904,6 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                         }}
                         placeholder="Имя пользователя"
                       />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Пароль
-                      </label>
-                      <input
-                        type="password"
-                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-xs"
-                        placeholder="Оставьте пустым для пароля по умолчанию (123456)"
-                        value={form.password}
-                        onChange={e =>
-                          setForm({ ...form, password: e.target.value })
-                        }
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        Если оставить пустым, будет установлен пароль "123456"
-                      </p>
                     </div>
 
                     <div>
@@ -959,43 +1039,31 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                               onChange={() =>
                                 toggleUserRole(editing.id, role.id)
                               }
-                              disabled={loading}
-                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50"
+                              className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                             />
-                            <div className="flex-1">
-                              <span
-                                className={`text-sm font-medium ${
-                                  isAssigned ? "text-blue-900" : "text-gray-900"
-                                }`}
-                              >
-                                {role.name}
-                              </span>
-                            </div>
+                            <span
+                              className={`text-sm font-medium ${
+                                isAssigned ? "text-blue-900" : "text-gray-700"
+                              }`}
+                            >
+                              {role.name}
+                            </span>
                           </label>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Кнопки действий */}
-                  <div className="flex space-x-3 pt-4 border-t border-gray-200 justify-between">
-                    <button
-                      onClick={() => {
-                        setEditing(null);
-                        setIsChangingPassword(false);
-                        setNewPassword("");
-                      }}
-                      className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                      Закрыть
-                    </button>
-                    <div className="flex direction-column gap-3">
+                  {/* Действия */}
+                  <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+                    <div className="flex items-center space-x-3">
                       <button
-                        onClick={discardChanges}
-                        className="flex items-center space-x-1 px-3 py-1.5 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors text-sm"
+                        onClick={saveChanges}
+                        disabled={saving || !hasChanges}
+                        className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <svg
-                          className="w-4 h-4"
+                          className={`w-4 h-4 ${saving ? "animate-spin" : ""}`}
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -1004,101 +1072,57 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                             strokeWidth={2}
-                            d="M6 18L18 6M6 6l12 12"
+                            d="M5 13l4 4L19 7"
                           />
                         </svg>
-                        <span>Отменить</span>
+                        <span>
+                          {saving ? "Сохранение..." : "Сохранить изменения"}
+                        </span>
                       </button>
 
                       <button
-                        onClick={saveChanges}
-                        disabled={saving}
-                        className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 text-sm"
+                        onClick={discardChanges}
+                        disabled={!hasChanges}
+                        className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        {saving ? (
-                          <svg
-                            className="w-4 h-4 animate-spin"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                            />
-                          </svg>
-                        ) : (
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M5 13l4 4L19 7"
-                            />
-                          </svg>
-                        )}
-                        <span>Сохранить</span>
+                        Отменить
                       </button>
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                      Последнее обновление:{" "}
+                      {new Date(editing.createdAt).toLocaleDateString("ru-RU")}
                     </div>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
-                <svg
-                  className="w-16 h-16 text-gray-300 mx-auto mb-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  Выберите пользователя
-                </h3>
-                <p className="text-gray-600">
-                  Выберите пользователя из списка слева для просмотра и
-                  редактирования его информации и ролей
-                </p>
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                <div className="p-8 text-center">
+                  <svg
+                    className="w-12 h-12 text-gray-400 mx-auto mb-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                    />
+                  </svg>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    Выберите пользователя
+                  </h3>
+                  <p className="text-gray-500 max-w-sm mx-auto">
+                    Выберите пользователя из списка слева для просмотра и
+                    редактирования его данных, ролей и разрешений.
+                  </p>
+                </div>
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {isCollapsed && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 text-center">
-          <svg
-            className="w-10 h-10 text-gray-300 mx-auto"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            Панель свернута
-          </h3>
-          <p className="text-gray-600">
-            Нажмите "Развернуть" чтобы показать управление пользователями
-          </p>
         </div>
       )}
     </div>

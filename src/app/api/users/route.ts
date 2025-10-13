@@ -1,7 +1,10 @@
+// src\app\api\users\route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissionController";
 import bcrypt from "bcryptjs";
+import { extractUserIdFromReq } from "@/lib/auth";
 
 export async function GET() {
   try {
@@ -33,12 +36,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, name, initialRoleId, password } = body ?? {};
 
-    const actorId =
-      req.headers.get("x-user-id") ||
-      body.actorId ||
-      new URL(req.url).searchParams.get("actorId") ||
-      null;
-
+    const actorId = extractUserIdFromReq(req, body);
     if (!actorId) {
       return NextResponse.json(
         { success: false, error: "actorId required" },
@@ -46,7 +44,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const canCreate = await hasPermission(actorId, null, "user.create");
+    const canCreate = await hasPermission(actorId, null, "user.manage");
     if (!canCreate) {
       return NextResponse.json(
         { success: false, error: "Нет прав на создание пользователей" },
@@ -61,8 +59,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const defaultPassword = password || "123456";
-    const hashedPassword = await bcrypt.hash(defaultPassword, 12);
+    const hashedPassword = await bcrypt.hash(password || "123456", 12);
 
     const newUser = await prisma.user.create({
       data: {
@@ -74,27 +71,20 @@ export async function POST(req: NextRequest) {
     });
 
     if (initialRoleId) {
-      try {
-        await prisma.userRoleAssignment.create({
-          data: { userId: newUser.id, roleId: initialRoleId },
-        });
-      } catch (e) {
-        // ignore duplicate role
-      }
+      await prisma.userRoleAssignment.createMany({
+        data: [{ userId: newUser.id, roleId: initialRoleId }],
+        skipDuplicates: true,
+      });
     }
 
     const { password: _, ...userWithoutPassword } = newUser;
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: userWithoutPassword,
-        message: password
-          ? "Пользователь создан с заданным паролем"
-          : "Пользователь создан с временным паролем '123456'",
-      },
-      { status: 201 }
-    );
+    return NextResponse.json({
+      success: true,
+      data: userWithoutPassword,
+      message: password
+        ? "Пользователь создан с заданным паролем"
+        : "Пользователь создан с временным паролем '123456'",
+    });
   } catch (error) {
     console.error("POST /api/users error:", error);
     return NextResponse.json(

@@ -27,33 +27,6 @@ export async function PATCH(
   const { id } = await params; // ВАЖНО: await для params!
   try {
     const body = await request.json();
-    // извлечь userId (можно из заголовка x-user-id или из body)
-    const body = await request.json();
-    const userId =
-      request.headers.get("x-user-id") || body.editorId || body.userId;
-    if (!userId) {
-      return NextResponse.json(
-        { success: false, error: "Требуется авторизация" },
-        { status: 401 }
-      );
-    }
-
-    // Проверяем право на редактирование колонки
-    const canEditColumn = await hasPermission(
-      userId,
-      column.boardId,
-      "column.edit"
-    );
-    if (!canEditColumn) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Недостаточно прав для редактирования колонки",
-        },
-        { status: 403 }
-      );
-    }
-
     const updated = await prisma.column.update({
       where: { id },
       data: body, // ожидаем: { name?: string, color?: string, position?: number, status?: ... }
@@ -72,18 +45,13 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params;
+  const { id } = await params; // ВАЖНО: await для params!
 
   try {
-    // читаем тело, если оно есть
     const body = await request.json().catch(() => ({}));
-    const userId =
-      request.headers.get("x-user-id") ||
-      body.userId ||
-      new URL(request.url).searchParams.get("userId") ||
-      null;
+    const userId = body.userId || request.headers.get("x-user-id") || null;
 
-    console.log("DELETE column request:", { id, userId });
+    console.log("DELETE column request:", { id, userId, body }); // Для отладки
 
     if (!userId) {
       return NextResponse.json(
@@ -92,7 +60,9 @@ export async function DELETE(
       );
     }
 
+    // Находим колонку, чтобы получить ее boardId для проверки прав
     const column = await prisma.column.findUnique({ where: { id } });
+
     if (!column) {
       return NextResponse.json(
         { success: false, error: "Column not found" },
@@ -100,25 +70,27 @@ export async function DELETE(
       );
     }
 
+    // Проверяем права на удаление колонки
     const ok = await hasPermission(userId, column.boardId, "column.delete");
 
-    console.log("Permission check:", { userId, boardId: column.boardId, ok });
+    console.log("Permission check:", { userId, boardId: column.boardId, ok }); // Для отладки
 
     if (!ok) {
       return NextResponse.json(
-        { success: false, error: "Нет прав на удаление колонки" },
+        { success: false, error: "Нет прав" },
         { status: 403 }
       );
     }
 
+    // Удаляем колонку (cascade по схеме удалит задачи)
     await prisma.column.delete({ where: { id } });
 
-    console.log("Column deleted successfully:", id);
+    console.log("Column deleted successfully:", id); // Для отладки
 
     return NextResponse.json({
       success: true,
       message: "Колонка удалена",
-      data: { id },
+      data: { id }, // Возвращаем ID удаленной колонки
     });
   } catch (error) {
     console.error("DELETE column error:", error);
