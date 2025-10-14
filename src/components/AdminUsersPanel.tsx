@@ -42,6 +42,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [forceUpdate, setForceUpdate] = useState(0); // Принудительное обновление
 
   async function load() {
     setLoading(true);
@@ -97,12 +98,11 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
 
     try {
       const json = await apiFetch(
-        "/api/users",
+        `/api/users/${user.id}/roles`,
         {
           method: "POST",
           body: JSON.stringify({
-            ...form,
-            password: form.password || "123456",
+            roleIds: currentRoleIds,
             actorId: currentUser.id,
           }),
         },
@@ -110,8 +110,18 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       );
 
       if (!json.success) {
-        console.error("Ошибка при создании пользователя:", json);
-        return alert(json.error || "Ошибка");
+        throw new Error(json.error || "Ошибка при сохранении ролей");
+      }
+
+      // Если сервер вернул обновлённого пользователя с roles — применяем его к локальному состоянию
+      if (json.data && json.data.id) {
+        setUsers(prev =>
+          prev.map(u => (u.id === json.data.id ? { ...u, ...json.data } : u))
+        );
+        // Так же надо обновить originalUsers, чтобы изменения считались сохранёнными
+        setOriginalUsers(prev =>
+          prev.map(u => (u.id === json.data.id ? { ...u, ...json.data } : u))
+        );
       }
 
       alert(json.message || "Пользователь успешно создан");
@@ -132,7 +142,6 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     let errorOccurred = false;
 
     try {
-      // Используем глубокую копию для безопасных манипуляций в цикле
       const updatedUsers: UserItem[] = JSON.parse(JSON.stringify(users));
 
       for (const user of updatedUsers) {
@@ -146,9 +155,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
           .map(r => r.role.id)
           .sort();
 
-        // -----------------------------------------------------------
-        // I. Обновление основных данных (Имя, Email, Пароль) - PATCH
-        // -----------------------------------------------------------
+        // I. Обновление основных данных
         const userDetailsChanged =
           user.name !== originalUser.name || user.email !== originalUser.email;
 
@@ -180,29 +187,23 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
               );
             }
 
-            // Обновляем локальную рабочую копию данными от сервера
             user.name = json.data.name;
             user.email = json.data.email;
-            user.password = undefined; // Сбрасываем поле пароля
-            user.updatedAt = json.data.updatedAt; // Опционально: обновить updatedAt
+            user.password = undefined;
           } catch (err: any) {
-            console.error(
-              `Ошибка при обновлении пользователя ${user.email}:`,
-              err
-            );
             errorOccurred = true;
             alert(err.message || `Не удалось обновить ${user.email}`);
             break;
           }
         }
 
-        // -----------------------------------------------------------
-        // II. Обновление ролей - POST
-        // -----------------------------------------------------------
+        // II. Обновление ролей
         if (
           JSON.stringify(currentRoleIds) !== JSON.stringify(originalRoleIds)
         ) {
           try {
+            console.log("🔄 Updating roles for user:", user.id, currentRoleIds);
+
             const json = await apiFetch(
               `/api/users/${user.id}/roles`,
               {
@@ -215,19 +216,19 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
               currentUser.id
             );
 
-            // Проверка json.success теперь вернет ошибку, если не найден roleId
+            console.log("✅ Roles updated response:", json);
+
             if (!json.success) {
               throw new Error(json.error || "Ошибка при сохранении ролей");
             }
 
-            // АКТУАЛЬНОЕ ОБНОВЛЕНИЕ ЛОКАЛЬНОГО СОСТОЯНИЯ
-            // Сервер возвращает ПОЛНЫЙ объект пользователя (json.data)
-            const updatedUserFromRoles = json.data;
-
-            // Полностью заменяем объект пользователя в рабочей копии
-            Object.assign(user, updatedUserFromRoles);
+            // ⭐ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Полностью заменяем данные пользователя
+            if (json.data) {
+              const updatedUserData = json.data;
+              Object.assign(user, updatedUserData);
+              console.log("✅ Updated user data in state:", user);
+            }
           } catch (err: any) {
-            console.error("Ошибка при сохранении ролей:", err);
             errorOccurred = true;
             alert(
               err.message ||
@@ -238,34 +239,20 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
         }
       }
 
-      // -----------------------------------------------------------
       // III. Финализация
-      // -----------------------------------------------------------
       if (!errorOccurred) {
-        setUsers(updatedUsers);
+        console.log("✅ All changes saved successfully");
 
-        // Обновляем редактируемого пользователя
-        if (editing) {
-          const currentEdit = updatedUsers.find(u => u.id === editing.id);
-          if (currentEdit) {
-            setEditing(currentEdit);
-          }
-        }
+        // ⭐ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Полностью перезагружаем данные
+        await load(); // Просто перезагружаем все данные с сервера
 
-        // Синхронизируем originalUsers, чтобы сбросить флаг изменений
-        setOriginalUsers(JSON.parse(JSON.stringify(updatedUsers)));
-        setHasChanges(false);
-        alert("Изменения успешно сохранены!");
+        console.log("🎉 Changes saved successfully! UI updated.");
       } else {
-        alert(
-          "Произошла ошибка при сохранении. Некоторые изменения могли не сохраниться."
-        );
-        // Перезагрузка данных с сервера для сброса всех несохраненных изменений
+        console.error("❌ Error occurred during save");
         await load();
       }
     } catch (err) {
       console.error("saveChanges error:", err);
-      alert("Критическая ошибка при сохранении изменений");
       await load();
     } finally {
       setSaving(false);
@@ -277,7 +264,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     setHasChanges(false);
     if (editing) {
       const originalEditingUser = originalUsers.find(u => u.id === editing.id);
-      if (originalEditingUser) setEditing(originalEditingUser);
+      if (originalEditingUser) setEditing({ ...originalEditingUser });
     }
   };
 
@@ -304,36 +291,48 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
   }
 
   const toggleUserRole = (userId: string, roleId: string) => {
-    const updatedUsers = users.map(user => {
-      if (user.id === userId) {
-        const currentRoles = user.roles || [];
-        const hasRole = currentRoles.some(r => r.role.id === roleId);
+    console.log(`🔀 toggleUserRole called: userId=${userId}, roleId=${roleId}`);
 
-        let newRoles;
-        if (hasRole) {
-          newRoles = currentRoles.filter(r => r.role.id !== roleId);
-        } else {
-          const roleToAdd = roles.find(r => r.id === roleId);
-          if (roleToAdd) {
-            newRoles = [
-              ...currentRoles,
-              { id: `${userId}-${roleId}`, role: roleToAdd },
-            ];
+    setUsers(prevUsers => {
+      const updatedUsers = prevUsers.map(user => {
+        if (user.id === userId) {
+          const currentRoles = user.roles || [];
+          const hasRole = currentRoles.some(r => r.role.id === roleId);
+
+          let newRoles;
+          if (hasRole) {
+            newRoles = currentRoles.filter(r => r.role.id !== roleId);
           } else {
-            newRoles = currentRoles;
+            const roleToAdd = roles.find(r => r.id === roleId);
+            if (roleToAdd) {
+              newRoles = [
+                ...currentRoles,
+                { id: `${userId}-${roleId}`, role: roleToAdd },
+              ];
+            } else {
+              newRoles = currentRoles;
+            }
           }
+
+          // Создаем полностью новый объект для триггера ререндера
+          return { ...user, roles: newRoles };
         }
+        return user;
+      });
 
-        return { ...user, roles: newRoles };
+      // Обновляем editing состояние если редактируется этот пользователь
+      if (editing && editing.id === userId) {
+        const updatedUser = updatedUsers.find(u => u.id === userId);
+        if (updatedUser) {
+          // Используем setTimeout чтобы избежать конфликтов с setState
+          setTimeout(() => {
+            setEditing({ ...updatedUser });
+          }, 0);
+        }
       }
-      return user;
-    });
 
-    setUsers(updatedUsers);
-    if (editing && editing.id === userId) {
-      const updatedUser = updatedUsers.find(u => u.id === userId);
-      if (updatedUser) setEditing(updatedUser);
-    }
+      return updatedUsers;
+    });
   };
 
   const getUserRoleIds = (user: UserItem): string[] => {
@@ -845,7 +844,10 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
           </div>
 
           {/* Правая панель - редактирование пользователя */}
-          <div className="col-span-12 lg:col-span-8">
+          <div
+            className="col-span-12 lg:col-span-8"
+            key={`edit-panel-${editing?.id || "none"}-${forceUpdate}`}
+          >
             {editing ? (
               <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
                 <div className="p-4 bg-gray-50 border-b border-gray-200">
@@ -1024,9 +1026,14 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                         const userRoleIds = getUserRoleIds(editing);
                         const isAssigned = userRoleIds.includes(role.id);
 
+                        console.log(
+                          `Role ${role.name} (${role.id}): assigned=${isAssigned}, userRoleIds=`,
+                          userRoleIds
+                        );
+
                         return (
                           <label
-                            key={role.id}
+                            key={`role-${role.id}-update-${forceUpdate}`}
                             className={`flex items-center space-x-3 p-3 border rounded-lg cursor-pointer transition-colors ${
                               isAssigned
                                 ? "bg-blue-50 border-blue-200 hover:bg-blue-100"

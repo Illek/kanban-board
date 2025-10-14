@@ -9,19 +9,22 @@ import { extractUserIdFromReq } from "@/lib/auth";
 export async function GET() {
   try {
     const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        avatar: true,
-        createdAt: true,
-        updatedAt: true,
+      include: {
+        // возвращаем связки ролей (динамические роли)
+        roles: {
+          include: { role: true },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ success: true, data: users });
+    // можно удалить password если он вдруг приходит (в текущей схеме он не выбирается)
+    const usersSafe = users.map(u => {
+      const { password, ...rest } = u as any;
+      return rest;
+    });
+
+    return NextResponse.json({ success: true, data: usersSafe });
   } catch (error) {
     console.error("GET /api/users error:", error);
     return NextResponse.json(
@@ -36,7 +39,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, name, initialRoleId, password } = body ?? {};
 
-    const actorId = extractUserIdFromReq(req, body);
+    const actorId = await extractUserIdFromReq(req, body);
     if (!actorId) {
       return NextResponse.json(
         { success: false, error: "actorId required" },
@@ -71,10 +74,17 @@ export async function POST(req: NextRequest) {
     });
 
     if (initialRoleId) {
-      await prisma.userRoleAssignment.createMany({
-        data: [{ userId: newUser.id, roleId: initialRoleId }],
-        skipDuplicates: true,
-      });
+      try {
+        await prisma.userRoleAssignment.create({
+          data: { userId: newUser.id, roleId: initialRoleId },
+        });
+      } catch (e) {
+        // Игнорируем ошибки уникальности, если она есть (на всякий случай)
+        console.warn(
+          "Не удалось создать начальную роль для нового пользователя:",
+          e
+        );
+      }
     }
 
     const { password: _, ...userWithoutPassword } = newUser;
