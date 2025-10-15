@@ -34,7 +34,7 @@ export function KanbanColumn({
   const [draggedOver, setDraggedOver] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [columnName, setColumnName] = useState(column.name);
-  const { canCreateTasks, canEdit, canDelete } = usePermissions(
+  const { canCreateTasks, canRenameColumns, canDeleteColumns } = usePermissions(
     currentUser?.id
   );
 
@@ -73,7 +73,7 @@ export function KanbanColumn({
   };
 
   const handleDoubleClick = () => {
-    if (canEdit) {
+    if (canRenameColumns) {
       setIsEditing(true);
     }
   };
@@ -131,7 +131,7 @@ export function KanbanColumn({
 
           <div className="flex items-center gap-2 ml-2">
             {/* Кнопка удаления колонки - только для пользователей с правами */}
-            {canDelete && (
+            {canDeleteColumns && (
               <button
                 onClick={handleDeleteColumn}
                 className="btn-icon text-red-600 hover:text-red-800 transition-colors"

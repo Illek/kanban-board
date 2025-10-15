@@ -51,26 +51,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { name, boardId, status, color } = body;
 
-    // Получаем текущего пользователя из заголовков или тела запроса
-    const currentUserId = req.headers.get("x-user-id") || body.currentUserId;
+    // Используем единый способ извлечения userId для проверки прав
+    const userId = req.headers.get("x-user-id") || body.userId || undefined;
 
-    if (!currentUserId) {
+    if (!userId) {
       return NextResponse.json(
-        { success: false, error: "Требуется авторизация" },
+        { success: false, error: "Authorization required (userId missing)" },
         { status: 401 }
-      );
-    }
-
-    // Проверяем права на создание колонки
-    const canCreateColumn = await hasPermission(
-      currentUserId,
-      boardId,
-      "column.create"
-    );
-    if (!canCreateColumn) {
-      return NextResponse.json(
-        { success: false, error: "Недостаточно прав для создания колонки" },
-        { status: 403 }
       );
     }
 
@@ -81,28 +68,47 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Проверяем права на создание колонки ОДИН раз
+    const canCreateColumn = await hasPermission(
+      userId,
+      boardId,
+      "column.create"
+    );
+
+    if (!canCreateColumn) {
+      return NextResponse.json(
+        { success: false, error: "Недостаточно прав для создания колонки" },
+        { status: 403 }
+      );
+    }
+
+    // Рассчитываем позицию
     const maxPos = await prisma.column.aggregate({
       where: { boardId },
       _max: { position: true },
     });
 
-    const position = (maxPos._max.position ?? 0) + 1;
+    const position = (maxPos._max.position ?? -1) + 1; // Лучше начинать с 0, поэтому (?? -1) + 1 = 0
 
     // Создаем колонку
     const newColumn = await prisma.column.create({
       data: {
         name: name.trim(),
         boardId,
-        status: status || "TODO",
+        // Используем статус или дефолтный "TODO"
+        status: status && status in TaskStatus ? status : TaskStatus.TODO,
         color: color || "#f3f4f6",
         position,
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: newColumn,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: newColumn,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Ошибка при создании колонки:", error);
     return NextResponse.json(
@@ -160,6 +166,20 @@ export async function PUT(
     // --- Обновляем позиции ---
     const updatedColumns: Column[] = [];
 
+    // Используйте транзакции, чтобы убедиться, что все обновления прошли успешно.
+    // Если нужно массовое обновление, используйте prisma.$transaction.
+    const transaction = updates.map(
+      (update: { id: string; position: number }) =>
+        prisma.column.update({
+          where: { id: update.id },
+          data: { position: update.position },
+        })
+    );
+    const result = await prisma.$transaction(transaction);
+    updatedColumns.push(...result);
+
+    // В оригинальном коде был цикл, который не использовал транзакции:
+    /*
     for (const update of updates) {
       try {
         const updatedColumn = await prisma.column.update({
@@ -171,6 +191,7 @@ export async function PUT(
         console.error(`Ошибка при обновлении колонки ${update.id}:`, error);
       }
     }
+    */
 
     return NextResponse.json({
       success: true,

@@ -11,6 +11,7 @@ import {
   FlagIcon,
 } from "@heroicons/react/24/outline";
 import { RichTextEditor } from "./RichTextEditor";
+import { usePermissions } from "@/hooks/usePermissions"; // 👈 ИМПОРТ
 
 interface TaskEditModalProps {
   taskId: string;
@@ -41,6 +42,19 @@ export function TaskEditModal({
   const [assigneeId, setAssigneeId] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
   const [estimatedHours, setEstimatedHours] = useState<string>("");
+
+  // 👇 ВЫЗОВ ХУКА ДЛЯ ПРОВЕРКИ ПРАВ
+  const {
+    canEditTaskTitle,
+    canEditTaskDescription,
+    canEditTaskPriority,
+    canEditTaskAssignee,
+    canEditTaskDueDate,
+    canEditTaskHours,
+    canEditTaskTags,
+    canDeleteTasks, // Также используем право на удаление
+  } = usePermissions(currentUser?.id, task?.boardId);
+  // NOTE: boardId передается после загрузки task (смотрите useEffect ниже)
 
   // Закрытие только по ESC
   useEffect(() => {
@@ -76,6 +90,7 @@ export function TaskEditModal({
 
         if (taskJson.success) {
           const taskData = taskJson.data;
+          // 👇 Устанавливаем task, чтобы usePermissions мог получить boardId
           setTask(taskData);
 
           setTitle(taskData.title || "");
@@ -122,6 +137,12 @@ export function TaskEditModal({
 
   // Функция удаления задачи
   async function handleDelete() {
+    // В отличие от инпутов, удаление не должно зависеть от canEditTaskX
+    if (!canDeleteTasks) {
+      alert("У вас нет прав на удаление задач.");
+      return;
+    }
+
     const ok = confirm(
       "Вы уверены, что хотите удалить эту задачу? Это действие необратимо."
     );
@@ -134,10 +155,8 @@ export function TaskEditModal({
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
-          // повсюду используем единый header:
           "x-user-id": currentUser?.id ?? "",
         },
-        // body необязателен, но многие роуты читают body.userId
         body: JSON.stringify({ userId: currentUser?.id }),
       });
       const json = await res.json();
@@ -160,6 +179,8 @@ export function TaskEditModal({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    // NOTE: Серверная проверка прав (task.edit или task.edit.own) все равно выполняется
+    // в роуте PATCH /api/tasks/[id]/route.ts.
 
     try {
       // Валидация и очистка тегов
@@ -271,6 +292,7 @@ export function TaskEditModal({
                   onChange={e => setTitle(e.target.value)}
                   required
                   placeholder="Введите название задачи"
+                  disabled={!canEditTaskTitle} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
                 />
               </div>
 
@@ -282,6 +304,7 @@ export function TaskEditModal({
                   value={description}
                   onChange={setDescription}
                   placeholder="Подробное описание задачи..."
+                  readOnly={!canEditTaskDescription} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
                 />
               </div>
             </div>
@@ -297,6 +320,7 @@ export function TaskEditModal({
                     className="task-form-select"
                     value={priority}
                     onChange={e => setPriority(e.target.value as TaskPriority)}
+                    disabled={!canEditTaskPriority} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
                   >
                     <option value={TaskPriority.LOW}>
                       {getPriorityLabel(TaskPriority.LOW)}
@@ -322,6 +346,7 @@ export function TaskEditModal({
                     className="task-form-select"
                     value={assigneeId}
                     onChange={e => setAssigneeId(e.target.value)}
+                    disabled={!canEditTaskAssignee} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
                   >
                     <option value="">Не назначен</option>
                     {users.map(user => (
@@ -344,6 +369,7 @@ export function TaskEditModal({
                     type="date"
                     value={dueDate}
                     onChange={e => setDueDate(e.target.value)}
+                    disabled={!canEditTaskDueDate} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
                   />
                 </div>
 
@@ -360,6 +386,7 @@ export function TaskEditModal({
                     value={estimatedHours}
                     onChange={e => setEstimatedHours(e.target.value)}
                     placeholder="8"
+                    disabled={!canEditTaskHours} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
                   />
                 </div>
               </div>
@@ -374,6 +401,7 @@ export function TaskEditModal({
                   value={tagsInput}
                   onChange={handleTagsChange}
                   placeholder="ui, тест, bug, фича"
+                  disabled={!canEditTaskTags} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
                 />
                 <p className="task-form-hint">
                   Разрешены только буквы, цифры и дефис. Теги разделяются
@@ -429,11 +457,12 @@ export function TaskEditModal({
 
             {/* Кнопки действий */}
             <div className="task-modal-footer">
+              {/* Кнопка "Удалить" отключена, если нет прав canDeleteTasks */}
               <button
                 type="button"
                 onClick={handleDelete}
                 className="task-btn task-btn-danger"
-                disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
+                disabled={saving || isDeleting || !canDeleteTasks} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
               >
                 {isDeleting ? "Удаление..." : "Удалить задачу"}
               </button>
@@ -442,14 +471,14 @@ export function TaskEditModal({
                   type="button"
                   onClick={onClose}
                   className="task-btn task-btn-secondary"
-                  disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
+                  disabled={saving || isDeleting}
                 >
                   Отмена
                 </button>
                 <button
                   type="submit"
                   className="task-btn task-btn-primary"
-                  disabled={saving || isDeleting} // Запрещаем, пока идет сохранение или удаление
+                  disabled={saving || isDeleting}
                 >
                   {saving ? (
                     <>

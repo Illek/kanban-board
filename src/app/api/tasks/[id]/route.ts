@@ -5,20 +5,22 @@ import { ApiResponse } from "@/types";
 import { hasPermission } from "@/lib/permissionController";
 
 /*
-  GET  /api/tasks/:id   -> возвращает задачу (creator, assignee, lastEditor)
-  PATCH /api/tasks/:id  -> обновляет задачу, записывает lastEditedBy (editorId)
-  DELETE /api/tasks/:id -> удаляет задачу
+  GET    /api/tasks/:id   -> возвращает задачу (creator, assignee, lastEditor)
+  PATCH  /api/tasks/:id   -> обновляет задачу, записывает lastEditedBy
+  DELETE /api/tasks/:id   -> удаляет задачу
 */
 
+// универсальная функция извлечения userId
 function extractUserIdFromReq(request: NextRequest, body?: any) {
-  // Ищем в заголовке, в query ?userId= или в теле (editorId/userId)
   const header = request.headers.get("x-user-id");
   if (header) return header;
+
   try {
     const url = new URL(request.url);
     const q = url.searchParams.get("userId");
     if (q) return q;
   } catch {}
+
   if (body) return body.editorId || body.userId || body.createdBy || null;
   return null;
 }
@@ -27,7 +29,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse<ApiResponse<any>>> {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params;
 
   try {
     const task = await prisma.task.findUnique({
@@ -39,23 +41,20 @@ export async function GET(
       },
     });
 
-    if (!task) {
+    if (!task)
       return NextResponse.json(
         { success: false, message: "Задача не найдена" },
         { status: 404 }
       );
-    }
 
-    // Если клиент передал userId (в заголовке x-user-id или ?userId=) — применяем проверку просмотра доски
     const userId = extractUserIdFromReq(request);
     if (userId && task.boardId) {
       const ok = await hasPermission(userId, task.boardId, "board.view");
-      if (!ok) {
+      if (!ok)
         return NextResponse.json(
           { success: false, message: "Нет прав на просмотр задачи" },
           { status: 403 }
         );
-      }
     }
 
     return NextResponse.json({ success: true, data: task });
@@ -72,27 +71,23 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse<ApiResponse<any>>> {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params;
 
   try {
     const body = await request.json();
-
     const editorId = extractUserIdFromReq(request, body);
-    if (!editorId) {
+    if (!editorId)
       return NextResponse.json(
         { success: false, message: "Не указан editorId" },
         { status: 400 }
       );
-    }
 
-    // получаем задачу чтобы знать boardId и creatorId
     const task = await prisma.task.findUnique({ where: { id } });
-    if (!task) {
+    if (!task)
       return NextResponse.json(
         { success: false, message: "Задача не найдена" },
         { status: 404 }
       );
-    }
 
     const canEditAny = await hasPermission(editorId, task.boardId, "task.edit");
     const canEditOwn = await hasPermission(
@@ -101,14 +96,12 @@ export async function PATCH(
       "task.edit.own"
     );
 
-    if (!canEditAny && !(canEditOwn && task.createdBy === editorId)) {
+    if (!canEditAny && !(canEditOwn && task.createdBy === editorId))
       return NextResponse.json(
-        { success: false, message: "Нет прав для редактирования задачи" },
+        { success: false, message: "Нет прав на редактирование" },
         { status: 403 }
       );
-    }
 
-    // -- строим объект updates (как было у тебя)
     const {
       title,
       description,
@@ -123,42 +116,35 @@ export async function PATCH(
     } = body;
 
     const updates: any = {};
-
-    if (typeof title !== "undefined") updates.title = title;
-    if (typeof description !== "undefined") updates.description = description;
-    if (typeof assigneeId !== "undefined")
-      updates.assigneeId = assigneeId || null;
-    if (typeof priority !== "undefined") updates.priority = priority;
-    if (typeof dueDate !== "undefined")
+    if (title !== undefined) updates.title = title;
+    if (description !== undefined) updates.description = description;
+    if (assigneeId !== undefined) updates.assigneeId = assigneeId || null;
+    if (priority !== undefined) updates.priority = priority;
+    if (dueDate !== undefined)
       updates.dueDate = dueDate ? new Date(dueDate) : null;
-    if (typeof estimatedHours !== "undefined")
+    if (estimatedHours !== undefined)
       updates.estimatedHours = estimatedHours || null;
-    if (typeof position !== "undefined") updates.position = position;
-    if (typeof columnId !== "undefined") updates.columnId = columnId;
-    if (typeof boardId !== "undefined") updates.boardId = boardId;
+    if (position !== undefined) updates.position = position;
+    if (columnId !== undefined) updates.columnId = columnId;
+    if (boardId !== undefined) updates.boardId = boardId;
 
-    if (typeof tags !== "undefined") {
+    if (tags !== undefined) {
       if (Array.isArray(tags)) {
         updates.tags = JSON.stringify(tags);
-      } else if (typeof tags === "string") {
-        try {
-          const parsed = JSON.parse(tags);
-          updates.tags = JSON.stringify(
-            Array.isArray(parsed) ? parsed : [parsed]
-          );
-        } catch {
-          const arr = tags
-            .split(",")
-            .map((t: string) => t.trim())
-            .filter(Boolean);
-          updates.tags = JSON.stringify(arr);
-        }
       } else {
-        updates.tags = JSON.stringify([]);
+        try {
+          updates.tags = JSON.stringify(JSON.parse(tags));
+        } catch {
+          updates.tags = JSON.stringify(
+            tags
+              .split(",")
+              .map((t: string) => t.trim())
+              .filter(Boolean)
+          );
+        }
       }
     }
 
-    // lastEditedBy
     updates.lastEditedBy = editorId;
 
     const updated = await prisma.task.update({
@@ -185,34 +171,27 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse<ApiResponse<any>>> {
-  const { id } = await params; // ВАЖНО: await для params!
+  const { id } = await params;
 
   try {
     let body: any = {};
     try {
       body = await request.json();
-    } catch {
-      /* no body */
-    }
+    } catch {}
 
     const userId = extractUserIdFromReq(request, body);
-
-    console.log("DELETE task request:", { id, userId, body }); // Для отладки
-
-    if (!userId) {
+    if (!userId)
       return NextResponse.json(
         { success: false, message: "Не указан userId" },
         { status: 400 }
       );
-    }
 
     const task = await prisma.task.findUnique({ where: { id } });
-    if (!task) {
+    if (!task)
       return NextResponse.json(
         { success: false, message: "Задача не найдена" },
         { status: 404 }
       );
-    }
 
     const canDeleteAny = await hasPermission(
       userId,
@@ -225,29 +204,17 @@ export async function DELETE(
       "task.delete.own"
     );
 
-    console.log("Permission check:", {
-      userId,
-      boardId: task.boardId,
-      canDeleteAny,
-      canDeleteOwn,
-      isOwner: task.createdBy === userId,
-    }); // Для отладки
-
-    if (!canDeleteAny && !(canDeleteOwn && task.createdBy === userId)) {
+    if (!canDeleteAny && !(canDeleteOwn && task.createdBy === userId))
       return NextResponse.json(
         { success: false, message: "Нет прав на удаление" },
         { status: 403 }
       );
-    }
 
     await prisma.task.delete({ where: { id } });
-
-    console.log("Task deleted successfully:", id); // Для отладки
-
     return NextResponse.json({
       success: true,
       message: "Задача удалена",
-      data: { id }, // Возвращаем ID удаленной задачи
+      data: { id },
     });
   } catch (error) {
     console.error("DELETE /api/tasks/[id] error:", error);

@@ -28,7 +28,9 @@ export function BoardSelector({
   currentUser,
 }: BoardSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { canCreate, canDelete } = usePermissions(
+
+  // Проверяем права для текущего пользователя
+  const { canCreateBoards, canDeleteBoards } = usePermissions(
     currentUser?.id,
     selectedBoard?.id
   );
@@ -39,6 +41,11 @@ export function BoardSelector({
   };
 
   const handleCreateBoard = async () => {
+    if (!canCreateBoards) {
+      alert("У вас нет прав на создание досок (board.create).");
+      return;
+    }
+
     const name = prompt("Название новой доски:");
     if (!name?.trim()) return;
 
@@ -50,7 +57,10 @@ export function BoardSelector({
     try {
       const res = await fetch(`/api/boards`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser.id,
+        },
         body: JSON.stringify({
           name: name.trim(),
           ownerId: currentUser.id,
@@ -62,22 +72,24 @@ export function BoardSelector({
 
       if (res.ok && json.success) {
         console.log("Доска создана:", json.data);
-        if (onBoardCreated) {
-          onBoardCreated(json.data);
-        }
+        if (onBoardCreated) onBoardCreated(json.data);
         setIsOpen(false);
         alert("Доска успешно создана!");
       } else {
-        alert(json.message || "Ошибка создания доски");
+        alert(json.error || json.message || "Ошибка при создании доски");
       }
     } catch (error) {
-      console.error("Ошибка:", error);
+      console.error("Ошибка при создании доски:", error);
       alert("Ошибка при создании доски");
     }
   };
 
   const handleDeleteBoard = async (board: Board) => {
-    if (!canDelete) return;
+    if (!canDeleteBoards) {
+      alert("У вас нет прав на удаление досок (board.delete).");
+      return;
+    }
+
     if (!confirm(`Удалить доску "${board.name}"?`)) return;
     if (!currentUser) return;
 
@@ -86,11 +98,9 @@ export function BoardSelector({
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": currentUser.id, // Add user ID in header
+          "x-user-id": currentUser.id,
         },
-        body: JSON.stringify({
-          userId: currentUser.id, // Add user ID in body also for redundancy
-        }),
+        body: JSON.stringify({ userId: currentUser.id }),
       });
 
       const json = await res.json();
@@ -104,7 +114,7 @@ export function BoardSelector({
         alert(json.error || json.message || "Ошибка удаления доски");
       }
     } catch (error) {
-      console.error("Ошибка:", error);
+      console.error("Ошибка при удалении доски:", error);
       alert("Ошибка при удалении доски");
     }
   };
@@ -124,15 +134,19 @@ export function BoardSelector({
       {isOpen && (
         <div className="absolute mt-2 w-64 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
           <div className="py-2 px-2">
-            {canCreate && (
+            {/* Кнопка создания доски — показывается только если есть право */}
+            {canCreateBoards && (
               <button
                 onClick={handleCreateBoard}
+                // className="btn-success w-full mb-1 flex items-center space-x-2 justify-center"
                 className="btn-success w-[100%] mb-1 flex items-center space-x-2"
               >
                 <PlusIcon className="w-4 h-4" />
                 <span>Создать доску</span>
               </button>
             )}
+
+            {/* Список досок */}
             {boards.map(b => (
               <div
                 key={b.id}
@@ -146,7 +160,9 @@ export function BoardSelector({
                 >
                   {b.name}
                 </button>
-                {canDelete && (
+
+                {/* Кнопка удаления доски — только если есть право */}
+                {canDeleteBoards && (
                   <button
                     onClick={e => {
                       e.stopPropagation();

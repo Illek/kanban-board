@@ -86,6 +86,13 @@ export async function DELETE(
     const body = await request.json().catch(() => ({}));
     const userId = body.userId || request.headers.get("x-user-id");
 
+    if (!(await hasPermission(userId, id, "board.delete"))) {
+      return NextResponse.json(
+        { success: false, error: "Insufficient permissions" },
+        { status: 403 }
+      );
+    }
+
     console.log("DELETE board request:", { id, userId }); // For debugging
 
     if (!userId) {

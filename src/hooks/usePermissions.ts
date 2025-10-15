@@ -67,10 +67,8 @@ export function usePermissions(
   );
 
   return {
-    permissions,
     loading,
     error,
-    can,
     canAny,
     canAll,
     canView: !!permissions?.canView,
@@ -83,5 +81,19 @@ export function usePermissions(
     canManageUsers: !!permissions?.canManageUsers,
     canManageRoles: !!permissions?.canManageRoles,
     canAccessAdmin: !!permissions?.canAccessAdmin,
+
+    // новые
+    canCreateBoards: !!permissions?.canCreateBoards,
+    canDeleteBoards: !!permissions?.canDeleteBoards,
+    canCreateColumns: !!permissions?.canCreateColumns,
+    canDeleteColumns: !!permissions?.canDeleteColumns,
+    canRenameColumns: !!permissions?.canRenameColumns,
+    canEditTaskTitle: !!permissions?.canEditTaskTitle,
+    canEditTaskDescription: !!permissions?.canEditTaskDescription,
+    canEditTaskPriority: !!permissions?.canEditTaskPriority,
+    canEditTaskAssignee: !!permissions?.canEditTaskAssignee,
+    canEditTaskDueDate: !!permissions?.canEditTaskDueDate,
+    canEditTaskHours: !!permissions?.canEditTaskHours,
+    canEditTaskTags: !!permissions?.canEditTaskTags,
   };
 }

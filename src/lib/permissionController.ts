@@ -2,9 +2,10 @@
 import { prisma } from "@/lib/prisma";
 
 /**
- * Результат — соответствует полю Permission в Prisma
+ * Полный набор возможных прав
  */
 export type EffectivePermissions = {
+  // Базовые
   canView: boolean;
   canEdit: boolean;
   canDelete: boolean;
@@ -13,12 +14,26 @@ export type EffectivePermissions = {
   canEditOwnTasks: boolean;
   canDeleteTasks: boolean;
   canManageColumns: boolean;
-  // Дополненные granular flags
-  canCreate: boolean;
-  canManageRoles: boolean;
-  canAccessAdmin: boolean;
 
-  // Granular task-level
+  // --- Board-level
+  canCreateBoards: boolean;
+  canDeleteBoards: boolean;
+
+  // --- Column-level
+  canCreateColumns: boolean;
+  canDeleteColumns: boolean;
+  canRenameColumns: boolean;
+
+  // --- Task-level (детализированные поля)
+  canEditTaskTitle: boolean;
+  canEditTaskDescription: boolean;
+  canEditTaskPriority: boolean;
+  canEditTaskAssignee: boolean;
+  canEditTaskDueDate: boolean;
+  canEditTaskHours: boolean;
+  canEditTaskTags: boolean;
+
+  // --- Прочие granular флаги
   canAssign: boolean;
   canSetDeadline: boolean;
   canEditProgress: boolean;
@@ -26,9 +41,17 @@ export type EffectivePermissions = {
   canDownloadResult: boolean;
   canTakeTask: boolean;
   canReassign: boolean;
-  canEditFields: boolean; // общий "task.edit"
+  canEditFields: boolean;
+
+  // --- Админские / системные
+  canCreate: boolean;
+  canManageRoles: boolean;
+  canAccessAdmin: boolean;
 };
 
+/**
+ * Пустой шаблон прав (все false)
+ */
 const EMPTY: EffectivePermissions = {
   canView: false,
   canEdit: false,
@@ -38,9 +61,22 @@ const EMPTY: EffectivePermissions = {
   canEditOwnTasks: false,
   canDeleteTasks: false,
   canManageColumns: false,
-  canCreate: false,
-  canManageRoles: false,
-  canAccessAdmin: false,
+
+  canCreateBoards: false,
+  canDeleteBoards: false,
+
+  canCreateColumns: false,
+  canDeleteColumns: false,
+  canRenameColumns: false,
+
+  canEditTaskTitle: false,
+  canEditTaskDescription: false,
+  canEditTaskPriority: false,
+  canEditTaskAssignee: false,
+  canEditTaskDueDate: false,
+  canEditTaskHours: false,
+  canEditTaskTags: false,
+
   canAssign: false,
   canSetDeadline: false,
   canEditProgress: false,
@@ -49,8 +85,15 @@ const EMPTY: EffectivePermissions = {
   canTakeTask: false,
   canReassign: false,
   canEditFields: false,
+
+  canCreate: false,
+  canManageRoles: false,
+  canAccessAdmin: false,
 };
 
+/**
+ * Проверка на администратора (через роли)
+ */
 export async function isAdmin(userId: string) {
   const userWithRoles = await prisma.user.findUnique({
     where: { id: userId },
@@ -59,15 +102,14 @@ export async function isAdmin(userId: string) {
 
   if (!userWithRoles) return false;
 
-  // Проверяем есть ли роль ADMIN в динамических ролях
   return (
     userWithRoles.roles.some(r => r.role.name.toUpperCase() === "ADMIN") ||
-    userWithRoles.role === "ADMIN" // fallback для старых данных
+    userWithRoles.role === "ADMIN"
   );
 }
 
 /**
- * Собирает итоговые права для пользователя
+ * Основная функция вычисления эффективных прав
  */
 export async function getEffectivePermissions(
   userId?: string | null,
@@ -75,31 +117,24 @@ export async function getEffectivePermissions(
 ): Promise<EffectivePermissions> {
   if (!userId) return EMPTY;
 
-  // Админ получает ВСЕ права
+  // --- 1) Админ получает ВСЁ
   if (await isAdmin(userId)) {
-    return {
-      canView: true,
-      canEdit: true,
-      canDelete: true,
-      canManageUsers: true,
-      canCreateTasks: true,
-      canEditOwnTasks: true,
-      canDeleteTasks: true,
-      canCreate: true,
-      canManageRoles: true,
-      canAccessAdmin: true,
-      canManageColumns: true,
-    };
+    const allTrue: EffectivePermissions = Object.fromEntries(
+      Object.keys(EMPTY).map(k => [k, true])
+    ) as EffectivePermissions;
+    return allTrue;
   }
 
-  // 1) per-user per-board override
+  // --- 2) Персональный override (пермишены на конкретную доску)
   if (boardId) {
     try {
       const p = await prisma.permission.findUnique({
         where: { userId_boardId: { userId, boardId } },
       });
+
       if (p) {
         return {
+          ...EMPTY,
           canView: !!p.canView,
           canEdit: !!p.canEdit,
           canDelete: !!p.canDelete,
@@ -107,10 +142,10 @@ export async function getEffectivePermissions(
           canCreateTasks: !!p.canCreateTasks,
           canEditOwnTasks: !!p.canEditOwnTasks,
           canDeleteTasks: !!p.canDeleteTasks,
-          canCreate: !!p.canCreateTasks,
-          canManageRoles: !!p.canManageUsers,
-          canAccessAdmin: !!p.canManageUsers,
           canManageColumns: !!p.canEdit,
+          canCreate: !!p.canCreateTasks,
+          canAccessAdmin: !!p.canManageUsers,
+          canManageRoles: !!p.canManageUsers,
         };
       }
     } catch (e) {
@@ -118,16 +153,14 @@ export async function getEffectivePermissions(
     }
   }
 
-  // 2) агрегация по ролям
+  // --- 3) Собираем все роли пользователя
   const assignments = await prisma.userRoleAssignment.findMany({
     where: { userId },
     include: {
       role: {
         include: {
           permissions: {
-            include: {
-              permission: true,
-            },
+            include: { permission: true },
           },
         },
       },
@@ -143,15 +176,27 @@ export async function getEffectivePermissions(
 
   const out: EffectivePermissions = { ...EMPTY };
 
-  // Маппинг системных ключей в флаги
+  // --- Board level
   if (keys.has("board.view")) out.canView = true;
+  if (keys.has("board.create")) out.canCreateBoards = true;
   if (keys.has("board.edit")) out.canEdit = true;
+  if (keys.has("board.delete")) out.canDeleteBoards = true;
+
+  // --- Column level
+  if (keys.has("column.create")) out.canCreateColumns = true;
+  if (keys.has("column.delete")) out.canDeleteColumns = true;
+  if (keys.has("column.rename")) out.canRenameColumns = true;
   if (keys.has("column.manage") || keys.has("column.edit"))
     out.canManageColumns = true;
 
-  // granular task permissions (from SystemPermission keys)
-  if (keys.has("task.assign") || keys.has("task.assign.designer"))
-    out.canAssign = true;
+  // --- Task level granular
+  if (keys.has("task.create")) out.canCreateTasks = true;
+  if (keys.has("task.edit")) out.canEdit = true;
+  if (keys.has("task.edit.own")) out.canEditOwnTasks = true;
+  if (keys.has("task.delete")) out.canDeleteTasks = true;
+  if (keys.has("task.delete.own")) out.canDeleteTasks = true;
+
+  if (keys.has("task.assign")) out.canAssign = true;
   if (keys.has("task.set.deadline")) out.canSetDeadline = true;
   if (keys.has("task.edit.progress")) out.canEditProgress = true;
   if (keys.has("task.upload.result")) out.canUploadResult = true;
@@ -159,11 +204,11 @@ export async function getEffectivePermissions(
   if (keys.has("task.take")) out.canTakeTask = true;
   if (keys.has("task.reassign")) out.canReassign = true;
 
-  // convenience: if role has task.full -> set main edit flags
+  // --- Полные права на задачи
   if (keys.has("task.full")) {
     out.canEdit = true;
-    out.canCreateTasks = true;
     out.canEditFields = true;
+    out.canCreateTasks = true;
     out.canAssign = true;
     out.canSetDeadline = true;
     out.canEditProgress = true;
@@ -171,24 +216,22 @@ export async function getEffectivePermissions(
     out.canDownloadResult = true;
   }
 
-  if (keys.has("board.delete")) out.canDelete = true;
+  // --- Детальные права редактирования полей задачи
+  if (keys.has("task.field.title")) out.canEditTaskTitle = true;
+  if (keys.has("task.field.description")) out.canEditTaskDescription = true;
+  if (keys.has("task.field.priority")) out.canEditTaskPriority = true;
+  if (keys.has("task.field.assignee")) out.canEditTaskAssignee = true;
+  if (keys.has("task.field.dueDate")) out.canEditTaskDueDate = true;
+  if (keys.has("task.field.hours")) out.canEditTaskHours = true;
+  if (keys.has("task.field.tags")) out.canEditTaskTags = true;
 
-  if (keys.has("task.create")) out.canCreateTasks = true;
-  if (keys.has("task.edit")) out.canEdit = true;
-  if (keys.has("task.edit.own")) out.canEditOwnTasks = true;
-  if (keys.has("task.delete")) out.canDeleteTasks = true;
-  if (keys.has("task.delete.own")) out.canDeleteTasks = true;
-  if (keys.has("task.assign")) out.canEdit = true;
+  // --- Управление пользователями и ролями
+  if (keys.has("user.manage")) out.canManageUsers = true;
+  if (keys.has("role.manage")) out.canManageRoles = true;
+  if (keys.has("admin.access")) out.canAccessAdmin = true;
 
-  if (keys.has("user.manage") || keys.has("role.manage")) {
-    out.canManageUsers = true;
-    out.canManageRoles = true;
-    out.canAccessAdmin = true;
-  }
-
+  // --- Логические зависимости
   if (out.canEdit) out.canEditOwnTasks = true;
-
-  // Дополнительные вычисляемые права
   out.canCreate = out.canCreateTasks || out.canEdit || out.canManageUsers;
   out.canManageRoles = out.canManageRoles || out.canManageUsers;
   out.canAccessAdmin = out.canAccessAdmin || out.canManageUsers;
@@ -197,7 +240,7 @@ export async function getEffectivePermissions(
 }
 
 /**
- * Быстрая проверка прав
+ * Быстрая проверка конкретного права
  */
 export async function hasPermission(
   userId: string | undefined | null,
@@ -205,56 +248,60 @@ export async function hasPermission(
   permissionKey: string
 ): Promise<boolean> {
   if (!userId) return false;
-
-  // Админы всегда имеют права
   if (await isAdmin(userId)) return true;
 
   const eff = await getEffectivePermissions(userId, boardId);
 
   const map: Record<string, boolean> = {
     "board.view": eff.canView,
-    "board.create": eff.canCreate,
+    "board.create": eff.canCreateBoards,
     "board.edit": eff.canEdit,
-    "board.delete": eff.canDelete,
+    "board.delete": eff.canDeleteBoards,
 
-    "column.create": eff.canManageColumns,
-    "column.delete": eff.canManageColumns,
-    "column.rename": eff.canManageColumns,
+    "column.create": eff.canCreateColumns,
+    "column.delete": eff.canDeleteColumns,
+    "column.rename": eff.canRenameColumns,
+    "column.manage": eff.canManageColumns,
 
     "task.create": eff.canCreateTasks,
     "task.edit": eff.canEdit,
     "task.edit.own": eff.canEditOwnTasks,
     "task.delete": eff.canDeleteTasks,
     "task.delete.own": eff.canDeleteTasks,
-    "task.assign": eff.canEdit,
+
+    "task.assign": eff.canAssign,
+    "task.set.deadline": eff.canSetDeadline,
+    "task.upload.result": eff.canUploadResult,
+    "task.download.result": eff.canDownloadResult,
+    "task.take": eff.canTakeTask,
+    "task.reassign": eff.canReassign,
 
     "user.manage": eff.canManageUsers,
     "role.manage": eff.canManageRoles,
     "admin.access": eff.canAccessAdmin,
   };
 
-  // Если ключ явно есть в карте — возвращаем
-  if (map.hasOwnProperty(permissionKey)) {
-    return !!map[permissionKey];
-  }
+  if (map.hasOwnProperty(permissionKey)) return !!map[permissionKey];
 
-  // --- Fallback: если ключ не покрыт map, проверим напрямую системные пермишены через роли ---
+  // --- fallback: если нет в карте, проверим прямое наличие ключа в ролях
   try {
-    // найти роли пользователя и их role.permissions, искать permissionKey
     const assignments = await prisma.userRoleAssignment.findMany({
       where: { userId },
       include: {
         role: {
           include: {
-            permissions: true, // role->role_permissions (permissionKey)
+            permissions: { include: { permission: true } },
           },
         },
       },
     });
 
     for (const a of assignments) {
-      const perms = a.role?.permissions || [];
-      if (perms.some((rp: any) => rp.permission?.key === permissionKey)) {
+      if (
+        a.role?.permissions?.some(
+          (rp: any) => rp.permission?.key === permissionKey
+        )
+      ) {
         return true;
       }
     }

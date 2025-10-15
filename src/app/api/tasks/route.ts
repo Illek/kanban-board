@@ -1,39 +1,53 @@
-// src\app\api\tasks\route.ts
+// src/app/api/tasks/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/types";
-import { Task as PrismaTask, TaskStatus, TaskPriority } from "@prisma/client";
+import { Task as PrismaTask, TaskPriority } from "@prisma/client";
 import { hasPermission } from "@/lib/permissionController";
 
 type Task = PrismaTask;
 
-// GET /api/tasks - получить задачи
+/**
+ * GET /api/tasks
+ * - query params: boardId, status, assigneeId
+ * - optional: if client supplies x-user-id (или ?userId=) и boardId — проверяем board.view
+ */
 export async function GET(
   request: NextRequest
 ): Promise<NextResponse<ApiResponse<Task[]>>> {
   try {
-    const { searchParams } = new URL(request.url);
-    const boardId = searchParams.get("boardId");
-    const status = searchParams.get("status");
-    const assigneeId = searchParams.get("assigneeId");
+    const url = new URL(request.url);
+    const boardId = url.searchParams.get("boardId");
+    const status = url.searchParams.get("status");
+    const assigneeId = url.searchParams.get("assigneeId");
+    const queryUserId =
+      request.headers.get("x-user-id") ||
+      url.searchParams.get("userId") ||
+      undefined;
 
-    let where: any = {}; // Фильтр по доске
+    const where: any = {};
+    if (boardId) where.boardId = boardId;
+    if (status) where.status = status;
+    if (assigneeId) where.assigneeId = assigneeId;
 
-    if (boardId) {
-      where.boardId = boardId;
-    } // Фильтр по статусу
-
-    if (status) {
-      where.status = status;
-    } // Фильтр по исполнителю
-
-    if (assigneeId) {
-      where.assigneeId = assigneeId;
+    // Если передан userId и указан boardId — проверяем право на просмотр доски
+    if (queryUserId && boardId) {
+      const ok = await hasPermission(queryUserId, boardId, "board.view");
+      if (!ok) {
+        return NextResponse.json(
+          { success: false, error: "Нет прав на просмотр задач этой доски" },
+          { status: 403 }
+        );
+      }
     }
 
     const tasks = await prisma.task.findMany({
       where,
       orderBy: [{ columnId: "asc" }, { position: "asc" }],
+      include: {
+        creator: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+      },
     });
 
     return NextResponse.json({
@@ -42,209 +56,249 @@ export async function GET(
       message: "Задачи получены успешно",
     });
   } catch (error) {
-    console.error("Ошибка при получении задач:", error);
+    console.error("GET /api/tasks error:", error);
     return NextResponse.json(
-      {
-        success: false,
-        error: "Ошибка при получении задач",
-      },
+      { success: false, error: "Ошибка при получении задач" },
       { status: 500 }
     );
   }
 }
 
-// POST /api/tasks - создать новую задачу
+/**
+ * POST /api/tasks
+ * - Создание задачи. Обязательные: title, boardId, columnId, createdBy
+ * - Проверка прав: hasPermission(createdBy, boardId, "task.create")
+ */
 export async function POST(
   request: NextRequest
 ): Promise<NextResponse<ApiResponse<Task>>> {
   try {
-    const body = await request.json(); // 1. Определяем createdBy один раз
-
-    const createdBy =
-      body.createdBy || request.headers.get("x-user-id") || null;
+    const body = await request.json().catch(() => ({}));
+    const headerUserId = request.headers.get("x-user-id") || undefined;
+    const createdBy = body.createdBy || headerUserId;
 
     if (!createdBy) {
       return NextResponse.json(
         { success: false, error: "createdBy required" },
         { status: 400 }
       );
-    } // 2. Первая проверка прав
+    }
 
-    const allowed = await hasPermission(createdBy, body.boardId, "task.create");
+    const boardId = body.boardId;
+    if (!boardId) {
+      return NextResponse.json(
+        { success: false, error: "boardId required" },
+        { status: 400 }
+      );
+    }
+
+    // Проверяем право на создание в контексте доски
+    const allowed = await hasPermission(createdBy, boardId, "task.create");
     if (!allowed) {
       return NextResponse.json(
-        { success: false, error: "Нет прав на создание задачи" },
+        { success: false, error: "Недостаточно прав: task.create" },
         { status: 403 }
       );
-    } // 3. Деструктуризация body, исключая создателя, который уже объявлен
+    }
 
     const {
       title,
       description,
       priority = TaskPriority.MEDIUM,
-      boardId,
       columnId,
-      assigneeId, // createdBy, <-- УДАЛЕНА ПОВТОРНАЯ ДЕКЛАРАЦИЯ
+      assigneeId,
       tags = [],
       dueDate,
       estimatedHours,
-    } = body; // 4. УДАЛЕНА ВТОРАЯ ПРОВЕРКА ПРАВ (строки 98-103) // const userId = body.createdBy || request.headers.get("x-user-id"); // const ok = await hasPermission(userId, boardId, "task.create"); // if (!ok) { //   return NextResponse.json( //     { success: false, error: "Нет прав на создание задачи" }, //     { status: 403 } //   ); // }
+    } = body;
 
-    if (!title || !boardId || !columnId || !createdBy) {
+    if (!title || !columnId) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "Обязательные поля: title, boardId, columnId, createdBy",
-        },
+        { success: false, error: "Обязательные поля: title, columnId" },
         { status: 400 }
       );
-    } // Проверяем, что доска и колонка существуют
+    }
 
-    const board = await prisma.board.findUnique({
-      where: { id: boardId },
-    });
-
+    // Проверяем существование доски и колонки
+    const board = await prisma.board.findUnique({ where: { id: boardId } });
     if (!board) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "Доска не найдена",
-        },
+        { success: false, error: "Доска не найдена" },
         { status: 404 }
       );
     }
 
-    const column = await prisma.column.findUnique({
-      where: { id: columnId },
-    });
-
+    const column = await prisma.column.findUnique({ where: { id: columnId } });
     if (!column) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "Колонка не найдена",
-        },
+        { success: false, error: "Колонка не найдена" },
         { status: 404 }
       );
-    } // Проверяем, что создатель существует
+    }
 
-    const creator = await prisma.user.findUnique({
-      where: { id: createdBy },
-    });
-
+    // Проверяем существование создателя
+    const creator = await prisma.user.findUnique({ where: { id: createdBy } });
     if (!creator) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "Создатель задачи не найден",
-        },
+        { success: false, error: "Создатель задачи не найден" },
         { status: 404 }
       );
-    } // Проверяем, что исполнитель существует (если указан)
+    }
 
+    // Если указан исполнитель — проверяем его существование и (опционально) право назначения
     if (assigneeId) {
       const assignee = await prisma.user.findUnique({
         where: { id: assigneeId },
       });
-
       if (!assignee) {
         return NextResponse.json(
-          {
-            success: false,
-            error: "Исполнитель не найден",
-          },
+          { success: false, error: "Исполнитель не найден" },
           { status: 404 }
         );
       }
-    } // Получаем следующую позицию в колонке
+      // Опционально: проверка права на назначение (task.assign или task.assign.designer)
+      const canAssign = await hasPermission(createdBy, boardId, "task.assign");
+      const canAssignDesigner = await hasPermission(
+        createdBy,
+        boardId,
+        "task.assign.designer"
+      );
+      if (!canAssign && !canAssignDesigner) {
+        // Если у роли нет права назначать — запретим назначение при создании
+        return NextResponse.json(
+          { success: false, error: "Недостаточно прав назначать исполнителя" },
+          { status: 403 }
+        );
+      }
+    }
 
+    // Позиция в колонке (append)
     const lastTask = await prisma.task.findFirst({
       where: { columnId },
       orderBy: { position: "desc" },
     });
-
     const position = lastTask ? lastTask.position + 1 : 0;
 
     const newTask = await prisma.task.create({
       data: {
         title,
         description: description || null,
-        status: column.status, // берем статус из колонки
+        status: column.status,
         priority,
         boardId,
         columnId,
         assigneeId: assigneeId || null,
         createdBy,
-        tags: JSON.stringify(tags),
+        tags: Array.isArray(tags) ? JSON.stringify(tags) : JSON.stringify([]),
         dueDate: dueDate ? new Date(dueDate) : null,
-        estimatedHours: estimatedHours || null,
+        estimatedHours:
+          typeof estimatedHours !== "undefined" ? estimatedHours : null,
         position,
       },
     });
 
     return NextResponse.json(
-      {
-        success: true,
-        data: newTask,
-        message: "Задача создана успешно",
-      },
+      { success: true, data: newTask, message: "Задача создана успешно" },
       { status: 201 }
     );
   } catch (error) {
-    console.error("Ошибка при создании задачи:", error);
+    console.error("POST /api/tasks error:", error);
     return NextResponse.json(
-      {
-        success: false,
-        error: "Ошибка при создании задачи",
-      },
+      { success: false, error: "Ошибка при создании задачи" },
       { status: 500 }
     );
   }
 }
 
-// PUT /api/tasks - обновить позиции задач (для drag & drop)
+/**
+ * PUT /api/tasks
+ * - Обновление позиций задач (drag & drop)
+ * - Ожидается body: { updates: [{ id, columnId, position }, ...] }
+ * - Проверки прав:
+ *    * userId берём из x-user-id; если нет — 400
+ *    * для каждой записи: проверяем, что колонка существует, получаем её boardId и проверяем hasPermission(userId, boardId, "task.edit")
+ */
 export async function PUT(
   request: NextRequest
 ): Promise<NextResponse<ApiResponse<Task[]>>> {
   try {
-    const body = await request.json();
-    const { updates } = body; // массив { id, columnId, position }
-
+    const body = await request.json().catch(() => ({}));
+    const updates = body.updates;
     if (!Array.isArray(updates)) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "Ожидается массив обновлений",
-        },
+        { success: false, error: "Ожидается массив обновлений (updates)" },
+        { status: 400 }
+      );
+    }
+
+    const userId = request.headers.get("x-user-id");
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: "Требуется x-user-id в заголовках" },
         { status: 400 }
       );
     }
 
     const updatedTasks: Task[] = [];
 
-    for (const update of updates) {
-      try {
-        // Получаем статус новой колонки
-        const column = await prisma.column.findUnique({
-          where: { id: update.columnId },
-        });
+    for (const upd of updates) {
+      if (
+        !upd ||
+        !upd.id ||
+        !upd.columnId ||
+        typeof upd.position === "undefined"
+      ) {
+        console.warn("Пропускаем некорректное обновление:", upd);
+        continue;
+      }
 
-        if (!column) {
-          console.error(`Колонка ${update.columnId} не найдена`);
+      // Получаем колонку и её boardId
+      const column = await prisma.column.findUnique({
+        where: { id: upd.columnId },
+      });
+      if (!column) {
+        console.warn(
+          `Колонка ${upd.columnId} не найдена, пропускаем обновление задачи ${upd.id}`
+        );
+        continue;
+      }
+
+      const boardId = column.boardId;
+      // Проверяем право редактирования задач на этой доске
+      const canEdit = await hasPermission(userId, boardId, "task.edit");
+      const canEditOwn = await hasPermission(userId, boardId, "task.edit.own");
+
+      // Если нет права редактировать глобально — нужно проверить владельца задачи (createdBy)
+      if (!canEdit) {
+        const existing = await prisma.task.findUnique({
+          where: { id: upd.id },
+        });
+        if (!existing) {
+          console.warn(
+            `Задача ${upd.id} не найдена при проверке прав, пропускаем`
+          );
           continue;
         }
+        if (!(canEditOwn && existing.createdBy === userId)) {
+          console.warn(
+            `Нет прав редактировать задачу ${upd.id} для пользователя ${userId}`
+          );
+          continue;
+        }
+      }
 
-        const updatedTask = await prisma.task.update({
-          where: { id: update.id },
+      try {
+        const updated = await prisma.task.update({
+          where: { id: upd.id },
           data: {
-            columnId: update.columnId,
-            position: update.position,
-            status: column.status, // обновляем статус согласно колонке
+            columnId: upd.columnId,
+            position: upd.position,
+            status: column.status,
           },
         });
-        updatedTasks.push(updatedTask);
-      } catch (error) {
-        console.error(`Ошибка при обновлении задачи ${update.id}:`, error);
+        updatedTasks.push(updated);
+      } catch (e) {
+        console.error(`Ошибка при обновлении задачи ${upd.id}:`, e);
       }
     }
 
@@ -254,12 +308,9 @@ export async function PUT(
       message: "Позиции задач обновлены успешно",
     });
   } catch (error) {
-    console.error("Ошибка при обновлении позиций задач:", error);
+    console.error("PUT /api/tasks error:", error);
     return NextResponse.json(
-      {
-        success: false,
-        error: "Ошибка при обновлении позиций задач",
-      },
+      { success: false, error: "Ошибка при обновлении позиций задач" },
       { status: 500 }
     );
   }

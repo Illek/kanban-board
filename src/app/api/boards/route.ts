@@ -1,4 +1,4 @@
-// src\app\api\boards\route.ts
+// src/app/api/boards/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/types";
@@ -80,9 +80,21 @@ export async function POST(
   request: NextRequest
 ): Promise<NextResponse<ApiResponse<BoardWithColumns>>> {
   try {
+    // Пользователь, который делает запрос (caller)
+    const callerId = request.headers.get("x-user-id") || undefined;
+
+    // Проверяем, есть ли у *вызывающего* пользователя право на создание доски
+    if (!callerId || !(await hasPermission(callerId, null, "board.create"))) {
+      return NextResponse.json(
+        { success: false, error: "Недостаточно прав: board.create" },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const { name, description, ownerId, members } = body;
 
+    // Владелец доски должен быть указан
     if (!name || !ownerId) {
       return NextResponse.json(
         {
@@ -90,14 +102,6 @@ export async function POST(
           error: "Обязательные поля: name, ownerId",
         },
         { status: 400 }
-      );
-    }
-
-    const canCreate = await hasPermission(ownerId, null, "board.create");
-    if (!canCreate) {
-      return NextResponse.json(
-        { success: false, error: "Нет прав для создания доски" },
-        { status: 403 }
       );
     }
 
@@ -115,6 +119,9 @@ export async function POST(
         { status: 404 }
       );
     }
+
+    // Если callerId и ownerId не совпадают, можно добавить проверку:
+    // if (callerId !== ownerId && !(await hasPermission(callerId, null, "board.create.for_other"))) { ... }
 
     const newBoard = await prisma.board.create({
       data: {
@@ -144,6 +151,9 @@ export async function POST(
       );
 
       if (additionalMembers.length > 0) {
+        // Используем createMany для оптимизации, если поддерживается и нет нужды
+        // в обработке ошибок для каждого участника, кроме владельца.
+        // Оставим цикл try/catch для совместимости и обработки дубликатов.
         for (const memberId of additionalMembers) {
           try {
             await prisma.boardMember.create({
