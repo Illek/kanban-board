@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Column, Task, User } from "@/types";
 import { TaskCard } from "./TaskCard";
 import { PlusIcon } from "@heroicons/react/24/outline";
@@ -32,6 +32,7 @@ export function KanbanColumn({
   boardName,
 }: KanbanColumnProps) {
   const [draggedOver, setDraggedOver] = useState(false);
+  const [dropPosition, setDropPosition] = useState<number | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [columnName, setColumnName] = useState(column.name);
   const { canCreateTasks, canRenameColumns, canDeleteColumns } = usePermissions(
@@ -40,22 +41,33 @@ export function KanbanColumn({
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
     setDraggedOver(true);
+
+    // Вычисляем позицию вставки
+    const containerRect = e.currentTarget.getBoundingClientRect();
+    const mouseY = e.clientY - containerRect.top;
+    const position = Math.floor((mouseY / containerRect.height) * tasks.length);
+    setDropPosition(Math.max(0, Math.min(position, tasks.length)));
   };
 
-  const handleDragLeave = () => {
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
     setDraggedOver(false);
+    setDropPosition(null);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    setDraggedOver(false);
-
     const taskId = e.dataTransfer.getData("text/plain");
+
     if (taskId) {
-      const newPosition = tasks.length + 1;
-      onTaskMove(taskId, column.id, newPosition);
+      const position = dropPosition !== null ? dropPosition : tasks.length;
+      onTaskMove(taskId, column.id, position);
     }
+
+    setDraggedOver(false);
+    setDropPosition(null);
   };
 
   // УДАЛЕНО: handleEditColumn - больше не нужен
@@ -159,22 +171,24 @@ export function KanbanColumn({
 
       {/* Область для задач */}
       <div
-        className={`min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-colors ${
-          draggedOver
-            ? "border-blue-400 bg-blue-50"
-            : "border-gray-200 bg-gray-50"
-        }`}
+        className={`min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-colors 
+          ${
+            draggedOver
+              ? "border-blue-400 bg-blue-50"
+              : "border-gray-200 bg-gray-50"
+          }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        {/* Задачи */}
-        <div className="space-y-3">
-          {tasks.map(
-            task =>
-              currentUser && (
+        <div className="space-y-3 relative">
+          {tasks.map((task, index) => (
+            <React.Fragment key={task.id}>
+              {dropPosition === index && (
+                <div className="h-1 bg-blue-400 rounded my-2 transition-all duration-300 ease-in-out" />
+              )}
+              {currentUser && (
                 <TaskCard
-                  key={task.id}
                   task={task}
                   users={users}
                   currentUser={currentUser}
@@ -182,7 +196,11 @@ export function KanbanColumn({
                   currentColumnName={column.name}
                   boardName={boardName}
                 />
-              )
+              )}
+            </React.Fragment>
+          ))}
+          {dropPosition === tasks.length && (
+            <div className="h-1 bg-blue-400 rounded my-2" />
           )}
         </div>
 

@@ -154,30 +154,147 @@ export default function Home() {
   const handleTaskMove = async (
     taskId: string,
     newColumnId: string,
-    newPosition: number
+    position: number
   ) => {
+    // Получаем новую колонку, чтобы взять ее статус (если требуется)
+    const newColumn = columns.find(c => c.id === newColumnId);
+    if (!newColumn || !currentUser) return;
+
+    // 1. Оптимистичное обновление UI
+    const originalTasks = tasks; // Сохраняем состояние для возможного отката
+
+    setTasks(prevTasks => {
+      const taskToMove = prevTasks.find(t => t.id === taskId);
+      if (!taskToMove) return prevTasks;
+
+      // Удаляем задачу из старого списка
+      const tasksWithoutMoved = prevTasks.filter(t => t.id !== taskId);
+
+      // Создаем обновленную задачу
+      const updatedTask = {
+        ...taskToMove,
+        columnId: newColumnId,
+        status: newColumn.status, // Обновляем статус в соответствии с колонкой
+        // NOTE: position мы обновляем ниже, но для оптимистичного UI
+        // нам достаточно columnId и status.
+      };
+
+      // Вставляем задачу на новую позицию в колонке
+      let newTasks = [];
+
+      tasksWithoutMoved.forEach(t => {
+        if (t.columnId === newColumnId) {
+          // Внутри новой колонки: вставляем на нужную позицию
+          if (
+            newTasks.filter(n => n.columnId === newColumnId).length === position
+          ) {
+            newTasks.push(updatedTask as Task);
+          }
+          newTasks.push(t);
+        } else {
+          newTasks.push(t);
+        }
+      });
+
+      // Если вставка произошла в конец пустой колонки или в конец списка
+      if (newTasks.length === tasksWithoutMoved.length) {
+        if (newColumnId === taskToMove.columnId) {
+          // Если в той же колонке
+          newTasks = [...tasksWithoutMoved];
+          newTasks.splice(position, 0, updatedTask as Task);
+        } else {
+          // Если в новой колонке
+          newTasks = [...tasksWithoutMoved];
+          newTasks.splice(
+            newTasks.findIndex(t => t.columnId !== newColumnId),
+            0,
+            updatedTask as Task
+          );
+          // Эта логика может быть сложной, если у вас много колонок
+          // Простейший вариант: добавляем в конец
+          // newTasks.push(updatedTask as Task);
+        }
+      }
+
+      // ПРОЩЕ: Сортировка по columnId и position, затем вставка
+      const sortedTasks = [...tasksWithoutMoved];
+      sortedTasks.splice(position, 0, updatedTask as Task);
+
+      // NOTE: Реальная сортировка должна происходить после API-ответа,
+      // но для немедленного фидбека достаточно этого.
+      // Давайте используем простую логику, которая вставляет элемент
+      // и пересортировывает весь массив:
+      const tempTasks = [...prevTasks.filter(t => t.id !== taskId)];
+      const taskWithNewCol = {
+        ...taskToMove,
+        columnId: newColumnId,
+        status: newColumn.status,
+      };
+
+      // Собираем новый список:
+      // 1. Все задачи, которые не в новой колонке
+      const otherTasks = tempTasks.filter(t => t.columnId !== newColumnId);
+      // 2. Все задачи в новой колонке
+      const targetColumnTasks = tempTasks.filter(
+        t => t.columnId === newColumnId
+      );
+
+      // 3. Вставляем перемещенную задачу
+      targetColumnTasks.splice(position, 0, taskWithNewCol as Task);
+
+      // Соединяем обратно
+      return [...otherTasks, ...targetColumnTasks].map((t, idx) => ({
+        ...t,
+        position: idx, // Временно обновляем позицию, если она важна для порядка
+      }));
+    });
+
+    // 2. Вызов API для обновления на сервере
     try {
-      const res = await fetch("/api/tasks", {
-        method: "PUT",
+      const response = await fetch(`/api/tasks/batch`, {
+        // Используем /batch для переупорядочивания
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
+        // Мы отправляем только задачи, которые фактически изменили колонку/позицию
         body: JSON.stringify({
           updates: [
-            { id: taskId, columnId: newColumnId, position: newPosition },
+            {
+              id: taskId,
+              columnId: newColumnId,
+              position: position,
+              status: newColumn.status,
+            },
           ],
+          editorId: currentUser.id,
         }),
       });
-      const data = await res.json();
-      if (data.success) {
-        setTasks(prev =>
-          prev.map(task =>
-            task.id === taskId
-              ? { ...task, columnId: newColumnId, position: newPosition }
-              : task
-          )
+
+      if (!response.ok) {
+        // 3. Пессимистичный откат в случае ошибки
+        const errorData = await response.json();
+        console.error(
+          "API Error during task move:",
+          errorData.message || "Failed to move task"
         );
+        // Возвращаем состояние к исходному, чтобы UI соответствовал серверу
+        setTasks(originalTasks);
+        alert(
+          `Ошибка при переносе задачи: ${
+            errorData.message || "Сбой на сервере"
+          }`
+        );
+        return;
       }
+
+      // Если сервер успешно обработал и, возможно, вернул обновленный список
+      // (хотя ваш API-маршрут /batch, похоже, возвращает только обновленные задачи)
+      // В идеале, после успешного ответа, нужно пересортировать весь список
+      // задач из API, чтобы синхронизировать position.
+      // Пока оставим оптимистичный вариант, но при сбоях нужна полная перезагрузка.
     } catch (error) {
-      console.error("Ошибка при перемещении задачи:", error);
+      console.error("Network or parsing error during task move:", error);
+      setTasks(originalTasks); // Откат при сетевой ошибке
+      alert("Ошибка сети. Не удалось перенести задачу.");
     }
   };
 

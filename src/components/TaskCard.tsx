@@ -32,6 +32,7 @@ export function TaskCard({
   const [isEditing, setIsEditing] = useState(false);
   const [isViewing, setIsViewing] = useState(false);
   const [localTask, setLocalTask] = useState(task);
+  const [isDragging, setIsDragging] = useState(false);
   const { canEdit, canEditOwnTasks } = usePermissions(currentUser?.id);
 
   // Проверяем, может ли пользователь редактировать эту задачу
@@ -47,8 +48,17 @@ export function TaskCard({
 
   const assignee = users.find(user => user.id === localTask.assigneeId);
 
-  const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.setData("text/plain", localTask.id);
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
+    // Устанавливаем данные для переноса
+    e.dataTransfer.setData("text/plain", task.id);
+    // Устанавливаем эффект копирования
+    e.dataTransfer.effectAllowed = "move";
+    setIsDragging(true);
+    // setTimeout(() => setIsDragging(true), 0.3);
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
   };
 
   const handleTaskUpdated = (updatedTask: Task) => {
@@ -145,10 +155,11 @@ export function TaskCard({
       <div
         draggable
         onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
         onClick={handleCardClick}
-        className={`bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow relative ${getCardBackgroundColor(
+        className={`transition-all duration-300 ease-in-out bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow relative ${getCardBackgroundColor(
           localTask.priority
-        )} cursor-pointer`}
+        )} cursor-pointer ${isDragging ? "opacity-50" : "opacity-100"}`}
       >
         {/* Маркер приоритета */}
         <div

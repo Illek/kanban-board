@@ -291,46 +291,37 @@ async function main() {
 
   // Сначала создаём системные разрешения
   const systemPermissions = [
-    { key: "user.manage", description: "Управление пользователями" },
-    { key: "role.manage", description: "Управление ролями" },
-    { key: "task.full", description: "Полные права на задачи" },
-    { key: "gallery.full", description: "Полные права на галерею" },
-    { key: "settings.manage", description: "Управление настройками" },
+    { key: "board.view", name: "Просмотр досок" },
+    { key: "board.create", name: "Создание досок" },
+    { key: "board.delete", name: "Удаление досок" },
+    { key: "board.edit", name: "Редактирование досок" },
 
-    // ✅ добавлены недостающие ключи
-    { key: "column.create", description: "Создание колонок" },
-    { key: "column.delete", description: "Удаление колонок" },
-    { key: "column.update", description: "Редактирование колонок" },
-    { key: "board.create", description: "Создание досок" },
-    { key: "board.delete", description: "Удаление досок" },
-    { key: "board.update", description: "Редактирование досок" },
-    { key: "board.invite", description: "Добавление участников доски" },
-    { key: "board.view", description: "Просмотр досок" },
+    { key: "column.create", name: "Создание колонок" },
+    { key: "column.delete", name: "Удаление колонок" },
+    { key: "column.rename", name: "Переименование колонок" },
 
-    // существующие ниже
-    { key: "task.create", description: "Создание задач" },
-    { key: "task.view.own", description: "Просмотр своих задач" },
-    { key: "task.chat", description: "Чат в задачах" },
-    {
-      key: "task.download.result",
-      description: "Скачивание результатов задач",
-    },
-    { key: "task.view.team", description: "Просмотр задач команды" },
-    { key: "task.assign.designer", description: "Назначение дизайнеров" },
-    { key: "user.add.designer", description: "Добавление дизайнеров" },
-    { key: "task.reassign", description: "Переназначение задач" },
-    { key: "gallery.view.team", description: "Просмотр галереи команды" },
-    { key: "task.take", description: "Взятие задач в работу" },
-    { key: "task.view.assigned", description: "Просмотр назначенных задач" },
-    {
-      key: "task.edit.progress",
-      description: "Редактирование прогресса задач",
-    },
-    { key: "task.set.deadline", description: "Установка дедлайнов" },
-    { key: "task.upload.result", description: "Загрузка результатов" },
-    { key: "gallery.view.own", description: "Просмотр своей галереи" },
-    { key: "task.edit.own", description: "Редактирование своих задач" },
-    { key: "gallery.view.shared", description: "Просмотр общей галереи" },
+    { key: "task.create", name: "Создание задач" },
+    { key: "task.full", name: "Полный доступ к задачам" },
+    { key: "task.edit", name: "Редактирование задач (общий)" },
+
+    // granular task fields
+    { key: "task.edit.title", name: "Редактировать заголовок задачи" },
+    { key: "task.edit.description", name: "Редактировать описание задачи" },
+    { key: "task.edit.priority", name: "Редактировать приоритет" },
+    { key: "task.edit.assignee", name: "Назначать/сменить исполнителя" },
+    { key: "task.edit.dueDate", name: "Установить/снять дедлайн" },
+    { key: "task.edit.hours", name: "Редактировать оценку часов" },
+    { key: "task.edit.tags", name: "Редактировать теги" },
+
+    { key: "task.assign.designer", name: "Назначать дизайнера" },
+    { key: "task.reassign", name: "Переназначать задачи" },
+    { key: "task.take", name: "Взять задачу" },
+    { key: "task.edit.progress", name: "Редактировать прогресс" },
+    { key: "task.upload.result", name: "Загружать результаты" },
+    { key: "task.download.result", name: "Скачивать результаты" },
+
+    { key: "user.manage", name: "Управление пользователями" },
+    { key: "role.manage", name: "Управление ролями" },
   ];
 
   // Создаём системные разрешения
