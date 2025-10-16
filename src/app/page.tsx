@@ -134,7 +134,10 @@ export default function Home() {
     try {
       const res = await fetch("/api/tasks", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser.id,
+        },
         body: JSON.stringify({
           ...taskData,
           boardId: selectedBoard.id,
@@ -251,10 +254,12 @@ export default function Home() {
 
     // 2. Вызов API для обновления на сервере
     try {
-      const response = await fetch(`/api/tasks/batch`, {
-        // Используем /batch для переупорядочивания
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+      const response = await fetch(`/api/tasks`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser.id,
+        },
         // Мы отправляем только задачи, которые фактически изменили колонку/позицию
         body: JSON.stringify({
           updates: [
@@ -269,18 +274,25 @@ export default function Home() {
         }),
       });
 
+      // 🔧 Этот вариант обработки ошибки безопасен: не рухнет, даже если сервер вернёт пустой ответ, 405, 500 или HTML-страницу.
       if (!response.ok) {
-        // 3. Пессимистичный откат в случае ошибки
-        const errorData = await response.json();
+        let errorData = {};
+        try {
+          const text = await response.text();
+          errorData = text ? JSON.parse(text) : {};
+        } catch {
+          errorData = {};
+        }
+
         console.error(
           "API Error during task move:",
-          errorData.message || "Failed to move task"
+          (errorData as any).message || response.statusText
         );
-        // Возвращаем состояние к исходному, чтобы UI соответствовал серверу
+
         setTasks(originalTasks);
         alert(
           `Ошибка при переносе задачи: ${
-            errorData.message || "Сбой на сервере"
+            (errorData as any).message || "Сбой на сервере"
           }`
         );
         return;
