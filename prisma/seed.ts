@@ -8,10 +8,22 @@ import {
 
 const prisma = new PrismaClient();
 
+async function resetForeignKeys() {
+  // Отключаем внешние ключи в SQLite
+  await prisma.$executeRawUnsafe(`PRAGMA foreign_keys = OFF;`);
+  console.log("⚙️ Foreign keys temporarily disabled");
+}
+
+async function enableForeignKeys() {
+  await prisma.$executeRawUnsafe(`PRAGMA foreign_keys = ON;`);
+  console.log("🔗 Foreign keys re-enabled");
+}
+
 async function main() {
+  await resetForeignKeys();
   console.log("🌱 Очистка базы данных...");
 
-  // Очищаем базу в правильном порядке (с учётом внешних ключей)
+  // Удаляем в порядке зависимостей
   await prisma.taskMaterial.deleteMany({});
   await prisma.comment.deleteMany({});
   await prisma.permission.deleteMany({});
@@ -25,6 +37,9 @@ async function main() {
   await prisma.role.deleteMany({});
   await prisma.systemPermission.deleteMany({});
   await prisma.user.deleteMany({});
+
+  await enableForeignKeys();
+  console.log("✅ База очищена");
 
   console.log("👥 Создание пользователей...");
 
@@ -295,16 +310,12 @@ async function main() {
     { key: "board.create", name: "Создание досок" },
     { key: "board.delete", name: "Удаление досок" },
     { key: "board.edit", name: "Редактирование досок" },
-
     { key: "column.create", name: "Создание колонок" },
     { key: "column.delete", name: "Удаление колонок" },
     { key: "column.rename", name: "Переименование колонок" },
-
     { key: "task.create", name: "Создание задач" },
     { key: "task.full", name: "Полный доступ к задачам" },
     { key: "task.edit", name: "Редактирование задач (общий)" },
-
-    // granular task fields
     { key: "task.edit.title", name: "Редактировать заголовок задачи" },
     { key: "task.edit.description", name: "Редактировать описание задачи" },
     { key: "task.edit.priority", name: "Редактировать приоритет" },
@@ -312,26 +323,34 @@ async function main() {
     { key: "task.edit.dueDate", name: "Установить/снять дедлайн" },
     { key: "task.edit.hours", name: "Редактировать оценку часов" },
     { key: "task.edit.tags", name: "Редактировать теги" },
-
     { key: "task.assign.designer", name: "Назначать дизайнера" },
     { key: "task.reassign", name: "Переназначать задачи" },
     { key: "task.take", name: "Взять задачу" },
     { key: "task.edit.progress", name: "Редактировать прогресс" },
     { key: "task.upload.result", name: "Загружать результаты" },
     { key: "task.download.result", name: "Скачивать результаты" },
-
     { key: "user.manage", name: "Управление пользователями" },
     { key: "role.manage", name: "Управление ролями" },
+    { key: "settings.manage", name: "Управление настройками" }, // Добавили недостающее разрешение
   ];
 
-  // Создаём системные разрешения
+  // Создаём системные разрешения по одному
   for (const perm of systemPermissions) {
-    await prisma.systemPermission.upsert({
-      where: { key: perm.key },
-      update: { description: perm.description },
-      create: perm,
-    });
+    try {
+      await prisma.systemPermission.upsert({
+        where: { key: perm.key },
+        update: {},
+        create: perm,
+      });
+    } catch (error) {
+      console.warn(
+        `Пропущено создание SystemPermission для ${perm.key}:`,
+        error
+      );
+    }
   }
+
+  console.log("✅ Системные разрешения созданы");
 
   console.log("👩‍🚀 Добавляем дефолтные роли");
 
@@ -398,33 +417,25 @@ async function main() {
     "user.manage",
     "role.manage",
     "task.full",
-    "gallery.full",
     "settings.manage",
   ];
 
+  // Измененный код для создания rolePermission
   for (const permKey of adminPermissions) {
-    await prisma.rolePermission.upsert({
-      where: {
-        roleId_permissionKey: {
+    try {
+      await prisma.rolePermission.create({
+        data: {
           roleId: adminRole.id,
           permissionKey: permKey,
         },
-      },
-      update: {},
-      create: {
-        roleId: adminRole.id,
-        permissionKey: permKey,
-      },
-    });
+      });
+    } catch (error) {
+      console.warn(`Пропущено создание RolePermission для ${permKey}:`, error);
+    }
   }
 
   // Guest permissions
-  const guestPermissions = [
-    "task.create",
-    "task.view.own",
-    "task.chat",
-    "task.download.result",
-  ];
+  const guestPermissions = ["task.create", "task.download.result"];
 
   for (const permKey of guestPermissions) {
     await prisma.rolePermission.upsert({
@@ -443,11 +454,7 @@ async function main() {
   }
 
   // TeamLead Buyers permissions
-  const teamLeadBuyersPermissions = [
-    "task.create",
-    "task.view.team",
-    "task.assign.designer",
-  ];
+  const teamLeadBuyersPermissions = ["task.create", "task.assign.designer"];
 
   for (const permKey of teamLeadBuyersPermissions) {
     await prisma.rolePermission.upsert({
@@ -467,11 +474,8 @@ async function main() {
 
   // TeamLead Designers permissions
   const teamLeadDesignersPermissions = [
-    "user.add.designer",
     "task.assign.designer",
     "task.reassign",
-    "task.view.team",
-    "gallery.view.team",
   ];
 
   for (const permKey of teamLeadDesignersPermissions) {
@@ -493,12 +497,9 @@ async function main() {
   // Designer permissions
   const designerPermissions = [
     "task.take",
-    "task.view.assigned",
     "task.edit.progress",
-    "task.set.deadline",
-    "task.chat",
+    "task.edit.dueDate",
     "task.upload.result",
-    "gallery.view.own",
   ];
 
   for (const permKey of designerPermissions) {
@@ -518,14 +519,7 @@ async function main() {
   }
 
   // Buyer permissions
-  const buyerPermissions = [
-    "task.create",
-    "task.view.own",
-    "task.edit.own",
-    "task.chat",
-    "gallery.view.own",
-    "gallery.view.shared",
-  ];
+  const buyerPermissions = ["task.create"];
 
   for (const permKey of buyerPermissions) {
     await prisma.rolePermission.upsert({

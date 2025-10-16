@@ -29,4 +29,4 @@ export const PERMISSIONS = {
 };
 
 // Для удобства получения массива ключей
-export const PERMISSION_KEYS = Object.values(PERMISSIONS);
+export const AVAILABLE_PERMISSIONS = Object.values(PERMISSIONS);
