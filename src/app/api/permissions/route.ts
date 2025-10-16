@@ -5,7 +5,10 @@ import { getEffectivePermissions } from "@/lib/permissionController";
 export async function GET(request: NextRequest) {
   try {
     const url = new URL(request.url);
-    const userId = url.searchParams.get("userId");
+    const userId =
+      url.searchParams.get("userId") ||
+      request.headers.get("x-user-id") ||
+      undefined;
     const boardId = url.searchParams.get("boardId");
 
     if (!userId) {

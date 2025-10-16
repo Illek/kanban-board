@@ -97,12 +97,16 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
     setLoading(true);
 
     try {
+      // 1. Создаем пользователя
       const json = await apiFetch(
-        `/api/users/${user.id}/roles`,
+        "/api/users",
         {
           method: "POST",
           body: JSON.stringify({
-            roleIds: currentRoleIds,
+            email: form.email,
+            name: form.name,
+            password: form.password || undefined, // Если пароль пустой, сервер установит дефолтный
+            initialRoleId: form.initialRoleId || undefined,
             actorId: currentUser.id,
           }),
         },
@@ -110,27 +114,20 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       );
 
       if (!json.success) {
-        throw new Error(json.error || "Ошибка при сохранении ролей");
-      }
-
-      // Если сервер вернул обновлённого пользователя с roles — применяем его к локальному состоянию
-      if (json.data && json.data.id) {
-        setUsers(prev =>
-          prev.map(u => (u.id === json.data.id ? { ...u, ...json.data } : u))
-        );
-        // Так же надо обновить originalUsers, чтобы изменения считались сохранёнными
-        setOriginalUsers(prev =>
-          prev.map(u => (u.id === json.data.id ? { ...u, ...json.data } : u))
-        );
+        throw new Error(json.error || "Ошибка при создании пользователя");
       }
 
       alert(json.message || "Пользователь успешно создан");
+
+      // 2. Очищаем форму
       setForm({ email: "", name: "", initialRoleId: "", password: "" });
       setCreating(false);
+
+      // 3. Перезагружаем список пользователей
       await load();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Ошибка запроса при создании пользователя:", error);
-      alert("Ошибка при создании пользователя");
+      alert(error.message || "Ошибка при создании пользователя");
     } finally {
       setLoading(false);
     }
@@ -631,6 +628,23 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                   value={form.name}
                   onChange={e => setForm({ ...form, name: e.target.value })}
                 />
+              </div>
+
+              {/* НОВОЕ ПОЛЕ ПАРОЛЯ */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Пароль
+                </label>
+                <input
+                  type="password"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Оставьте пустым для '123456'"
+                  value={form.password}
+                  onChange={e => setForm({ ...form, password: e.target.value })}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  По умолчанию будет установлен пароль "123456"
+                </p>
               </div>
 
               <div>

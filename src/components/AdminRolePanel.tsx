@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
+import { PERMISSIONS, AVAILABLE_PERMISSIONS } from "@/lib/permissions";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -25,100 +25,72 @@ type RoleItem = {
   permissions: Record<PermissionKey, boolean>;
 };
 
-// Человекочитаемые описания разрешений
+// Централизованные человекочитаемые описания
 const PERMISSION_LABELS: Record<string, string> = {
-  // User permissions
-  "user.manage": "Управление всеми пользователями",
-  "user.add.designer": "Добавление новых дизайнеров",
+  [PERMISSIONS.BOARD_VIEW]: "Просмотр досок",
+  [PERMISSIONS.BOARD_CREATE]: "Создание досок",
+  [PERMISSIONS.BOARD_DELETE]: "Удаление досок",
+  [PERMISSIONS.BOARD_EDIT]: "Редактирование досок",
 
-  // Role permissions
-  "role.manage": "Управление ролями и правами",
+  [PERMISSIONS.COLUMN_CREATE]: "Создание колонок",
+  [PERMISSIONS.COLUMN_DELETE]: "Удаление колонок",
+  [PERMISSIONS.COLUMN_RENAME]: "Переименование колонок",
 
-  // Task permissions
-  "task.full": "Полный доступ к задачам",
-  "task.create": "Создание новых задач",
-  "task.view.own": "Просмотр собственных задач",
-  "task.chat": "Участие в чатах задач",
-  "task.download.result": "Скачивание результатов",
-  "task.view.team": "Просмотр задач команды",
-  "task.assign.designer": "Назначение дизайнеров",
-  "task.reassign": "Переназначение задач",
-  "task.take": "Взятие задач в работу",
-  "task.view.assigned": "Просмотр назначенных задач",
-  "task.edit.progress": "Редактирование прогресса",
-  "task.set.deadline": "Установка дедлайнов",
-  "task.upload.result": "Загрузка результатов",
-  "task.edit.own": "Редактирование своих задач",
+  [PERMISSIONS.TASK_CREATE]: "Создание задач",
+  [PERMISSIONS.TASK_FULL]: "Полный доступ к задачам",
+  [PERMISSIONS.TASK_EDIT]: "Общее редактирование задач",
+  [PERMISSIONS.TASK_EDIT_TITLE]: "Изменение названия задачи",
+  [PERMISSIONS.TASK_EDIT_DESCRIPTION]: "Изменение описания задачи",
+  [PERMISSIONS.TASK_EDIT_PRIORITY]: "Изменение приоритета",
+  [PERMISSIONS.TASK_EDIT_ASSIGNEE]: "Назначение исполнителя",
+  [PERMISSIONS.TASK_EDIT_DUEDATE]: "Редактирование дедлайна",
+  [PERMISSIONS.TASK_EDIT_HOURS]: "Редактирование часов",
+  [PERMISSIONS.TASK_EDIT_TAGS]: "Изменение тегов",
+  [PERMISSIONS.TASK_EDIT_PROGRESS]: "Изменение прогресса",
+  [PERMISSIONS.TASK_UPLOAD_RESULT]: "Загрузка результата",
+  [PERMISSIONS.TASK_DOWNLOAD_RESULT]: "Скачивание результата",
 
-  // Gallery permissions
-  "gallery.full": "Полный доступ к галерее",
-  "gallery.view.team": "Просмотр галереи команды",
-  "gallery.view.own": "Просмотр личной галереи",
-  "gallery.view.shared": "Просмотр общей галереи",
-
-  // Settings permissions
-  "settings.manage": "Управление настройками системы",
+  [PERMISSIONS.USER_MANAGE]: "Управление пользователями",
+  [PERMISSIONS.ROLE_MANAGE]: "Управление ролями",
 };
 
-// Группировка разрешений по категориям
-const PERMISSION_GROUPS: Record<
-  string,
-  { label: string; color: string; permissions: string[] }
-> = {
-  user: {
-    label: "Пользователи",
-    color: "text-green-800 bg-green-100 border-green-100",
-    permissions: ["user.manage", "user.add.designer"],
+// Группы прав — просто визуальная организация UI
+const PERMISSION_GROUPS = {
+  boards: {
+    label: "Доски",
+    color: "text-blue-800 bg-blue-100 border-blue-100",
+    permissions: [
+      PERMISSIONS.BOARD_VIEW,
+      PERMISSIONS.BOARD_CREATE,
+      PERMISSIONS.BOARD_EDIT,
+      PERMISSIONS.BOARD_DELETE,
+    ],
   },
-  role: {
-    label: "Роли",
-    color: "text-green-800 bg-green-100 border-green-100",
-    permissions: ["role.manage"],
+  columns: {
+    label: "Колонки",
+    color: "text-purple-800 bg-purple-100 border-purple-100",
+    permissions: [
+      PERMISSIONS.COLUMN_CREATE,
+      PERMISSIONS.COLUMN_DELETE,
+      PERMISSIONS.COLUMN_RENAME,
+    ],
   },
-  task: {
+  tasks: {
     label: "Задачи",
     color: "text-green-800 bg-green-100 border-green-100",
-    permissions: [
-      "task.full",
-      "task.create",
-      "task.view.own",
-      "task.chat",
-      "task.download.result",
-      "task.view.team",
-      "task.assign.designer",
-      "task.reassign",
-      "task.take",
-      "task.view.assigned",
-      "task.edit.progress",
-      "task.set.deadline",
-      "task.upload.result",
-      "task.edit.own",
-    ],
+    permissions: Object.values(PERMISSIONS).filter(p => p.startsWith("task.")),
   },
-  gallery: {
-    label: "Галерея",
-    color: "text-green-800 bg-green-100 border-green-100",
-    permissions: [
-      "gallery.full",
-      "gallery.view.team",
-      "gallery.view.own",
-      "gallery.view.shared",
-    ],
+  users: {
+    label: "Пользователи",
+    color: "text-yellow-800 bg-yellow-100 border-yellow-100",
+    permissions: [PERMISSIONS.USER_MANAGE],
   },
-  settings: {
-    label: "Настройки",
-    color: "text-green-800 bg-green-100 border-green-100",
-    permissions: ["settings.manage"],
+  roles: {
+    label: "Роли",
+    color: "text-red-800 bg-red-100 border-red-100",
+    permissions: [PERMISSIONS.ROLE_MANAGE],
   },
 };
-
-// -----------------------------------------------------------
-// Генерируем полный список ключей разрешений локально,
-// так как компонент сам знает о всех разрешениях.
-const ALL_PERMISSION_KEYS: PermissionKey[] = Object.values(
-  PERMISSION_GROUPS
-).flatMap(group => group.permissions);
-// -----------------------------------------------------------
 
 const fetchRolesAndPermissions = async () => {
   const res = await fetch("/api/roles");
@@ -175,7 +147,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         setHasChanges(false);
       }
 
-      setAllPermissions(ALL_PERMISSION_KEYS);
+      setAllPermissions(AVAILABLE_PERMISSIONS);
     } catch (e) {
       console.error("Error loading data:", e);
     } finally {
