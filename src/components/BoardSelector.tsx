@@ -124,60 +124,74 @@ export function BoardSelector({
       <div className="flex items-center space-x-2">
         <div
           onClick={() => setIsOpen(s => !s)}
-          className="min-w-[128px] cursor-pointer px-3 py-2 border rounded-lg flex items-center justify-between space-x-2 bg-white hover:bg-gray-50"
+          className="min-w-[128px] cursor-pointer px-3 py-2 border rounded-lg flex items-center justify-between space-x-2 bg-white hover:bg-gray-50 transition-colors"
         >
           <span>{selectedBoard ? selectedBoard.name : "Выберите доску"}</span>
-          <ChevronDownIcon className="w-4 h-4" />
+          <ChevronDownIcon
+            className={`w-4 h-4 transition-transform ${
+              isOpen ? "rotate-180" : ""
+            }`}
+          />
         </div>
       </div>
 
       {isOpen && (
-        <div className="absolute mt-2 w-64 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
-          <div className="py-2 px-2">
-            {/* Кнопка создания доски — показывается только если есть право */}
-            {canCreateBoards && (
-              <button
-                onClick={handleCreateBoard}
-                // className="btn-success w-full mb-1 flex items-center space-x-2 justify-center"
-                className="btn-success w-[100%] mb-1 flex items-center space-x-2"
-              >
-                <PlusIcon className="w-4 h-4" />
-                <span>Создать доску</span>
-              </button>
-            )}
+        <>
+          {/* Overlay для закрытия при клике вне */}
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() => setIsOpen(false)}
+          />
 
-            {/* Список досок */}
-            {boards.map(b => (
-              <div
-                key={b.id}
-                className="flex rounded-md items-center justify-between px-2 py-2 hover:bg-gray-100"
-              >
+          {/* Dropdown меню */}
+          <div className="absolute mt-2 w-64 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
+            <div className="py-2 px-2">
+              {/* Кнопка создания доски — показывается только если есть право */}
+              {canCreateBoards && (
                 <button
-                  onClick={() => handleBoardSelect(b)}
-                  className={`text-left text-sm flex-grow ${
-                    selectedBoard?.id === b.id ? "text-blue-600" : ""
-                  }`}
+                  onClick={handleCreateBoard}
+                  className="btn-success w-full mb-1 flex items-center space-x-2 justify-center"
                 >
-                  {b.name}
+                  <PlusIcon className="w-4 h-4" />
+                  <span>Создать доску</span>
                 </button>
+              )}
 
-                {/* Кнопка удаления доски — только если есть право */}
-                {canDeleteBoards && (
+              {/* Список досок */}
+              {boards.map(b => (
+                <div
+                  key={b.id}
+                  className="flex rounded-md items-center justify-between px-2 py-2 hover:bg-gray-100 transition-colors"
+                >
                   <button
-                    onClick={e => {
-                      e.stopPropagation();
-                      handleDeleteBoard(b);
-                    }}
-                    className="p-1 text-red-500 hover:bg-red-50 rounded"
-                    title="Удалить доску"
+                    onClick={() => handleBoardSelect(b)}
+                    className={`text-left text-sm flex-grow ${
+                      selectedBoard?.id === b.id
+                        ? "text-blue-600 font-medium"
+                        : ""
+                    }`}
                   >
-                    <TrashIcon className="w-4 h-4" />
+                    {b.name}
                   </button>
-                )}
-              </div>
-            ))}
+
+                  {/* Кнопка удаления доски — только если есть право */}
+                  {canDeleteBoards && (
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        handleDeleteBoard(b);
+                      }}
+                      className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
+                      title="Удалить доску"
+                    >
+                      <TrashIcon className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

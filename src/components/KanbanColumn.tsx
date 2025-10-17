@@ -35,26 +35,83 @@ export function KanbanColumn({
   const [dropPosition, setDropPosition] = useState<number | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [columnName, setColumnName] = useState(column.name);
+  const [newTaskIds, setNewTaskIds] = useState<Set<string>>(new Set());
+  const previousTaskIds = React.useRef<Set<string>>(
+    new Set(tasks.map(t => t.id))
+  );
+
   const { canCreateTasks, canRenameColumns, canDeleteColumns } = usePermissions(
     currentUser?.id
   );
 
+  // Отслеживаем новые задачи для анимации появления
+  React.useEffect(() => {
+    const currentTaskIds = new Set(tasks.map(t => t.id));
+
+    const addedIds = [...currentTaskIds].filter(
+      id => !previousTaskIds.current.has(id)
+    );
+
+    if (addedIds.length > 0) {
+      setNewTaskIds(new Set(addedIds));
+      // Убираем класс анимации через короткое время
+      const timer = setTimeout(() => {
+        setNewTaskIds(new Set());
+      }, 600);
+
+      previousTaskIds.current = currentTaskIds;
+      return () => clearTimeout(timer);
+    }
+
+    previousTaskIds.current = currentTaskIds;
+  }, [tasks]);
+
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
-    setDraggedOver(true);
 
-    // Вычисляем позицию вставки
-    const containerRect = e.currentTarget.getBoundingClientRect();
+    if (!draggedOver) {
+      setDraggedOver(true);
+    }
+
+    // Вычисляем позицию вставки с учетом высоты карточек
+    const container = e.currentTarget as HTMLElement;
+    const containerRect = container.getBoundingClientRect();
     const mouseY = e.clientY - containerRect.top;
-    const position = Math.floor((mouseY / containerRect.height) * tasks.length);
-    setDropPosition(Math.max(0, Math.min(position, tasks.length)));
+
+    // Находим позицию между карточками
+    const cards = container.querySelectorAll("[data-task-card]");
+    let newPosition = tasks.length;
+
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i] as HTMLElement;
+      const cardRect = card.getBoundingClientRect();
+      const cardMiddle = cardRect.top + cardRect.height / 2 - containerRect.top;
+
+      if (mouseY < cardMiddle) {
+        newPosition = i;
+        break;
+      }
+    }
+
+    // Обновляем позицию только если она изменилась
+    if (newPosition !== dropPosition) {
+      setDropPosition(newPosition);
+    }
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDraggedOver(false);
-    setDropPosition(null);
+    // Проверяем, действительно ли мы покинули контейнер
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (
+      e.clientX < rect.left ||
+      e.clientX >= rect.right ||
+      e.clientY < rect.top ||
+      e.clientY >= rect.bottom
+    ) {
+      setDraggedOver(false);
+      setDropPosition(null);
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -70,17 +127,12 @@ export function KanbanColumn({
     setDropPosition(null);
   };
 
-  // УДАЛЕНО: handleEditColumn - больше не нужен
-
   const handleDeleteColumn = async () => {
-    // Убедитесь, что подтверждение происходит только ОДИН раз
     const confirmed = window.confirm(
       `Удалить колонку "${column.name}" вместе с задачами (${tasks.length})?`
     );
 
     if (!confirmed) return;
-
-    // Вызываем родительский обработчик без дополнительных подтверждений
     onColumnDeleted?.(column.id);
   };
 
@@ -116,9 +168,55 @@ export function KanbanColumn({
 
   return (
     <div className="flex-shrink-0 w-80">
+      <style jsx>{`
+        @keyframes springIn {
+          0% {
+            opacity: 0;
+            transform: scale(0.8) translateY(-10px);
+          }
+          50% {
+            transform: scale(1.05) translateY(0);
+          }
+          75% {
+            transform: scale(0.98);
+          }
+          100% {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+          }
+        }
+
+        @keyframes slideDown {
+          from {
+            opacity: 0;
+            max-height: 0;
+            transform: scaleY(0.8);
+          }
+          to {
+            opacity: 1;
+            max-height: 200px;
+            transform: scaleY(1);
+          }
+        }
+
+        .spring-in {
+          animation: springIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .drop-indicator {
+          animation: slideDown 0.2s ease-out;
+          transition: all 0.2s ease-out;
+        }
+
+        .task-wrapper {
+          transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+            opacity 0.3s ease-out;
+        }
+      `}</style>
+
       {/* Заголовок колонки */}
       <div
-        className="flex-shrink-0 rounded-lg p-3 mb-4"
+        className="flex-shrink-0 rounded-lg p-3 mb-4 transition-all duration-200"
         style={{ backgroundColor: column.color || "#f3f4f6" }}
         onDoubleClick={handleDoubleClick}
       >
@@ -131,7 +229,7 @@ export function KanbanColumn({
                 onChange={handleNameChange}
                 onBlur={handleBlur}
                 onKeyDown={handleKeyDown}
-                className="font-semibold text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="font-semibold text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
                 autoFocus
               />
             ) : (
@@ -142,11 +240,10 @@ export function KanbanColumn({
           </div>
 
           <div className="flex items-center gap-2 ml-2">
-            {/* Кнопка удаления колонки - только для пользователей с правами */}
             {canDeleteColumns && (
               <button
                 onClick={handleDeleteColumn}
-                className="btn-icon text-red-600 hover:text-red-800 transition-colors"
+                className="btn-icon text-red-600 hover:text-red-800 transition-all duration-200 hover:scale-110"
                 title="Удалить колонку"
               >
                 <svg
@@ -162,7 +259,7 @@ export function KanbanColumn({
                 </svg>
               </button>
             )}
-            <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600">
+            <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600 transition-all duration-200">
               {tasks.length}
             </span>
           </div>
@@ -171,10 +268,10 @@ export function KanbanColumn({
 
       {/* Область для задач */}
       <div
-        className={`min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-colors 
+        className={`min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-all duration-300 ease-out
           ${
             draggedOver
-              ? "border-blue-400 bg-blue-50"
+              ? "border-blue-400 bg-blue-50 shadow-inner"
               : "border-gray-200 bg-gray-50"
           }`}
         onDragOver={handleDragOver}
@@ -184,33 +281,40 @@ export function KanbanColumn({
         <div className="space-y-3 relative">
           {tasks.map((task, index) => (
             <React.Fragment key={task.id}>
-              {dropPosition === index && (
-                <div className="h-1 bg-blue-400 rounded my-2 transition-all duration-300 ease-in-out" />
+              {dropPosition === index && draggedOver && (
+                <div className="drop-indicator h-2 bg-blue-400 rounded-full my-2 shadow-lg opacity-80" />
               )}
               {currentUser && (
-                <TaskCard
-                  task={task}
-                  users={users}
-                  currentUser={currentUser}
-                  onDeleted={onTaskDelete}
-                  currentColumnName={column.name}
-                  boardName={boardName}
-                />
+                <div
+                  data-task-card
+                  className={`task-wrapper ${
+                    newTaskIds.has(task.id) ? "spring-in" : ""
+                  }`}
+                >
+                  <TaskCard
+                    task={task}
+                    users={users}
+                    currentUser={currentUser}
+                    onDeleted={onTaskDelete}
+                    currentColumnName={column.name}
+                    boardName={boardName}
+                  />
+                </div>
               )}
             </React.Fragment>
           ))}
-          {dropPosition === tasks.length && (
-            <div className="h-1 bg-blue-400 rounded my-2" />
+          {dropPosition === tasks.length && draggedOver && (
+            <div className="drop-indicator h-2 bg-blue-400 rounded-full my-2 shadow-lg opacity-80" />
           )}
         </div>
 
-        {/* Кнопка добавления задачи - только для пользователей с правами */}
+        {/* Кнопка добавления задачи */}
         {canCreateTasks && (
           <button
             onClick={onCreateTask}
-            className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors flex items-center justify-center space-x-2"
+            className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200 flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-[0.98]"
           >
-            <PlusIcon className="w-5 h-5" />
+            <PlusIcon className="w-5 h-5 transition-transform duration-200 group-hover:rotate-90" />
             <span>Добавить задачу</span>
           </button>
         )}
