@@ -9,6 +9,7 @@ import { MaterialLibrary } from "@/components/MaterialLibrary";
 import { AdminRolePanel } from "@/components/AdminRolePanel";
 import { AdminUsersPanel } from "@/components/AdminUsersPanel";
 import { AuthForm } from "@/components/AuthForm";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function Home() {
   const [boards, setBoards] = useState<Board[]>([]);
@@ -346,9 +347,19 @@ export default function Home() {
     console.log("✅ handleColumnDeleted completed"); // Отладка
   };
 
-  // === Проверка ролей ===
+  // === Проверка ролей и прав ===
   const isAdmin =
     currentUser?.role === "ADMIN" || currentUser?.role === "OWNER";
+
+  // Получаем эффективные права с бекенда для текущего пользователя
+  const {
+    loading: permissionsLoading,
+    error: permissionsError,
+    canManageUsers,
+    canManageRoles,
+    canAny,
+    canAll,
+  } = usePermissions(currentUser?.id ?? null);
 
   // === Отображение ===
   if (!isAuthenticated) return <AuthForm onSuccess={handleAuthSuccess} />;
@@ -393,29 +404,33 @@ export default function Home() {
                 >
                   Материалы
                 </button>
-                {isAdmin && (
-                  <>
-                    <button
-                      onClick={() => setActiveTab("roles")}
-                      className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                        activeTab === "roles"
-                          ? "bg-blue-100 text-blue-700"
-                          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                      }`}
-                    >
-                      Роли и права
-                    </button>
-                    <button
-                      onClick={() => setActiveTab("users")}
-                      className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                        activeTab === "users"
-                          ? "bg-blue-100 text-blue-700"
-                          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                      }`}
-                    >
-                      Пользователи
-                    </button>
-                  </>
+
+                {/* Показ кнопки "Роли и права" — если админ или имеет право role.manage */}
+                {(isAdmin || !!canManageRoles) && (
+                  <button
+                    onClick={() => setActiveTab("roles")}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                      activeTab === "roles"
+                        ? "bg-blue-100 text-blue-700"
+                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    }`}
+                  >
+                    Роли и права
+                  </button>
+                )}
+
+                {/* Показ кнопки "Пользователи" — если админ или имеет право user.manage */}
+                {(isAdmin || !!canManageUsers) && (
+                  <button
+                    onClick={() => setActiveTab("users")}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                      activeTab === "users"
+                        ? "bg-blue-100 text-blue-700"
+                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    }`}
+                  >
+                    Пользователи
+                  </button>
                 )}
               </nav>
 
@@ -481,7 +496,9 @@ export default function Home() {
         ) : activeTab === "materials" ? (
           <MaterialLibrary currentUser={currentUser} />
         ) : activeTab === "roles" ? (
-          isAdmin && currentUser ? (
+          // 🛑 СТАРОЕ: isAdmin && currentUser ? (
+          // ✅ НОВОЕ: Доступ, если Admin ИЛИ есть право canManageRoles
+          (isAdmin || canManageRoles) && currentUser ? (
             <AdminRolePanel
               currentUser={{
                 id: currentUser.id,
@@ -493,7 +510,9 @@ export default function Home() {
           ) : (
             <p>Недостаточно прав</p>
           )
-        ) : isAdmin && currentUser ? (
+        ) : activeTab === "users" &&
+          (isAdmin || canManageUsers) &&
+          currentUser ? (
           <AdminUsersPanel
             currentUser={{
               id: currentUser.id,
