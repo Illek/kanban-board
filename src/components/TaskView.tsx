@@ -14,23 +14,29 @@ import {
   DocumentTextIcon,
   ClipboardDocumentCheckIcon,
   ArrowTopRightOnSquareIcon,
+  StarIcon,
+  ChartBarIcon,
+  HashtagIcon,
 } from "@heroicons/react/24/outline";
+
+interface CustomField {
+  id: string;
+  type: string;
+  label: string;
+  value: string | number;
+}
 
 interface TaskViewProps {
   taskId: string;
   currentUserId: string;
-  // НОВЫЕ ПРОПСЫ для отображения статуса/доски, которые вы запросили
-  currentColumnName: string; // Имя текущей колонки/статуса
-  boardName: string; // Имя доски
-  // ---
+  currentColumnName: string;
+  boardName: string;
   onClose: () => void;
   onTaskUpdated?: (updatedTask: Task) => void;
-  onEdit: () => void; // Функция для открытия TaskEditModal изнутри просмотра
+  onEdit: () => void;
 }
 
-// Вспомогательный компонент для отображения описания (если оно в HTML)
 const DisplayRichText = ({ content }: { content: string }) => {
-  // Простая проверка на HTML для корректного отображения
   if (/<[a-z][\s\S]*>/i.test(content)) {
     return (
       <div
@@ -39,11 +45,77 @@ const DisplayRichText = ({ content }: { content: string }) => {
       />
     );
   }
-  // Если это просто текст, отображаем с сохранением переносов строк
   return (
     <p className="whitespace-pre-wrap text-gray-700 leading-relaxed">
       {content || "—"}
     </p>
+  );
+};
+
+const renderCustomField = (field: CustomField, users: User[]) => {
+  const iconMap: Record<string, any> = {
+    text: DocumentTextIcon,
+    textarea: DocumentTextIcon,
+    number: HashtagIcon,
+    date: CalendarIcon,
+    user: UserIcon,
+    stars: StarIcon,
+  };
+
+  const Icon = iconMap[field.type] || DocumentTextIcon;
+
+  return (
+    <div key={field.id} className="space-y-1">
+      <div className="flex items-center gap-2">
+        <Icon className="w-4 h-4 text-gray-400" />
+        <span className="text-xs font-medium text-gray-600">{field.label}</span>
+      </div>
+
+      {field.type === "text" && (
+        <p className="text-sm text-gray-900 pl-6">{field.value || "—"}</p>
+      )}
+
+      {field.type === "textarea" && (
+        <p className="text-sm text-gray-900 pl-6 whitespace-pre-wrap">
+          {field.value || "—"}
+        </p>
+      )}
+
+      {field.type === "number" && (
+        <p className="text-sm font-medium text-gray-900 pl-6">
+          {field.value || "0"}
+        </p>
+      )}
+
+      {field.type === "date" && (
+        <p className="text-sm text-gray-900 pl-6">
+          {field.value
+            ? new Date(field.value as string).toLocaleDateString("ru-RU")
+            : "—"}
+        </p>
+      )}
+
+      {field.type === "user" && (
+        <p className="text-sm text-gray-900 pl-6">
+          {users.find(u => u.id === field.value)?.name || "Не назначен"}
+        </p>
+      )}
+
+      {field.type === "stars" && (
+        <div className="flex gap-0.5 pl-6">
+          {[1, 2, 3, 4, 5].map(star => (
+            <StarIcon
+              key={star}
+              className={`w-4 h-4 ${
+                star <= (field.value as number)
+                  ? "fill-yellow-400 text-yellow-400"
+                  : "text-gray-300"
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -61,7 +133,6 @@ export function TaskView({
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  // Логика закрытия по ESC (скопирована из TaskEditModal)
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -72,7 +143,6 @@ export function TaskView({
     return () => window.removeEventListener("keydown", handleEsc);
   }, [onClose]);
 
-  // Логика загрузки задачи и пользователей (скопирована из TaskEditModal)
   useEffect(() => {
     (async () => {
       setLoading(true);
@@ -86,9 +156,7 @@ export function TaskView({
         const usersJson = await usersRes.json();
 
         if (taskJson.success) {
-          const taskData = taskJson.data;
-          setTask(taskData);
-          if (onTaskUpdated) onTaskUpdated(taskData); // Обновляем родительскую карточку
+          setTask(taskJson.data);
         } else {
           setError(taskJson.message || "Не удалось загрузить данные задачи.");
         }
@@ -105,13 +173,14 @@ export function TaskView({
     })();
   }, [taskId]);
 
-  // Логика загрузки/ошибки
   if (loading) {
     return (
-      <div className="task-modal-backdrop">
-        <div className="task-modal-card task-modal-loading">
-          <div className="task-modal-spinner"></div>
-          <p className="task-modal-loading-text">Загрузка задачи...</p>
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg shadow-xl p-8">
+          <div className="flex flex-col items-center space-y-4">
+            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-gray-600">Загрузка задачи...</p>
+          </div>
         </div>
       </div>
     );
@@ -119,10 +188,15 @@ export function TaskView({
 
   if (error || !task) {
     return (
-      <div className="task-modal-backdrop" role="alert" aria-live="assertive">
-        <div className="task-modal-card task-modal-error">
-          <p className="text-red-600">Ошибка: {error || "Задача не найдена"}</p>
-          <button onClick={onClose} className="mt-4 task-btn task-btn-primary">
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md">
+          <p className="text-red-600 mb-4">
+            Ошибка: {error || "Задача не найдена"}
+          </p>
+          <button
+            onClick={onClose}
+            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
             Закрыть
           </button>
         </div>
@@ -134,7 +208,6 @@ export function TaskView({
   const creator = users.find(user => user.id === task.creatorId);
 
   const getPriorityLabel = (priority: TaskPriority) => {
-    // Эта функция есть в TaskEditModal.tsx, используем её
     switch (priority) {
       case TaskPriority.URGENT:
         return "Срочный";
@@ -149,7 +222,21 @@ export function TaskView({
     }
   };
 
-  // Парсинг тегов
+  const getPriorityColor = (priority: TaskPriority) => {
+    switch (priority) {
+      case TaskPriority.URGENT:
+        return "text-red-700 bg-red-50";
+      case TaskPriority.HIGH:
+        return "text-orange-700 bg-orange-50";
+      case TaskPriority.MEDIUM:
+        return "text-yellow-700 bg-yellow-50";
+      case TaskPriority.LOW:
+        return "text-green-700 bg-green-50";
+      default:
+        return "text-gray-700 bg-gray-50";
+    }
+  };
+
   const taskTags = (() => {
     if (!task.tags) return [];
     if (Array.isArray(task.tags)) return task.tags.map(String);
@@ -168,202 +255,375 @@ export function TaskView({
     return [];
   })();
 
+  const customFields: CustomField[] = (() => {
+    if (!task.customFields) return [];
+    if (Array.isArray(task.customFields)) return task.customFields;
+    if (typeof task.customFields === "string") {
+      try {
+        const parsed = JSON.parse(task.customFields);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  })();
+
+  const daysUntilDeadline = task.dueDate
+    ? Math.ceil(
+        (new Date(task.dueDate).getTime() - new Date().getTime()) /
+          (1000 * 60 * 60 * 24)
+      )
+    : null;
+
+  const timeProgress = task.progress || 0;
+
   return (
-    <div className="task-modal-backdrop" role="dialog" aria-modal="true">
-      {/* Увеличиваем ширину модального окна для размещения чата */}
-      <div className="task-modal-card max-w-5xl w-full h-[90vh]">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-7xl h-[90vh] flex flex-col">
         {/* Шапка */}
-        <div className="flex justify-between items-center p-6 border-b border-gray-200">
-          <h3 className="text-2xl font-bold text-gray-900 line-clamp-1">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 flex-shrink-0">
+          <h2 className="text-2xl font-bold text-gray-900 truncate pr-4">
             {task.title}
-          </h3>
-          <div className="flex items-center space-x-3">
-            {/* Кнопка Редактировать */}
+          </h2>
+          <div className="flex items-center space-x-3 flex-shrink-0">
             <button
               onClick={onEdit}
-              className="px-3 py-1.5 flex items-center space-x-2 text-sm font-medium text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200 transition-colors"
-              title="Редактировать задачу"
+              className="px-4 py-2 flex items-center space-x-2 text-sm font-medium text-blue-700 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
             >
               <PencilIcon className="w-4 h-4" />
               <span>Редактировать</span>
             </button>
-            {/* Кнопка Закрыть */}
             <button
-              aria-label="Закрыть"
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors p-1.5 rounded-full hover:bg-gray-100"
+              className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <XMarkIcon className="w-6 h-6" />
             </button>
           </div>
         </div>
 
-        {/* Контент: Двухколоночный макет */}
-        <div className="flex p-6 overflow-hidden h-[calc(90vh-73px)]">
-          {/* Левая колонка: Основные детали (70% ширины) */}
-          <div className="w-8/12 pr-6 border-r border-gray-200 overflow-y-auto space-y-8">
-            {/* Секция: Описание */}
-            <section className="space-y-3">
-              <h4 className="text-lg font-medium text-gray-800 flex items-center space-x-2">
-                <DocumentTextIcon className="w-5 h-5 text-gray-500" />
-                <span>Описание</span>
-              </h4>
-              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200 min-h-[100px]">
+        {/* Контент - сетка 2x2 */}
+        <div className="flex-1 overflow-hidden p-6">
+          <div className="grid grid-cols-2 grid-rows-2 gap-6 h-full">
+            {/* Левая верхняя: ОПИСАНИЕ (большой блок) */}
+            <div className="row-span-2 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 overflow-hidden flex flex-col">
+              <div className="px-6 py-4 border-b border-blue-200 bg-white/50">
+                <h3 className="text-sm font-semibold text-blue-900 uppercase tracking-wide flex items-center space-x-2">
+                  <DocumentTextIcon className="w-5 h-5" />
+                  <span>Описание</span>
+                </h3>
+              </div>
+              <div className="flex-1 overflow-y-auto p-6">
                 <DisplayRichText
                   content={task.description || "Описание отсутствует."}
                 />
-              </div>
-            </section>
 
-            {/* Секция: Теги */}
-            {taskTags.length > 0 && (
-              <section className="space-y-3">
-                <h4 className="text-lg font-medium text-gray-800 flex items-center space-x-2">
-                  <TagIcon className="w-5 h-5 text-gray-500" />
-                  <span>Теги</span>
-                </h4>
-                <div className="flex flex-wrap gap-2">
-                  {taskTags.map(tag => (
-                    <span
-                      key={tag}
-                      className="px-3 py-1 bg-blue-100 text-blue-700 text-sm font-medium rounded-full"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </section>
-            )}
+                {/* Теги внизу описания */}
+                {taskTags.length > 0 && (
+                  <div className="mt-6 pt-6 border-t border-blue-200">
+                    <div className="flex items-center gap-2 mb-3">
+                      <TagIcon className="w-4 h-4 text-blue-600" />
+                      <span className="text-xs font-semibold text-blue-900 uppercase">
+                        Теги
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {taskTags.map(tag => (
+                        <span
+                          key={tag}
+                          className="px-3 py-1 bg-white text-blue-700 text-xs font-medium rounded-full border border-blue-200"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-            {/* Секция: Метаданные (История) */}
-            <section className="space-y-3 pt-4 border-t border-gray-200">
-              <h4 className="text-lg font-medium text-gray-800">
-                История изменений
-              </h4>
-              <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
-                {/* Создатель */}
-                <div>
-                  <p className="font-medium text-gray-800 mb-1">Создал</p>
-                  <p className="flex items-center space-x-1">
-                    <UserIcon className="w-4 h-4 text-gray-400" />
-                    <span>{creator?.name || "Неизвестно"}</span>
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {task.createdAt
-                      ? new Date(task.createdAt).toLocaleString("ru-RU")
-                      : "—"}
-                  </p>
-                </div>
-                {/* Последнее изменение */}
-                <div>
-                  <p className="font-medium text-gray-800 mb-1">Обновлено</p>
-                  <p className="flex items-center space-x-1">
-                    <PencilIcon className="w-4 h-4 text-gray-400" />
-                    <span>{task.lastEditor?.name || "—"}</span>
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {task.updatedAt
-                      ? new Date(task.updatedAt).toLocaleString("ru-RU")
-                      : "—"}
-                  </p>
+                {/* Кастомные поля */}
+                {customFields.length > 0 && (
+                  <div className="mt-6 pt-6 border-t border-blue-200 space-y-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <ClipboardDocumentCheckIcon className="w-4 h-4 text-blue-600" />
+                      <span className="text-xs font-semibold text-blue-900 uppercase">
+                        Дополнительные поля
+                      </span>
+                    </div>
+                    {customFields.map(field => renderCustomField(field, users))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Правая верхняя: ОСНОВНЫЕ ПАРАМЕТРЫ */}
+            <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl border border-purple-100 overflow-hidden flex flex-col">
+              <div className="px-6 py-4 border-b border-purple-200 bg-white/50">
+                <h3 className="text-sm font-semibold text-purple-900 uppercase tracking-wide">
+                  Основные параметры
+                </h3>
+              </div>
+              <div className="flex-1 overflow-y-auto p-6">
+                <div className="space-y-4">
+                  {/* Статус и Доска */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <ClipboardDocumentCheckIcon className="w-4 h-4 text-gray-400" />
+                        <span className="text-xs font-medium text-gray-500 uppercase">
+                          Статус
+                        </span>
+                      </div>
+                      <span className="inline-flex px-3 py-1 text-sm font-medium rounded-full bg-indigo-100 text-indigo-800">
+                        {currentColumnName}
+                      </span>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <ArrowTopRightOnSquareIcon className="w-4 h-4 text-gray-400" />
+                        <span className="text-xs font-medium text-gray-500 uppercase">
+                          Доска
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-gray-900">
+                        {boardName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <hr className="border-purple-200" />
+
+                  {/* Исполнитель и Приоритет */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <UserIcon className="w-4 h-4 text-gray-400" />
+                        <span className="text-xs font-medium text-gray-500 uppercase">
+                          Исполнитель
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {assignee ? assignee.name : "Не назначен"}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <FlagIcon className="w-4 h-4 text-gray-400" />
+                        <span className="text-xs font-medium text-gray-500 uppercase">
+                          Приоритет
+                        </span>
+                      </div>
+                      <span
+                        className={`inline-flex px-3 py-1 text-sm font-medium rounded-full ${getPriorityColor(
+                          task.priority
+                        )}`}
+                      >
+                        {getPriorityLabel(task.priority)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <hr className="border-purple-200" />
+
+                  {/* Срок и Оценка */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <CalendarIcon className="w-4 h-4 text-gray-400" />
+                        <span className="text-xs font-medium text-gray-500 uppercase">
+                          Дедлайн
+                        </span>
+                      </div>
+                      <p
+                        className={`text-sm font-medium ${
+                          task.dueDate && new Date(task.dueDate) < new Date()
+                            ? "text-red-600"
+                            : "text-gray-900"
+                        }`}
+                      >
+                        {task.dueDate
+                          ? new Date(task.dueDate).toLocaleDateString("ru-RU")
+                          : "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <ClockIcon className="w-4 h-4 text-gray-400" />
+                        <span className="text-xs font-medium text-gray-500 uppercase">
+                          Оценка
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {task.estimatedHours ? `${task.estimatedHours} ч` : "—"}
+                        {task.actualHours && (
+                          <span className="text-gray-500">
+                            {" "}
+                            / {task.actualHours} ч
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Сложность */}
+                  {typeof task.complexity === "number" &&
+                    task.complexity > 0 && (
+                      <>
+                        <hr className="border-purple-200" />
+                        <div>
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <StarIcon className="w-4 h-4 text-gray-400" />
+                            <span className="text-xs font-medium text-gray-500 uppercase">
+                              Сложность
+                            </span>
+                          </div>
+                          <div className="flex gap-1">
+                            {[1, 2, 3, 4, 5].map(star => (
+                              <StarIcon
+                                key={star}
+                                className={`w-5 h-5 ${
+                                  star <= task.complexity
+                                    ? "fill-yellow-400 text-yellow-400"
+                                    : "text-gray-300"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
                 </div>
               </div>
-            </section>
+            </div>
+
+            {/* Правая нижняя: СТАТИСТИКА И МЕТРИКИ */}
+            <div className="bg-gradient-to-br from-gray-50 to-slate-100 rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+              <div className="px-6 py-4 border-b border-gray-200 bg-white/50">
+                <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide flex items-center gap-2">
+                  <ChartBarIcon className="w-5 h-5" />
+                  <span>Статистика</span>
+                </h3>
+              </div>
+              <div className="flex-1 overflow-y-auto p-6">
+                <div className="grid grid-cols-3 gap-3 mb-6">
+                  <div className="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                    <UserIcon className="w-5 h-5 text-blue-500 mx-auto mb-1" />
+                    <div className="text-xs text-gray-500 mb-1">
+                      Исполнителей
+                    </div>
+                    <div className="text-2xl font-bold text-gray-900">
+                      {assignee ? 1 : 0}
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                    <CalendarIcon className="w-5 h-5 text-green-500 mx-auto mb-1" />
+                    <div className="text-xs text-gray-500 mb-1">
+                      До дедлайна
+                    </div>
+                    <div className="text-xl font-bold">
+                      {daysUntilDeadline !== null ? (
+                        daysUntilDeadline > 0 ? (
+                          <span className="text-green-600">
+                            {daysUntilDeadline} дн.
+                          </span>
+                        ) : daysUntilDeadline === 0 ? (
+                          <span className="text-orange-600">Сегодня</span>
+                        ) : (
+                          <span className="text-red-600">Просрочено</span>
+                        )
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                    <ClockIcon className="w-5 h-5 text-purple-500 mx-auto mb-1" />
+                    <div className="text-xs text-gray-500 mb-1">Оценка</div>
+                    <div className="text-2xl font-bold text-gray-900">
+                      {task.estimatedHours || "—"}
+                      {task.estimatedHours && (
+                        <span className="text-sm ml-0.5">ч</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Прогресс времени */}
+                {task.dueDate && typeof timeProgress === "number" && (
+                  <div className="bg-white rounded-lg p-4 border border-gray-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-medium text-gray-600">
+                        Прогресс времени
+                      </span>
+                      <span className="text-sm font-bold text-gray-900">
+                        {Math.round(timeProgress)}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          timeProgress < 50
+                            ? "bg-green-500"
+                            : timeProgress < 80
+                            ? "bg-yellow-500"
+                            : "bg-red-500"
+                        }`}
+                        style={{ width: `${Math.min(100, timeProgress)}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">
+                      Часть времени до дедлайна, которая уже прошла
+                    </p>
+                  </div>
+                )}
+
+                {/* История изменений */}
+                <div className="mt-6 pt-6 border-t border-gray-200">
+                  <h4 className="text-xs font-semibold text-gray-900 uppercase mb-4">
+                    История изменений
+                  </h4>
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                        <UserIcon className="w-4 h-4 text-green-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900">
+                          Создал
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          {creator?.name || "Неизвестно"}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          {task.createdAt
+                            ? new Date(task.createdAt).toLocaleString("ru-RU")
+                            : "—"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                        <PencilIcon className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900">
+                          Обновлено
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          {task.lastEditor?.name || "—"}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          {task.updatedAt
+                            ? new Date(task.updatedAt).toLocaleString("ru-RU")
+                            : "—"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-
-          {/* Правая колонка: Чат и боковая информация (30% ширины) */}
-          <aside className="w-4/12 pl-6 flex flex-col overflow-y-auto">
-            {/* Секция: Основные атрибуты и Статус */}
-            <section className="p-4 bg-white rounded-lg border border-gray-200 space-y-4 mb-6 flex-shrink-0">
-              {/* Статус (Колонка) */}
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1 flex items-center space-x-1">
-                  <ClipboardDocumentCheckIcon className="w-4 h-4" />
-                  <span>Статус</span>
-                </p>
-                <span className="inline-flex items-center px-3 py-1 text-sm font-medium rounded-full bg-indigo-100 text-indigo-800">
-                  {currentColumnName}
-                </span>
-              </div>
-
-              {/* Доска */}
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1 flex items-center space-x-1">
-                  <ArrowTopRightOnSquareIcon className="w-4 h-4" />
-                  <span>Доска</span>
-                </p>
-                <p className="text-base font-semibold text-gray-900">
-                  {boardName}
-                </p>
-              </div>
-
-              <hr className="my-2 border-gray-100" />
-
-              {/* Исполнитель */}
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1 flex items-center space-x-1">
-                  <UserIcon className="w-4 h-4" />
-                  <span>Исполнитель</span>
-                </p>
-                <p className="text-base font-medium text-gray-900">
-                  {assignee ? assignee.name : "Не назначен"}
-                </p>
-              </div>
-              {/* Приоритет */}
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1 flex items-center space-x-1">
-                  <FlagIcon className="w-4 h-4" />
-                  <span>Приоритет</span>
-                </p>
-                <p className={`text-base font-medium text-gray-900`}>
-                  {getPriorityLabel(task.priority)}
-                </p>
-              </div>
-              {/* Срок */}
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1 flex items-center space-x-1">
-                  <CalendarIcon className="w-4 h-4" />
-                  <span>Срок выполнения</span>
-                </p>
-                <p
-                  className={`text-base font-medium ${
-                    task.dueDate && new Date(task.dueDate) < new Date()
-                      ? "text-red-600 font-semibold"
-                      : "text-gray-900"
-                  }`}
-                >
-                  {task.dueDate
-                    ? new Date(task.dueDate).toLocaleDateString("ru-RU")
-                    : "Не установлен"}
-                </p>
-              </div>
-              {/* Оценка времени */}
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1 flex items-center space-x-1">
-                  <ClockIcon className="w-4 h-4" />
-                  <span>Оценка/Затрачено</span>
-                </p>
-                <p className="text-base font-medium text-gray-900">
-                  {task.estimatedHours
-                    ? `${task.estimatedHours} ч`
-                    : "Не указано"}
-                  {task.actualHours ? ` / ${task.actualHours} ч` : ""}
-                </p>
-              </div>
-            </section>
-
-            {/* Секция: Чат (Набросок) */}
-            <section className="flex-1 space-y-3 min-h-[300px]">
-              <h4 className="text-lg font-medium text-gray-800">
-                Чат / Комментарии
-              </h4>
-              <div className="h-full bg-gray-100 p-4 rounded-lg border border-dashed border-gray-300 flex items-center justify-center">
-                <p className="text-sm text-gray-500 text-center">
-                  Здесь будет компонент чата для обсуждения задачи.
-                </p>
-              </div>
-            </section>
-          </aside>
         </div>
       </div>
     </div>
