@@ -79,6 +79,9 @@ model Task {
   updatedAt      DateTime     @updatedAt
   dueDate        DateTime?
   estimatedHours Int?
+  complexity     Int?     // оценка сложности задачи (0..N)
+  progress       Int?     // прогресс / процент времени до дедлайна (0..100)
+  customFields   String   @default("[]") // JSON-строка с кастомными полями
   actualHours    Int?
   tags           String       @default("[]")
   createdBy      String

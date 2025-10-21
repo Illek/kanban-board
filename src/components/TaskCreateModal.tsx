@@ -261,6 +261,16 @@ export function TaskCreateModal({
             .filter(tag => tag.length > 0)
             .join(", ");
 
+    const mergedCustomFields = [
+      ...customFieldsBasic,
+      ...customFieldsExtended,
+    ].map(f => ({
+      id: f.id,
+      type: f.type,
+      label: f.label,
+      value: f.value,
+    }));
+
     const taskData: Partial<Task> = {
       title: title.trim(),
       description: description.trim() || undefined,
@@ -269,6 +279,14 @@ export function TaskCreateModal({
       dueDate: dueDate ? new Date(dueDate) : undefined,
       estimatedHours: estimatedHours ? parseInt(estimatedHours) : undefined,
       tags: cleanedTags,
+      // Новые поля из UI:
+      complexity: typeof complexity !== "undefined" ? complexity : undefined,
+      // progress — в UI у тебя есть вычисляемый timeProgress (0-100)
+      progress:
+        typeof timeProgress !== "undefined"
+          ? Math.round(timeProgress)
+          : undefined,
+      customFields: mergedCustomFields.length ? mergedCustomFields : undefined,
     };
 
     onSubmit(taskData);

@@ -190,6 +190,12 @@ export async function POST(
         assigneeId: assigneeId || null,
         createdBy,
         tags: Array.isArray(tags) ? JSON.stringify(tags) : JSON.stringify([]),
+        customFields: body.customFields
+          ? JSON.stringify(body.customFields)
+          : JSON.stringify([]),
+        complexity:
+          typeof body.complexity !== "undefined" ? body.complexity : null,
+        progress: typeof body.progress !== "undefined" ? body.progress : null,
         dueDate: dueDate ? new Date(dueDate) : null,
         estimatedHours:
           typeof estimatedHours !== "undefined" ? estimatedHours : null,
@@ -288,14 +294,31 @@ export async function PUT(
       }
 
       try {
+        // 🔹 Формируем объект обновлений
+        const updates: any = {
+          columnId: upd.columnId,
+          position: upd.position,
+          status: column.status,
+        };
+
+        // 🔹 Новые поля
+        if (upd.customFields !== undefined) {
+          updates.customFields = Array.isArray(upd.customFields)
+            ? JSON.stringify(upd.customFields)
+            : JSON.stringify([]);
+        }
+        if (upd.complexity !== undefined) {
+          updates.complexity = upd.complexity;
+        }
+        if (upd.progress !== undefined) {
+          updates.progress = upd.progress;
+        }
+
         const updated = await prisma.task.update({
           where: { id: upd.id },
-          data: {
-            columnId: upd.columnId,
-            position: upd.position,
-            status: column.status,
-          },
+          data: updates,
         });
+
         updatedTasks.push(updated);
       } catch (e) {
         console.error(`Ошибка при обновлении задачи ${upd.id}:`, e);

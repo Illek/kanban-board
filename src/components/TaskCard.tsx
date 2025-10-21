@@ -134,14 +134,17 @@ export function TaskCard({
         }
       }
 
-      if (val.indexOf(",") >= 0) {
-        return val
+      // Безопасно приводим к строке — если val = null/undefined -> ""
+      const sval = val == null ? "" : String(val);
+
+      if (sval.indexOf(",") >= 0) {
+        return sval
           .split(",")
           .map((t: string) => t.trim())
           .filter(Boolean);
       }
 
-      if (val.length) return [val];
+      if (sval.length) return [sval];
       return [];
     }
 
