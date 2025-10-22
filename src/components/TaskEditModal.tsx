@@ -9,9 +9,19 @@ import {
   ClockIcon,
   TagIcon,
   FlagIcon,
+  StarIcon,
+  DocumentTextIcon,
+  HashtagIcon,
+  PlusIcon,
 } from "@heroicons/react/24/outline";
 import { RichTextEditor } from "./RichTextEditor";
-import { usePermissions } from "@/hooks/usePermissions"; // 👈 ИМПОРТ
+
+interface CustomField {
+  id: string;
+  type: string;
+  label: string;
+  value: string | number;
+}
 
 interface TaskEditModalProps {
   taskId: string;
@@ -20,6 +30,15 @@ interface TaskEditModalProps {
   onUpdated?: (updatedTask: Task) => void;
   onDeleted?: (taskId: string) => void;
 }
+
+const FIELD_TYPES = [
+  { value: "text", label: "Текст", icon: DocumentTextIcon },
+  { value: "textarea", label: "Многострочный текст", icon: DocumentTextIcon },
+  { value: "number", label: "Число", icon: HashtagIcon },
+  { value: "date", label: "Дата", icon: CalendarIcon },
+  { value: "user", label: "Пользователь", icon: UserIcon },
+  { value: "stars", label: "Сложность (звезды)", icon: StarIcon },
+];
 
 export function TaskEditModal({
   taskId,
@@ -42,21 +61,14 @@ export function TaskEditModal({
   const [assigneeId, setAssigneeId] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
   const [estimatedHours, setEstimatedHours] = useState<string>("");
+  const [complexity, setComplexity] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  const [showAddFieldMenu, setShowAddFieldMenu] = useState(false);
 
-  // 👇 ВЫЗОВ ХУКА ДЛЯ ПРОВЕРКИ ПРАВ
-  const {
-    canEditTaskTitle,
-    canEditTaskDescription,
-    canEditTaskPriority,
-    canEditTaskAssignee,
-    canEditTaskDueDate,
-    canEditTaskHours,
-    canEditTaskTags,
-    canDeleteTasks, // Также используем право на удаление
-  } = usePermissions(currentUser?.id, task?.boardId);
-  // NOTE: boardId передается после загрузки task (смотрите useEffect ниже)
+  // Права на редактирование - загружаем с сервера
+  const [permissions, setPermissions] = useState<any>({});
 
-  // Закрытие только по ESC
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -70,19 +82,23 @@ export function TaskEditModal({
 
   const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    // Разрешаем только буквы, цифры, дефис и запятую для разделения
     const cleanedValue = value.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-\,\s]/g, "");
     setTagsInput(cleanedValue);
   };
 
-  // Загрузка задачи и пользователей
+  // Загрузка задачи, пользователей и прав
   useEffect(() => {
     (async () => {
       setLoading(true);
       try {
-        const [taskRes, usersRes] = await Promise.all([
+        const [taskRes, usersRes, permsRes] = await Promise.all([
           fetch(`/api/tasks/${taskId}`),
           fetch("/api/users"),
+          fetch(
+            `/api/permissions?userId=${currentUser.id}&boardId=${
+              task?.boardId || ""
+            }`
+          ),
         ]);
 
         const taskJson = await taskRes.json();
@@ -90,8 +106,16 @@ export function TaskEditModal({
 
         if (taskJson.success) {
           const taskData = taskJson.data;
-          // 👇 Устанавливаем task, чтобы usePermissions мог получить boardId
           setTask(taskData);
+
+          // Теперь загружаем права с правильным boardId
+          const permsWithBoard = await fetch(
+            `/api/permissions?userId=${currentUser.id}&boardId=${taskData.boardId}`
+          );
+          const permsJson = await permsWithBoard.json();
+          if (permsJson.success) {
+            setPermissions(permsJson.data);
+          }
 
           setTitle(taskData.title || "");
           setDescription(taskData.description || "");
@@ -106,7 +130,6 @@ export function TaskEditModal({
                 setTagsInput(String(parsed));
               }
             } catch {
-              // Если не удалось распарсить, значит это обычная строка
               setTagsInput(taskData.tags);
             }
           } else {
@@ -121,6 +144,21 @@ export function TaskEditModal({
               : ""
           );
           setEstimatedHours(taskData.estimatedHours?.toString() || "");
+          setComplexity(taskData.complexity || 0);
+          setProgress(taskData.progress || 0);
+
+          // Парсим кастомные поля
+          if (taskData.customFields) {
+            try {
+              const parsed =
+                typeof taskData.customFields === "string"
+                  ? JSON.parse(taskData.customFields)
+                  : taskData.customFields;
+              setCustomFields(Array.isArray(parsed) ? parsed : []);
+            } catch {
+              setCustomFields([]);
+            }
+          }
         }
 
         if (usersJson.success) {
@@ -133,12 +171,157 @@ export function TaskEditModal({
         setLoading(false);
       }
     })();
-  }, [taskId]);
+  }, [taskId, currentUser.id]);
 
-  // Функция удаления задачи
+  // Проверка прав с учётом детализированных полей
+  const canEditTitle =
+    permissions.canEdit || permissions.canEditTaskTitle || false;
+  const canEditDescription =
+    permissions.canEdit || permissions.canEditTaskDescription || false;
+  const canEditPriority =
+    permissions.canEdit || permissions.canEditTaskPriority || false;
+  const canEditAssignee =
+    permissions.canEdit || permissions.canEditTaskAssignee || false;
+  const canEditDueDate =
+    permissions.canEdit || permissions.canEditTaskDueDate || false;
+  const canEditHours =
+    permissions.canEdit || permissions.canEditTaskHours || false;
+  const canEditTags =
+    permissions.canEdit || permissions.canEditTaskTags || false;
+  const canEditProgress =
+    permissions.canEdit || permissions.canEditTaskProgress || false;
+  const canDelete =
+    permissions.canDeleteTasks || permissions.canDelete || false;
+
+  const addCustomField = (type: string) => {
+    const newField: CustomField = {
+      id: `custom_${Date.now()}`,
+      type,
+      label: `Новое поле (${FIELD_TYPES.find(f => f.value === type)?.label})`,
+      value: type === "stars" ? 0 : "",
+    };
+    setCustomFields([...customFields, newField]);
+    setShowAddFieldMenu(false);
+  };
+
+  const removeCustomField = (fieldId: string) => {
+    setCustomFields(customFields.filter(f => f.id !== fieldId));
+  };
+
+  const updateCustomField = (fieldId: string, key: string, value: any) => {
+    setCustomFields(
+      customFields.map(f => (f.id === fieldId ? { ...f, [key]: value } : f))
+    );
+  };
+
+  const renderCustomField = (field: CustomField) => {
+    const FieldIcon =
+      FIELD_TYPES.find(t => t.value === field.type)?.icon || DocumentTextIcon;
+
+    return (
+      <div key={field.id} className="space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 flex-1">
+            <FieldIcon className="w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              value={field.label}
+              onChange={e =>
+                updateCustomField(field.id, "label", e.target.value)
+              }
+              className="flex-1 text-sm font-medium text-gray-700 bg-transparent border-b border-dashed border-gray-300 focus:border-blue-500 focus:outline-none px-1"
+              placeholder="Название поля"
+            />
+          </div>
+          <button
+            onClick={() => removeCustomField(field.id)}
+            className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+            type="button"
+          >
+            <XMarkIcon className="w-4 h-4" />
+          </button>
+        </div>
+
+        {field.type === "text" && (
+          <input
+            type="text"
+            value={field.value}
+            onChange={e => updateCustomField(field.id, "value", e.target.value)}
+            className="task-form-input"
+            placeholder="Введите значение"
+          />
+        )}
+
+        {field.type === "textarea" && (
+          <textarea
+            value={field.value as string}
+            onChange={e => updateCustomField(field.id, "value", e.target.value)}
+            rows={3}
+            className="task-form-textarea"
+            placeholder="Введите текст"
+          />
+        )}
+
+        {field.type === "number" && (
+          <input
+            type="number"
+            value={field.value}
+            onChange={e => updateCustomField(field.id, "value", e.target.value)}
+            className="task-form-input"
+            placeholder="0"
+          />
+        )}
+
+        {field.type === "date" && (
+          <input
+            type="date"
+            value={field.value as string}
+            onChange={e => updateCustomField(field.id, "value", e.target.value)}
+            className="task-form-input"
+          />
+        )}
+
+        {field.type === "user" && (
+          <select
+            value={field.value as string}
+            onChange={e => updateCustomField(field.id, "value", e.target.value)}
+            className="task-form-select"
+          >
+            <option value="">Не назначен</option>
+            {users.map(user => (
+              <option key={user.id} value={user.id}>
+                {user.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {field.type === "stars" && (
+          <div className="flex gap-1">
+            {[1, 2, 3, 4, 5].map(star => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => updateCustomField(field.id, "value", star)}
+                className="p-1 transition-colors"
+              >
+                <StarIcon
+                  className={`w-6 h-6 ${
+                    star <= (field.value as number)
+                      ? "fill-yellow-400 text-yellow-400"
+                      : "text-gray-300"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   async function handleDelete() {
-    // В отличие от инпутов, удаление не должно зависеть от canEditTaskX
-    if (!canDeleteTasks) {
+    if (!canDelete) {
       alert("У вас нет прав на удаление задач.");
       return;
     }
@@ -162,7 +345,7 @@ export function TaskEditModal({
       const json = await res.json();
 
       if (json.success) {
-        if (onDeleted) onDeleted(taskId); // Вызываем onDeleted после успешного удаления
+        if (onDeleted) onDeleted(taskId);
         alert("Задача удалена");
         onClose();
       } else {
@@ -179,17 +362,14 @@ export function TaskEditModal({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    // NOTE: Серверная проверка прав (task.edit или task.edit.own) все равно выполняется
-    // в роуте PATCH /api/tasks/[id]/route.ts.
 
     try {
-      // Валидация и очистка тегов
       const tags = tagsInput
         .split(",")
         .map(s => s.trim())
         .filter(Boolean)
-        .map(tag => tag.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-]/g, "")) // Оставляем только буквы, цифры и дефис
-        .filter(tag => tag.length > 0); // Убираем пустые после очистки
+        .map(tag => tag.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-]/g, ""))
+        .filter(tag => tag.length > 0);
 
       const body: any = {
         title,
@@ -199,6 +379,9 @@ export function TaskEditModal({
         assigneeId: assigneeId || null,
         dueDate: dueDate || null,
         estimatedHours: estimatedHours ? parseInt(estimatedHours) : null,
+        complexity: typeof complexity !== "undefined" ? complexity : null,
+        progress: typeof progress !== "undefined" ? progress : null,
+        customFields: customFields.length ? customFields : null,
         editorId: currentUser?.id || null,
       };
 
@@ -292,7 +475,7 @@ export function TaskEditModal({
                   onChange={e => setTitle(e.target.value)}
                   required
                   placeholder="Введите название задачи"
-                  disabled={!canEditTaskTitle} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                  disabled={!canEditTitle}
                 />
               </div>
 
@@ -304,10 +487,11 @@ export function TaskEditModal({
                   value={description}
                   onChange={setDescription}
                   placeholder="Подробное описание задачи..."
-                  readOnly={!canEditTaskDescription} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                  readOnly={!canEditDescription}
                 />
               </div>
             </div>
+
             {/* Параметры задачи */}
             <div className="task-form-section">
               <div className="task-form-grid">
@@ -320,7 +504,7 @@ export function TaskEditModal({
                     className="task-form-select"
                     value={priority}
                     onChange={e => setPriority(e.target.value as TaskPriority)}
-                    disabled={!canEditTaskPriority} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                    disabled={!canEditPriority}
                   >
                     <option value={TaskPriority.LOW}>
                       {getPriorityLabel(TaskPriority.LOW)}
@@ -346,7 +530,7 @@ export function TaskEditModal({
                     className="task-form-select"
                     value={assigneeId}
                     onChange={e => setAssigneeId(e.target.value)}
-                    disabled={!canEditTaskAssignee} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                    disabled={!canEditAssignee}
                   >
                     <option value="">Не назначен</option>
                     {users.map(user => (
@@ -369,7 +553,7 @@ export function TaskEditModal({
                     type="date"
                     value={dueDate}
                     onChange={e => setDueDate(e.target.value)}
-                    disabled={!canEditTaskDueDate} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                    disabled={!canEditDueDate}
                   />
                 </div>
 
@@ -386,7 +570,7 @@ export function TaskEditModal({
                     value={estimatedHours}
                     onChange={e => setEstimatedHours(e.target.value)}
                     placeholder="8"
-                    disabled={!canEditTaskHours} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                    disabled={!canEditHours}
                   />
                 </div>
               </div>
@@ -401,14 +585,107 @@ export function TaskEditModal({
                   value={tagsInput}
                   onChange={handleTagsChange}
                   placeholder="ui, тест, bug, фича"
-                  disabled={!canEditTaskTags} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                  disabled={!canEditTags}
                 />
                 <p className="task-form-hint">
                   Разрешены только буквы, цифры и дефис. Теги разделяются
                   запятыми.
                 </p>
               </div>
+
+              {/* Сложность */}
+              <div className="task-form-group">
+                <label className="task-form-label">
+                  <StarIcon className="task-form-icon" />
+                  <span className="task-form-label-text">Сложность задачи</span>
+                </label>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map(star => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setComplexity(star)}
+                      className="p-1 transition-transform hover:scale-110"
+                      disabled={!canEditProgress}
+                    >
+                      <StarIcon
+                        className={`w-8 h-8 ${
+                          star <= complexity
+                            ? "fill-yellow-400 text-yellow-400"
+                            : "text-gray-300 hover:text-yellow-200"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Прогресс */}
+              {canEditProgress && (
+                <div className="task-form-group">
+                  <label className="task-form-label">
+                    <span className="task-form-label-text">
+                      Прогресс: {progress}%
+                    </span>
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={progress}
+                    onChange={e => setProgress(parseInt(e.target.value))}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    disabled={!canEditProgress}
+                  />
+                </div>
+              )}
+
+              {/* Кастомные поля */}
+              {customFields.length > 0 && (
+                <div className="task-form-group">
+                  <label className="task-form-label">
+                    <span className="task-form-label-text">
+                      Дополнительные поля
+                    </span>
+                  </label>
+                  <div className="space-y-3">
+                    {customFields.map(field => renderCustomField(field))}
+                  </div>
+                </div>
+              )}
+
+              {/* Добавление кастомных полей */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowAddFieldMenu(!showAddFieldMenu)}
+                  className="w-full px-3 py-2 border-2 border-dashed border-gray-300 rounded-md text-gray-600 hover:border-blue-400 hover:text-blue-600 transition-colors flex items-center justify-center gap-2"
+                >
+                  <PlusIcon className="w-4 h-4" />
+                  <span className="text-sm">Добавить поле</span>
+                </button>
+
+                {showAddFieldMenu && (
+                  <div className="absolute left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-20">
+                    {FIELD_TYPES.map(type => {
+                      const Icon = type.icon;
+                      return (
+                        <button
+                          key={type.value}
+                          type="button"
+                          onClick={() => addCustomField(type.value)}
+                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <Icon className="w-4 h-4 text-gray-400" />
+                          {type.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
+
             {/* Информация о задаче */}
             <div className="task-meta-section">
               <h4 className="task-meta-title">
@@ -457,12 +734,11 @@ export function TaskEditModal({
 
             {/* Кнопки действий */}
             <div className="task-modal-footer">
-              {/* Кнопка "Удалить" отключена, если нет прав canDeleteTasks */}
               <button
                 type="button"
                 onClick={handleDelete}
                 className="task-btn task-btn-danger"
-                disabled={saving || isDeleting || !canDeleteTasks} // 👈 ОТКЛЮЧЕНИЕ ПО ПРАВУ
+                disabled={saving || isDeleting || !canDelete}
               >
                 {isDeleting ? "Удаление..." : "Удалить задачу"}
               </button>

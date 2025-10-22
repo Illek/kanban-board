@@ -2095,7 +2095,7 @@
 .task-form-input:focus,
 .task-form-select:focus,
 .task-form-textarea:focus {
-  border-color: #3b82f6;
+  border-color: rgb(59 130 246 / 30 %);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
   transition: all 180ms ease-in-out;
 }
