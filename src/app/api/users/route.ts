@@ -39,7 +39,17 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, name, initialRoleId, password } = body ?? {};
 
+    // ✅ ИСПРАВЛЕНО: await для асинхронной функции
     const actorId = await extractUserIdFromReq(req, body);
+
+    console.log("🔍 POST /api/users - actorId:", actorId);
+    console.log("📦 Body:", {
+      email,
+      name,
+      initialRoleId,
+      hasPassword: !!password,
+    });
+
     if (!actorId) {
       return NextResponse.json(
         { success: false, error: "actorId required" },
@@ -47,6 +57,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ✅ Проверка прав - null для boardId при глобальных операциях
     const canCreate = await hasPermission(actorId, null, "user.manage");
     if (!canCreate) {
       return NextResponse.json(
@@ -62,6 +73,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Проверяем, не существует ли уже пользователь с таким email
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      return NextResponse.json(
+        { success: false, error: "Пользователь с таким email уже существует" },
+        { status: 409 }
+      );
+    }
+
     const hashedPassword = await bcrypt.hash(password || "123456", 12);
 
     const newUser = await prisma.user.create({
@@ -73,17 +93,17 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    console.log("✅ User created:", newUser.id);
+
+    // Назначаем начальную роль, если указана
     if (initialRoleId) {
       try {
         await prisma.userRoleAssignment.create({
           data: { userId: newUser.id, roleId: initialRoleId },
         });
-      } catch (e) {
-        // Игнорируем ошибки уникальности, если она есть (на всякий случай)
-        console.warn(
-          "Не удалось создать начальную роль для нового пользователя:",
-          e
-        );
+        console.log("✅ Initial role assigned:", initialRoleId);
+      } catch (e: any) {
+        console.warn("⚠️ Не удалось назначить начальную роль:", e.message);
       }
     }
 
@@ -95,10 +115,10 @@ export async function POST(req: NextRequest) {
         ? "Пользователь создан с заданным паролем"
         : "Пользователь создан с временным паролем '123456'",
     });
-  } catch (error) {
-    console.error("POST /api/users error:", error);
+  } catch (error: any) {
+    console.error("❌ POST /api/users error:", error);
     return NextResponse.json(
-      { success: false, error: "Server error" },
+      { success: false, error: error.message || "Server error" },
       { status: 500 }
     );
   }

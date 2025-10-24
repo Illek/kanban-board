@@ -1,4 +1,5 @@
 // src/app/api/roles/[id]/route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -6,17 +7,14 @@ import { prisma } from "@/lib/prisma";
  * PATCH /api/roles/:id
  * Тело: { permissionKey: string, enabled: boolean }
  * Включает/отключает разрешение для роли (создаёт/удаляет запись RolePermission).
- *
- * DELETE /api/roles/:id
- * Удаляет роль (и связанные role_permissions / user_roles должны удалиться по каскаду).
  */
-
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: roleId } = await params;
   let body: any;
+
   try {
     body = await req.json();
   } catch (e) {
@@ -28,9 +26,14 @@ export async function PATCH(
 
   const { permissionKey, enabled } = body ?? {};
 
+  console.log("🔧 PATCH /api/roles/[id]:", { roleId, permissionKey, enabled });
+
   if (!permissionKey || typeof enabled !== "boolean") {
     return NextResponse.json(
-      { success: false, error: "Invalid request body" },
+      {
+        success: false,
+        error: "Invalid request body: permissionKey and enabled required",
+      },
       { status: 400 }
     );
   }
@@ -44,53 +47,98 @@ export async function PATCH(
       );
     }
 
+    console.log("📋 Role found:", role.name);
+
+    // Защита от изменения роли Admin
+    if (role.name === "Admin" || role.name.toLowerCase() === "admin") {
+      return NextResponse.json(
+        { success: false, error: "Cannot modify Admin role permissions" },
+        { status: 403 }
+      );
+    }
+
+    // ✅ Убедимся, что SystemPermission существует
+    const systemPerm = await prisma.systemPermission.findUnique({
+      where: { key: permissionKey },
+    });
+
+    if (!systemPerm) {
+      console.warn(`⚠️ SystemPermission not found: ${permissionKey}`);
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Permission "${permissionKey}" not found in system`,
+        },
+        { status: 404 }
+      );
+    }
+
     if (enabled) {
-      // create if not exists
-      // У нас в схеме @@unique([roleId, permissionKey]) — используем upsert
+      // Включаем permission
+      console.log(`✅ Enabling permission: ${permissionKey}`);
+
       try {
         await prisma.rolePermission.upsert({
           where: {
-            // prisma автоматически генерирует name вида roleId_permissionKey для compound unique
             roleId_permissionKey: { roleId, permissionKey },
-          } as any,
+          },
           update: {},
           create: { roleId, permissionKey },
         });
-      } catch (e) {
-        // на всякий случай, если upsert не поддерживается по каким-то причинам, fallback в create/ignore
+        console.log(`✅ Permission enabled successfully`);
+      } catch (e: any) {
+        // На случай если upsert не работает - fallback к create
+        console.warn("⚠️ Upsert failed, trying create:", e.message);
         try {
           await prisma.rolePermission.create({
             data: { roleId, permissionKey },
           });
-        } catch (_) {
-          // скорее всего запись уже была — игнорируем
+          console.log(`✅ Permission created successfully`);
+        } catch (createError: any) {
+          // Игнорируем ошибку уникальности - значит запись уже есть
+          if (createError.code === "P2002") {
+            console.log(`ℹ️ Permission already exists`);
+          } else {
+            throw createError;
+          }
         }
       }
     } else {
-      // удаляем разрешение
-      await prisma.rolePermission.deleteMany({
+      // Отключаем permission
+      console.log(`❌ Disabling permission: ${permissionKey}`);
+
+      const result = await prisma.rolePermission.deleteMany({
         where: { roleId, permissionKey },
       });
+
+      console.log(`✅ Deleted ${result.count} permission(s)`);
     }
 
     return NextResponse.json({
       success: true,
-      message: "Permission toggled successfully",
+      message: `Permission ${enabled ? "enabled" : "disabled"} successfully`,
     });
-  } catch (error) {
-    console.error("Failed to toggle permission:", error);
+  } catch (error: any) {
+    console.error("❌ Failed to toggle permission:", error);
     return NextResponse.json(
-      { success: false, error: "Internal Server Error" },
+      { success: false, error: error.message || "Internal Server Error" },
       { status: 500 }
     );
   }
 }
 
+/**
+ * DELETE /api/roles/:id
+ * Удаляет роль (и связанные role_permissions / user_roles должны удалиться по каскаду).
+ */
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: roleId } = await params;
+
+  console.log("🗑️ DELETE /api/roles/[id]:", roleId);
+
   try {
     const role = await prisma.role.findUnique({ where: { id: roleId } });
     if (!role) {
@@ -100,7 +148,7 @@ export async function DELETE(
       );
     }
 
-    // Защита: не даём удалить роль с системным именем Admin
+    // Защита: не даём удалить роль Admin
     if (role.name === "Admin" || role.name.toLowerCase() === "admin") {
       return NextResponse.json(
         { success: false, error: "Cannot delete Admin role" },
@@ -108,13 +156,20 @@ export async function DELETE(
       );
     }
 
+    console.log(`🗑️ Deleting role: ${role.name}`);
+
     await prisma.role.delete({ where: { id: roleId } });
 
-    return NextResponse.json({ success: true, message: "Role deleted" });
-  } catch (error) {
-    console.error("Failed to delete role:", error);
+    console.log("✅ Role deleted successfully");
+
+    return NextResponse.json({
+      success: true,
+      message: "Role deleted successfully",
+    });
+  } catch (error: any) {
+    console.error("❌ Failed to delete role:", error);
     return NextResponse.json(
-      { success: false, error: "Internal Server Error" },
+      { success: false, error: error.message || "Internal Server Error" },
       { status: 500 }
     );
   }

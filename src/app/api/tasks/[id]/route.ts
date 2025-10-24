@@ -272,29 +272,59 @@ export async function DELETE(
     let body: any = {};
     try {
       body = await request.json();
-    } catch {}
+    } catch {
+      // Тело может отсутствовать
+    }
 
-    const userId = extractUserIdFromReq(request, body);
-    if (!userId)
+    // ✅ ИСПРАВЛЕНО: await для асинхронной функции
+    const userId = await extractUserIdFromReq(request, body);
+
+    console.log("🗑️ DELETE /api/tasks/[id] - userId:", userId, "taskId:", id);
+
+    if (!userId) {
       return NextResponse.json(
         { success: false, message: "Не указан userId" },
         { status: 400 }
       );
+    }
 
     const task = await prisma.task.findUnique({ where: { id } });
-    if (!task)
+    if (!task) {
       return NextResponse.json(
         { success: false, message: "Задача не найдена" },
         { status: 404 }
       );
+    }
 
-    // ✅ Проверяем полное право (task.full)
-    const hasFullAccess = await hasPermission(
-      userId,
-      task.boardId,
-      "task.full"
-    );
+    const boardId = task.boardId;
+    const isOwner = task.createdBy === userId;
+
+    console.log("📋 Task info:", {
+      boardId,
+      createdBy: task.createdBy,
+      isOwner,
+    });
+
+    // ✅ ИСПРАВЛЕННАЯ ЛОГИКА ПРОВЕРКИ ПРАВ
+    // Проверяем права в следующем порядке:
+    // 1. task.full - полный доступ (может всё)
+    // 2. task.delete - может удалять любые задачи
+    // 3. task.delete.own - может удалять только свои задачи
+
+    const hasFullAccess = await hasPermission(userId, boardId, "task.full");
     if (hasFullAccess) {
+      console.log("✅ Deleting task: user has task.full");
+      await prisma.task.delete({ where: { id } });
+      return NextResponse.json({
+        success: true,
+        message: "Задача удалена (полный доступ)",
+        data: { id },
+      });
+    }
+
+    const canDeleteAny = await hasPermission(userId, boardId, "task.delete");
+    if (canDeleteAny) {
+      console.log("✅ Deleting task: user has task.delete");
       await prisma.task.delete({ where: { id } });
       return NextResponse.json({
         success: true,
@@ -303,31 +333,41 @@ export async function DELETE(
       });
     }
 
-    const canDeleteAny = await hasPermission(
-      userId,
-      task.boardId,
-      "task.delete"
-    );
     const canDeleteOwn = await hasPermission(
       userId,
-      task.boardId,
+      boardId,
       "task.delete.own"
     );
+    console.log(
+      "🔍 Checking task.delete.own:",
+      canDeleteOwn,
+      "isOwner:",
+      isOwner
+    );
 
-    if (!canDeleteAny && !(canDeleteOwn && task.createdBy === userId))
-      return NextResponse.json(
-        { success: false, message: "Нет прав на удаление" },
-        { status: 403 }
-      );
+    if (canDeleteOwn && isOwner) {
+      console.log("✅ Deleting task: user has task.delete.own and is owner");
+      await prisma.task.delete({ where: { id } });
+      return NextResponse.json({
+        success: true,
+        message: "Задача удалена (своя задача)",
+        data: { id },
+      });
+    }
 
-    await prisma.task.delete({ where: { id } });
-    return NextResponse.json({
-      success: true,
-      message: "Задача удалена",
-      data: { id },
-    });
+    // Нет прав на удаление
+    console.log("❌ Delete denied: insufficient permissions");
+    return NextResponse.json(
+      {
+        success: false,
+        message: canDeleteOwn
+          ? "Можно удалять только свои задачи"
+          : "Нет прав на удаление задачи",
+      },
+      { status: 403 }
+    );
   } catch (error) {
-    console.error("DELETE /api/tasks/[id] error:", error);
+    console.error("❌ DELETE /api/tasks/[id] error:", error);
     return NextResponse.json(
       { success: false, message: "Ошибка удаления" },
       { status: 500 }
