@@ -14,7 +14,7 @@ export const PERMISSIONS = {
 
   // --- Задачи ---
   TASK_CREATE: "task.create",
-  TASK_FULL: "task.full",
+  TASK_FULL: "task.full", // ✅ Полный доступ ко всем операциям с задачами
   TASK_EDIT: "task.edit",
   TASK_EDIT_TITLE: "task.edit.title",
   TASK_EDIT_DESCRIPTION: "task.edit.description",
@@ -26,6 +26,8 @@ export const PERMISSIONS = {
   TASK_EDIT_PROGRESS: "task.edit.progress",
   TASK_UPLOAD_RESULT: "task.upload.result",
   TASK_DOWNLOAD_RESULT: "task.download.result",
+  TASK_DELETE: "task.delete", // ✅ Удаление любых задач
+  TASK_DELETE_OWN: "task.delete.own", // ✅ Удаление только своих задач
 
   // --- Пользователи и роли ---
   USER_MANAGE: "user.manage",
@@ -73,6 +75,8 @@ export const PERMISSION_GROUPS = {
       PERMISSIONS.TASK_EDIT_PROGRESS,
       PERMISSIONS.TASK_UPLOAD_RESULT,
       PERMISSIONS.TASK_DOWNLOAD_RESULT,
+      PERMISSIONS.TASK_DELETE, // ✅ Добавлено
+      PERMISSIONS.TASK_DELETE_OWN, // ✅ Добавлено
     ],
   },
   management: {
@@ -94,7 +98,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.COLUMN_RENAME]: "Переименование колонок",
 
   [PERMISSIONS.TASK_CREATE]: "Создание задач",
-  [PERMISSIONS.TASK_FULL]: "Полный доступ к задачам",
+  [PERMISSIONS.TASK_FULL]: "Полный доступ к задачам", // ✅ Включает создание, редактирование, удаление
   [PERMISSIONS.TASK_EDIT]: "Редактирование задач",
   [PERMISSIONS.TASK_EDIT_TITLE]: "Редактирование заголовка",
   [PERMISSIONS.TASK_EDIT_DESCRIPTION]: "Редактирование описания",
@@ -106,6 +110,8 @@ export const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.TASK_EDIT_PROGRESS]: "Редактирование прогресса",
   [PERMISSIONS.TASK_UPLOAD_RESULT]: "Загрузка результатов",
   [PERMISSIONS.TASK_DOWNLOAD_RESULT]: "Скачивание результатов",
+  [PERMISSIONS.TASK_DELETE]: "Удаление любых задач", // ✅ Добавлено
+  [PERMISSIONS.TASK_DELETE_OWN]: "Удаление своих задач", // ✅ Добавлено
 
   [PERMISSIONS.USER_MANAGE]: "Управление пользователями",
   [PERMISSIONS.ROLE_MANAGE]: "Управление ролями",

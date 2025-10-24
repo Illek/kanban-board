@@ -49,6 +49,8 @@ const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.TASK_EDIT_PROGRESS]: "Изменение прогресса",
   [PERMISSIONS.TASK_UPLOAD_RESULT]: "Загрузка результата",
   [PERMISSIONS.TASK_DOWNLOAD_RESULT]: "Скачивание результата",
+  [PERMISSIONS.TASK_DELETE]: "Удаление любых задач", // ✅ Добавлено
+  [PERMISSIONS.TASK_DELETE_OWN]: "Удаление своих задач", // ✅ Добавлено
 
   [PERMISSIONS.USER_MANAGE]: "Управление пользователями",
   [PERMISSIONS.ROLE_MANAGE]: "Управление ролями",

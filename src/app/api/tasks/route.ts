@@ -92,7 +92,7 @@ export async function POST(
       );
     }
 
-    // Проверяем право на создание в контексте доски
+    // ✅ Проверяем право на создание в контексте доски
     const allowed = await hasPermission(createdBy, boardId, "task.create");
     if (!allowed) {
       return NextResponse.json(
@@ -178,6 +178,8 @@ export async function POST(
       orderBy: { position: "desc" },
     });
     const position = lastTask ? lastTask.position + 1 : 0;
+
+    // ✅ УБРАНА ДУБЛИРУЮЩАЯ ПРОВЕРКА allowedCreate - она уже была выше
 
     const newTask = await prisma.task.create({
       data: {
@@ -295,7 +297,7 @@ export async function PUT(
 
       try {
         // 🔹 Формируем объект обновлений
-        const updates: any = {
+        const updateData: any = {
           columnId: upd.columnId,
           position: upd.position,
           status: column.status,
@@ -303,20 +305,20 @@ export async function PUT(
 
         // 🔹 Новые поля
         if (upd.customFields !== undefined) {
-          updates.customFields = Array.isArray(upd.customFields)
+          updateData.customFields = Array.isArray(upd.customFields)
             ? JSON.stringify(upd.customFields)
             : JSON.stringify([]);
         }
         if (upd.complexity !== undefined) {
-          updates.complexity = upd.complexity;
+          updateData.complexity = upd.complexity;
         }
         if (upd.progress !== undefined) {
-          updates.progress = upd.progress;
+          updateData.progress = upd.progress;
         }
 
         const updated = await prisma.task.update({
           where: { id: upd.id },
-          data: updates,
+          data: updateData,
         });
 
         updatedTasks.push(updated);

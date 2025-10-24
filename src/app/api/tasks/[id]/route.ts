@@ -75,68 +75,137 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    const editorId = extractUserIdFromReq(request, body);
-    if (!editorId)
+    const userId = extractUserIdFromReq(request, body);
+    if (!userId)
       return NextResponse.json(
-        { success: false, message: "Не указан editorId" },
+        { success: false, error: "Не указан userId" },
         { status: 400 }
       );
 
     const task = await prisma.task.findUnique({ where: { id } });
     if (!task)
       return NextResponse.json(
-        { success: false, message: "Задача не найдена" },
+        { success: false, error: "Задача не найдена" },
         { status: 404 }
       );
 
-    const canEditAny = await hasPermission(editorId, task.boardId, "task.edit");
-    const canEditOwn = await hasPermission(
-      editorId,
-      task.boardId,
-      "task.edit.own"
-    );
-
-    if (!canEditAny && !(canEditOwn && task.createdBy === editorId))
-      return NextResponse.json(
-        { success: false, message: "Нет прав на редактирование" },
-        { status: 403 }
-      );
-
-    const {
-      title,
-      description,
-      tags,
-      assigneeId,
-      priority,
-      dueDate,
-      estimatedHours,
-      position,
-      columnId,
-      boardId,
-    } = body;
-
+    const boardId = task.boardId;
     const updates: any = {};
-    if (title !== undefined) updates.title = title;
-    if (description !== undefined) updates.description = description;
-    if (assigneeId !== undefined) updates.assigneeId = assigneeId || null;
-    if (priority !== undefined) updates.priority = priority;
-    if (dueDate !== undefined)
-      updates.dueDate = dueDate ? new Date(dueDate) : null;
-    if (estimatedHours !== undefined)
-      updates.estimatedHours = estimatedHours || null;
-    if (position !== undefined) updates.position = position;
-    if (columnId !== undefined) updates.columnId = columnId;
-    if (boardId !== undefined) updates.boardId = boardId;
 
-    if (tags !== undefined) {
-      if (Array.isArray(tags)) {
-        updates.tags = JSON.stringify(tags);
-      } else {
+    // --- Точная построчная проверка прав ---
+    if (body.title !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.title", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять заголовок" },
+          { status: 403 }
+        );
+      updates.title = body.title;
+    }
+
+    if (body.description !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.description", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять описание" },
+          { status: 403 }
+        );
+      updates.description = body.description;
+    }
+
+    if (body.priority !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.priority", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять приоритет" },
+          { status: 403 }
+        );
+      updates.priority = body.priority;
+    }
+
+    if (body.assigneeId !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.assignee", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять исполнителя" },
+          { status: 403 }
+        );
+      updates.assigneeId = body.assigneeId || null;
+    }
+
+    if (body.dueDate !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.dueDate", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять срок выполнения" },
+          { status: 403 }
+        );
+      updates.dueDate = body.dueDate ? new Date(body.dueDate) : null;
+    }
+
+    if (body.estimatedHours !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.hours", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять оценку времени" },
+          { status: 403 }
+        );
+      updates.estimatedHours = body.estimatedHours || null;
+    }
+
+    if (body.progress !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.progress", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять прогресс" },
+          { status: 403 }
+        );
+      updates.progress = body.progress;
+    }
+
+    if (body.complexity !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.complexity", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять сложность" },
+          { status: 403 }
+        );
+      updates.complexity = body.complexity;
+    }
+
+    if (body.tags !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit.tags", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять теги" },
+          { status: 403 }
+        );
+
+      if (Array.isArray(body.tags)) updates.tags = JSON.stringify(body.tags);
+      else {
         try {
-          updates.tags = JSON.stringify(JSON.parse(tags));
+          updates.tags = JSON.stringify(JSON.parse(body.tags));
         } catch {
           updates.tags = JSON.stringify(
-            tags
+            body.tags
               .split(",")
               .map((t: string) => t.trim())
               .filter(Boolean)
@@ -145,15 +214,41 @@ export async function PATCH(
       }
     }
 
-    updates.lastEditedBy = editorId;
+    // ✅ ДОБАВЛЕНА ПОДДЕРЖКА customFields
+    if (body.customFields !== undefined) {
+      const ok = await hasPermission(userId, boardId, "task.edit", {
+        taskId: id,
+      });
+      if (!ok)
+        return NextResponse.json(
+          { success: false, error: "Нет права изменять кастомные поля" },
+          { status: 403 }
+        );
+
+      if (Array.isArray(body.customFields)) {
+        updates.customFields = JSON.stringify(body.customFields);
+      } else if (body.customFields === null) {
+        updates.customFields = JSON.stringify([]);
+      } else {
+        try {
+          updates.customFields = JSON.stringify(JSON.parse(body.customFields));
+        } catch {
+          updates.customFields = JSON.stringify([]);
+        }
+      }
+    }
+
+    // --- универсальное обновление служебных полей ---
+    updates.lastEditedBy = userId;
+    updates.updatedAt = new Date();
 
     const updated = await prisma.task.update({
       where: { id },
       data: updates,
       include: {
-        creator: { select: { id: true, name: true, role: true } },
-        assignee: { select: { id: true, name: true, role: true } },
-        lastEditor: { select: { id: true, name: true, role: true } },
+        creator: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        lastEditor: { select: { id: true, name: true } },
       },
     });
 
@@ -161,7 +256,7 @@ export async function PATCH(
   } catch (error) {
     console.error("PATCH /api/tasks/[id] error:", error);
     return NextResponse.json(
-      { success: false, message: "Ошибка обновления задачи" },
+      { success: false, error: "Ошибка обновления задачи" },
       { status: 500 }
     );
   }
@@ -192,6 +287,21 @@ export async function DELETE(
         { success: false, message: "Задача не найдена" },
         { status: 404 }
       );
+
+    // ✅ Проверяем полное право (task.full)
+    const hasFullAccess = await hasPermission(
+      userId,
+      task.boardId,
+      "task.full"
+    );
+    if (hasFullAccess) {
+      await prisma.task.delete({ where: { id } });
+      return NextResponse.json({
+        success: true,
+        message: "Задача удалена",
+        data: { id },
+      });
+    }
 
     const canDeleteAny = await hasPermission(
       userId,

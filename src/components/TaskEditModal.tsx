@@ -91,14 +91,9 @@ export function TaskEditModal({
     (async () => {
       setLoading(true);
       try {
-        const [taskRes, usersRes, permsRes] = await Promise.all([
+        const [taskRes, usersRes] = await Promise.all([
           fetch(`/api/tasks/${taskId}`),
           fetch("/api/users"),
-          fetch(
-            `/api/permissions?userId=${currentUser.id}&boardId=${
-              task?.boardId || ""
-            }`
-          ),
         ]);
 
         const taskJson = await taskRes.json();
@@ -173,25 +168,32 @@ export function TaskEditModal({
     })();
   }, [taskId, currentUser.id]);
 
-  // Проверка прав с учётом детализированных полей
+  // === ИСПРАВЛЕННАЯ ПРОВЕРКА ПРАВ ===
+  // Используем ключи из EffectivePermissions (canDelete, canEdit и т.д.)
+  // а не строковые ключи permission keys (task.delete, task.edit)
+
+  const canFullAccess =
+    permissions.canEdit && permissions.canDelete && permissions.canCreateTasks;
+
+  const canCreate = permissions.canCreateTasks || false;
+  const canDelete = permissions.canDeleteTasks || false;
+
   const canEditTitle =
-    permissions.canEdit || permissions.canEditTaskTitle || false;
+    permissions.canEditTaskTitle || permissions.canEdit || false;
   const canEditDescription =
-    permissions.canEdit || permissions.canEditTaskDescription || false;
+    permissions.canEditTaskDescription || permissions.canEdit || false;
   const canEditPriority =
-    permissions.canEdit || permissions.canEditTaskPriority || false;
+    permissions.canEditTaskPriority || permissions.canEdit || false;
   const canEditAssignee =
-    permissions.canEdit || permissions.canEditTaskAssignee || false;
+    permissions.canEditTaskAssignee || permissions.canEdit || false;
   const canEditDueDate =
-    permissions.canEdit || permissions.canEditTaskDueDate || false;
+    permissions.canEditTaskDueDate || permissions.canEdit || false;
   const canEditHours =
-    permissions.canEdit || permissions.canEditTaskHours || false;
+    permissions.canEditTaskHours || permissions.canEdit || false;
   const canEditTags =
-    permissions.canEdit || permissions.canEditTaskTags || false;
+    permissions.canEditTaskTags || permissions.canEdit || false;
   const canEditProgress =
-    permissions.canEdit || permissions.canEditTaskProgress || false;
-  const canDelete =
-    permissions.canDeleteTasks || permissions.canDelete || false;
+    permissions.canEditProgress || permissions.canEdit || false;
 
   const addCustomField = (type: string) => {
     const newField: CustomField = {
