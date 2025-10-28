@@ -204,8 +204,19 @@ export function TaskView({
     );
   }
 
+  // assignee — оставляем как было
   const assignee = users.find(user => user.id === task.assigneeId);
-  const creator = users.find(user => user.id === task.creatorId);
+
+  // creator: используем scalar createdBy или relation creator (fallback)
+  const creator =
+    users.find(user => user.id === task.createdBy) || task.creator || null;
+
+  // удобная строка для вывода (позволяет использовать имя из users, relation или id)
+  const creatorName =
+    (creator &&
+      (typeof creator === "object" ? creator.name || creator?.id : creator)) ||
+    task.createdBy ||
+    "Неизвестно";
 
   const getPriorityLabel = (priority: TaskPriority) => {
     switch (priority) {
@@ -591,9 +602,7 @@ export function TaskView({
                         <p className="text-sm font-medium text-gray-900">
                           Создал
                         </p>
-                        <p className="text-sm text-gray-600">
-                          {creator?.name || "Неизвестно"}
-                        </p>
+                        <p className="text-sm text-gray-600">{creatorName}</p>
                         <p className="text-xs text-gray-400">
                           {task.createdAt
                             ? new Date(task.createdAt).toLocaleString("ru-RU")

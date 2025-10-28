@@ -292,8 +292,21 @@ export async function hasPermission(
 
       // ✅ Если есть task.full — разрешаем ВСЁ что связано с задачами
       if (hasFull && permissionKey.startsWith("task.")) {
-        console.log(`✅ hasPermission: task.full grants ${permissionKey}`);
-        return true;
+        // Проверяем, есть ли у пользователя явное разрешение на создание задач
+        const rolePermissions = await getUserPermissionsForBoard(
+          userId,
+          boardId
+        );
+
+        // ✅ Разрешаем, если есть либо полный доступ к задачам, либо отдельное право на создание
+        if (
+          rolePermissions.includes("task.full") ||
+          rolePermissions.includes("task.create")
+        ) {
+          return true;
+        }
+
+        return false;
       }
     }
 

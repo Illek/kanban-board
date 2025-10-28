@@ -36,8 +36,12 @@ export function TaskCard({
   const { canEdit, canEditOwnTasks } = usePermissions(currentUser?.id);
 
   // Проверяем, может ли пользователь редактировать эту задачу
+  // use createdBy (Prisma scalar) или relation creator?.id в fallback
   const canEditThisTask =
-    canEdit || (canEditOwnTasks && task.creatorId === currentUser.id);
+    canEdit ||
+    (canEditOwnTasks &&
+      (task.createdBy === currentUser?.id ||
+        task.creator?.id === currentUser?.id));
 
   const handleCardClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest("button")) {
