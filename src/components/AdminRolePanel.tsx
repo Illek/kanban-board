@@ -15,6 +15,7 @@ import {
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { toast } from "react-hot-toast";
 
 type PermissionKey = string;
 
@@ -42,6 +43,8 @@ const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.TASK_EDIT_TITLE]: "Изменение названия задачи",
   [PERMISSIONS.TASK_EDIT_DESCRIPTION]: "Изменение описания задачи",
   [PERMISSIONS.TASK_EDIT_PRIORITY]: "Изменение приоритета",
+  [PERMISSIONS.TASK_ASSIGN_DESIGNER]: "Добавить исполнителем дизайнера",
+  [PERMISSIONS.TASK_ASSIGN]: "Назначение исполнителя",
   [PERMISSIONS.TASK_EDIT_ASSIGNEE]: "Назначение исполнителя",
   [PERMISSIONS.TASK_EDIT_DUEDATE]: "Редактирование дедлайна",
   [PERMISSIONS.TASK_EDIT_HOURS]: "Редактирование часов",
@@ -280,9 +283,9 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         // Обновляем оригинальное состояние после успешного сохранения
         setOriginalRoles(JSON.parse(JSON.stringify(roles)));
         setHasChanges(false);
-        alert("Изменения успешно сохранены!");
+        toast.success("Изменения успешно сохранены!");
       } else {
-        alert(
+        toast.error(
           "Произошла ошибка при сохранении. Некоторые изменения могли не сохраниться."
         );
         // Перезагружаем данные с сервера
@@ -290,7 +293,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       }
     } catch (err) {
       console.error("saveChanges error:", err);
-      alert("Ошибка при сохранении изменений");
+      toast.error("Ошибка при сохранении изменений");
       // Перезагружаем данные с сервера
       await load();
     } finally {
@@ -328,7 +331,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       // Перезагружаем данные после создания новой роли
       await load();
     } else {
-      alert("Не удалось создать роль");
+      toast.error("Не удалось создать роль");
     }
   };
 
@@ -337,7 +340,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
     if (!role) return;
 
     if (role.name === "Admin") {
-      alert("Нельзя удалить роль администратора");
+      toast.error("Нельзя удалить роль администратора");
       return;
     }
 
@@ -358,7 +361,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       const json = await res.json();
       if (!res.ok || !json.success) {
         console.error("Delete role failed:", json);
-        alert("Ошибка при удалении роли: " + (json?.error || res.status));
+        toast.error("Ошибка при удалении роли: " + (json?.error || res.status));
         return;
       }
 
@@ -366,7 +369,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       await load();
     } catch (err) {
       console.error("Failed to delete role:", err);
-      alert("Ошибка сети при удалении роли");
+      toast.error("Ошибка сети при удалении роли");
     } finally {
       setLoading(false);
     }

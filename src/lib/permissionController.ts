@@ -298,6 +298,25 @@ export async function hasPermission(
           boardId
         );
 
+        if (
+          permissionKey === "task.assign" ||
+          permissionKey === "task.assign.designer"
+        ) {
+          const rolePermissions = permissions || [];
+          if (
+            rolePermissions.includes("task.full") ||
+            rolePermissions.includes("task.assign") ||
+            rolePermissions.includes("task.assign.designer")
+          ) {
+            console.log(`✅ hasPermission: ${permissionKey} granted by role`);
+            return true;
+          }
+          console.log(
+            `❌ hasPermission: ${permissionKey} denied for user ${userId}`
+          );
+          return false;
+        }
+
         // ✅ Разрешаем, если есть либо полный доступ к задачам, либо отдельное право на создание
         if (
           rolePermissions.includes("task.full") ||

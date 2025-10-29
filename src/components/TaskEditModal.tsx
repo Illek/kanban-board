@@ -15,6 +15,7 @@ import {
   PlusIcon,
 } from "@heroicons/react/24/outline";
 import { RichTextEditor } from "./RichTextEditor";
+import { toast } from "react-hot-toast";
 
 interface CustomField {
   id: string;
@@ -161,7 +162,7 @@ export function TaskEditModal({
         }
       } catch (error) {
         console.error("Ошибка загрузки:", error);
-        alert("Не удалось загрузить данные задачи");
+        toast.error("Не удалось загрузить данные задачи");
       } finally {
         setLoading(false);
       }
@@ -324,7 +325,7 @@ export function TaskEditModal({
 
   async function handleDelete() {
     if (!canDelete) {
-      alert("У вас нет прав на удаление задач.");
+      toast.error("У вас нет прав на удаление задач.");
       return;
     }
 
@@ -348,14 +349,14 @@ export function TaskEditModal({
 
       if (json.success) {
         if (onDeleted) onDeleted(taskId);
-        alert("Задача удалена");
+        toast.success("Задача удалена");
         onClose();
       } else {
-        alert(json.message || "Не удалось удалить задачу");
+        toast.error(json.message || "Не удалось удалить задачу");
       }
     } catch (err) {
       console.error(err);
-      alert("Ошибка при удалении");
+      toast.error("Ошибка при удалении");
     } finally {
       setIsDeleting(false);
     }
@@ -397,14 +398,14 @@ export function TaskEditModal({
 
       if (json.success) {
         if (onUpdated) onUpdated(json.data);
-        alert("Задача успешно обновлена!");
+        toast.success("Задача успешно обновлена!");
         onClose();
       } else {
-        alert(json.message || "Не удалось сохранить задачу");
+        toast.error(json.message || "Не удалось сохранить задачу");
       }
     } catch (error) {
       console.error("Ошибка сохранения:", error);
-      alert("Произошла ошибка при сохранении");
+      toast.error("Произошла ошибка при сохранении");
     } finally {
       setSaving(false);
     }
