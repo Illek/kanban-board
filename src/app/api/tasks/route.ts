@@ -68,7 +68,7 @@ export async function GET(
  * POST /api/tasks
  * - Создание задачи. Обязательные: title, boardId, columnId, createdBy
  * - Проверка прав: hasPermission(createdBy, boardId, "task.create")
- * ⚠️ ВАЖНО: progress НЕ сохраняется - он вычисляется автоматически на фронтенде
+ * ✅ ИСПРАВЛЕНО: Правильная обработка тегов и удалён progress
  */
 export async function POST(
   request: NextRequest
@@ -108,7 +108,7 @@ export async function POST(
       priority = TaskPriority.MEDIUM,
       columnId,
       assigneeId,
-      tags = [],
+      tags,
       dueDate,
       estimatedHours,
     } = body;
@@ -171,6 +171,31 @@ export async function POST(
       }
     }
 
+    // ✅ ИСПРАВЛЕНО: Правильная обработка тегов
+    let processedTags: string;
+
+    if (!tags || (Array.isArray(tags) && tags.length === 0)) {
+      // Если тегов нет - сохраняем пустой массив
+      processedTags = JSON.stringify([]);
+    } else if (Array.isArray(tags)) {
+      // Если пришёл массив - очищаем и сохраняем
+      const cleanTags = tags
+        .map(t => String(t).trim())
+        .filter(t => t.length > 0);
+      processedTags = JSON.stringify(cleanTags);
+    } else if (typeof tags === "string") {
+      // Если пришла строка - парсим через запятую
+      const cleanTags = tags
+        .split(",")
+        .map(t => t.trim())
+        .filter(t => t.length > 0);
+      processedTags = JSON.stringify(cleanTags);
+    } else {
+      processedTags = JSON.stringify([]);
+    }
+
+    console.log("📝 Creating task with tags:", processedTags);
+
     // Позиция в колонке (append)
     const lastTask = await prisma.task.findFirst({
       where: { columnId },
@@ -188,19 +213,24 @@ export async function POST(
         columnId,
         assigneeId: assigneeId || null,
         createdBy,
-        tags: Array.isArray(tags) ? JSON.stringify(tags) : JSON.stringify([]),
+        tags: processedTags,
         customFields: body.customFields
           ? JSON.stringify(body.customFields)
           : JSON.stringify([]),
         complexity:
           typeof body.complexity !== "undefined" ? body.complexity : null,
-        // ⚠️ progress НЕ сохраняем - он вычисляется на фронтенде
         dueDate: dueDate ? new Date(dueDate) : null,
         estimatedHours:
           typeof estimatedHours !== "undefined" ? estimatedHours : null,
         position,
       },
+      include: {
+        creator: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+      },
     });
+
+    console.log("✅ Task created with tags:", newTask.tags);
 
     return NextResponse.json(
       { success: true, data: newTask, message: "Задача создана успешно" },
@@ -219,6 +249,7 @@ export async function POST(
  * PUT /api/tasks
  * - Обновление позиций задач (drag & drop)
  * - Ожидается body: { updates: [{ id, columnId, position }, ...] }
+ * ✅ ИСПРАВЛЕНО: Убран progress из обновлений
  */
 export async function PUT(
   request: NextRequest
@@ -287,14 +318,14 @@ export async function PUT(
       }
 
       try {
-        // 🔹 Формируем объект обновлений (БЕЗ progress)
+        // ✅ Формируем объект обновлений БЕЗ progress
         const updateData: any = {
           columnId: upd.columnId,
           position: upd.position,
           status: column.status,
         };
 
-        // 🔹 Кастомные поля и сложность
+        // Кастомные поля и сложность
         if (upd.customFields !== undefined) {
           updateData.customFields = Array.isArray(upd.customFields)
             ? JSON.stringify(upd.customFields)
@@ -303,11 +334,14 @@ export async function PUT(
         if (upd.complexity !== undefined) {
           updateData.complexity = upd.complexity;
         }
-        // ⚠️ progress НЕ обновляем - он вычисляется на фронтенде
 
         const updated = await prisma.task.update({
           where: { id: upd.id },
           data: updateData,
+          include: {
+            creator: { select: { id: true, name: true } },
+            assignee: { select: { id: true, name: true } },
+          },
         });
 
         updatedTasks.push(updated);

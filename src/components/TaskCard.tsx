@@ -1,7 +1,7 @@
 "use client";
 
 import { Task, User, TaskPriority } from "@/types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TaskEditModal } from "./TaskEditModal";
 import { TaskView } from "./TaskView";
 import {
@@ -36,6 +36,11 @@ export function TaskCard({
   const [isDragging, setIsDragging] = useState(false);
   const { canEdit, canEditOwnTasks } = usePermissions(currentUser?.id);
 
+  // ✅ КРИТИЧНО: Синхронизируем localTask с входящим task prop
+  useEffect(() => {
+    setLocalTask(task);
+  }, [task]);
+
   // Проверяем, может ли пользователь редактировать эту задачу
   const canEditThisTask =
     canEdit ||
@@ -62,7 +67,9 @@ export function TaskCard({
     setIsDragging(false);
   };
 
+  // ✅ ИСПРАВЛЕНО: Обновляем localTask при обновлении через модалку
   const handleTaskUpdated = (updatedTask: Task) => {
+    console.log("📝 Task updated in card:", updatedTask);
     setLocalTask(updatedTask);
   };
 
@@ -272,11 +279,14 @@ export function TaskCard({
               )}
             </div>
 
-            {/* Прогресс времени - используем новый компонент */}
-            {task.dueDate && task.createdAt && (
+            {/* ✅ ИСПРАВЛЕНО: Используем localTask для прогресс-бара с уникальным key */}
+            {localTask.dueDate && localTask.createdAt && (
               <TimeProgressBar
-                createdAt={task.createdAt}
-                dueDate={task.dueDate}
+                key={`progress-${localTask.id}-${new Date(
+                  localTask.dueDate
+                ).getTime()}`}
+                createdAt={localTask.createdAt}
+                dueDate={localTask.dueDate}
                 variant="compact"
                 showLabel={true}
               />

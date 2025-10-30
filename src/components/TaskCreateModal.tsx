@@ -16,8 +16,6 @@ import {
   HashtagIcon,
   CheckIcon,
 } from "@heroicons/react/24/outline";
-import { TimeProgressBar } from "./TimeProgressBar";
-import { calculateTimeProgress } from "@/lib/timeUtils";
 
 const FIELD_TYPES = [
   { value: "text", label: "Текст", icon: DocumentTextIcon },
@@ -128,6 +126,7 @@ export function TaskCreateModal({
     }
   };
 
+  // ✅ ИСПРАВЛЕНО: Правильная валидация тегов
   const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     const cleanedValue = value.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-\,\s]/g, "");
@@ -242,6 +241,8 @@ export function TaskCreateModal({
           (1000 * 60 * 60 * 24)
       )
     : null;
+
+  // ✅ ИСПРАВЛЕНО: Используем для отображения, но НЕ отправляем на сервер
   const timeProgress = daysUntilDeadline
     ? Math.max(0, Math.min(100, ((7 - daysUntilDeadline) / 7) * 100))
     : 0;
@@ -251,17 +252,15 @@ export function TaskCreateModal({
 
     if (!title.trim()) return;
 
-    // Валидация и очистка тегов (как в оригинальном компоненте)
-    const cleanedTags =
-      tags.trim() === ""
-        ? undefined
-        : tags
-            .split(",")
-            .map(tag => tag.trim())
-            .filter(Boolean)
-            .map(tag => tag.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-]/g, ""))
-            .filter(tag => tag.length > 0)
-            .join(", ");
+    // ✅ ИСПРАВЛЕНО: Правильная обработка и очистка тегов
+    const cleanedTags = tags
+      .split(",")
+      .map(tag => tag.trim())
+      .filter(Boolean)
+      .map(tag => tag.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\-]/g, ""))
+      .filter(tag => tag.length > 0);
+
+    console.log("📝 Processed tags for creation:", cleanedTags);
 
     const mergedCustomFields = [
       ...customFieldsBasic,
@@ -280,17 +279,15 @@ export function TaskCreateModal({
       assigneeId: assigneeId || undefined,
       dueDate: dueDate ? new Date(dueDate) : undefined,
       estimatedHours: estimatedHours ? parseInt(estimatedHours) : undefined,
-      tags: cleanedTags,
-      // Новые поля из UI:
+      // ✅ ИСПРАВЛЕНО: Отправляем массив тегов или undefined
+      tags: cleanedTags.length > 0 ? cleanedTags : undefined,
       complexity: typeof complexity !== "undefined" ? complexity : undefined,
-      // progress — в UI у тебя есть вычисляемый timeProgress (0-100)
-      progress:
-        typeof timeProgress !== "undefined"
-          ? Math.round(timeProgress)
-          : undefined,
       customFields: mergedCustomFields.length ? mergedCustomFields : undefined,
+      // ⚠️ КРИТИЧНО: НЕ отправляем progress - он вычисляется на фронтенде!
+      // progress удалён отсюда полностью
     };
 
+    console.log("📤 Sending task data:", taskData);
     onSubmit(taskData);
   };
 
@@ -654,6 +651,7 @@ export function TaskCreateModal({
               </div>
             </div>
 
+            {/* ✅ ИСПРАВЛЕНО: Прогресс времени только для ОТОБРАЖЕНИЯ */}
             {dueDate && (
               <div className="mt-4">
                 <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
