@@ -68,6 +68,7 @@ export async function GET(
  * POST /api/tasks
  * - Создание задачи. Обязательные: title, boardId, columnId, createdBy
  * - Проверка прав: hasPermission(createdBy, boardId, "task.create")
+ * ⚠️ ВАЖНО: progress НЕ сохраняется - он вычисляется автоматически на фронтенде
  */
 export async function POST(
   request: NextRequest
@@ -145,7 +146,7 @@ export async function POST(
       );
     }
 
-    // Если указан исполнитель — проверяем его существование и (опционально) право назначения
+    // Если указан исполнитель — проверяем его существование и право назначения
     if (assigneeId) {
       const assignee = await prisma.user.findUnique({
         where: { id: assigneeId },
@@ -156,7 +157,6 @@ export async function POST(
           { status: 404 }
         );
       }
-      // Опционально: проверка права на назначение (task.assign или task.assign.designer)
       const canAssign = await hasPermission(createdBy, boardId, "task.assign");
       const canAssignDesigner = await hasPermission(
         createdBy,
@@ -164,7 +164,6 @@ export async function POST(
         "task.assign.designer"
       );
       if (!canAssign && !canAssignDesigner) {
-        // Если у роли нет права назначать — запретим назначение при создании
         return NextResponse.json(
           { success: false, error: "Недостаточно прав назначать исполнителя" },
           { status: 403 }
@@ -178,8 +177,6 @@ export async function POST(
       orderBy: { position: "desc" },
     });
     const position = lastTask ? lastTask.position + 1 : 0;
-
-    // ✅ УБРАНА ДУБЛИРУЮЩАЯ ПРОВЕРКА allowedCreate - она уже была выше
 
     const newTask = await prisma.task.create({
       data: {
@@ -197,7 +194,7 @@ export async function POST(
           : JSON.stringify([]),
         complexity:
           typeof body.complexity !== "undefined" ? body.complexity : null,
-        progress: typeof body.progress !== "undefined" ? body.progress : null,
+        // ⚠️ progress НЕ сохраняем - он вычисляется на фронтенде
         dueDate: dueDate ? new Date(dueDate) : null,
         estimatedHours:
           typeof estimatedHours !== "undefined" ? estimatedHours : null,
@@ -222,9 +219,6 @@ export async function POST(
  * PUT /api/tasks
  * - Обновление позиций задач (drag & drop)
  * - Ожидается body: { updates: [{ id, columnId, position }, ...] }
- * - Проверки прав:
- *    * userId берём из x-user-id; если нет — 400
- *    * для каждой записи: проверяем, что колонка существует, получаем её boardId и проверяем hasPermission(userId, boardId, "task.edit")
  */
 export async function PUT(
   request: NextRequest
@@ -260,7 +254,6 @@ export async function PUT(
         continue;
       }
 
-      // Получаем колонку и её boardId
       const column = await prisma.column.findUnique({
         where: { id: upd.columnId },
       });
@@ -272,11 +265,9 @@ export async function PUT(
       }
 
       const boardId = column.boardId;
-      // Проверяем право редактирования задач на этой доске
       const canEdit = await hasPermission(userId, boardId, "task.edit");
       const canEditOwn = await hasPermission(userId, boardId, "task.edit.own");
 
-      // Если нет права редактировать глобально — нужно проверить владельца задачи (createdBy)
       if (!canEdit) {
         const existing = await prisma.task.findUnique({
           where: { id: upd.id },
@@ -296,14 +287,14 @@ export async function PUT(
       }
 
       try {
-        // 🔹 Формируем объект обновлений
+        // 🔹 Формируем объект обновлений (БЕЗ progress)
         const updateData: any = {
           columnId: upd.columnId,
           position: upd.position,
           status: column.status,
         };
 
-        // 🔹 Новые поля
+        // 🔹 Кастомные поля и сложность
         if (upd.customFields !== undefined) {
           updateData.customFields = Array.isArray(upd.customFields)
             ? JSON.stringify(upd.customFields)
@@ -312,9 +303,7 @@ export async function PUT(
         if (upd.complexity !== undefined) {
           updateData.complexity = upd.complexity;
         }
-        if (upd.progress !== undefined) {
-          updateData.progress = upd.progress;
-        }
+        // ⚠️ progress НЕ обновляем - он вычисляется на фронтенде
 
         const updated = await prisma.task.update({
           where: { id: upd.id },

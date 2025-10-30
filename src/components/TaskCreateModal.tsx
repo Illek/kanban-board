@@ -16,6 +16,8 @@ import {
   HashtagIcon,
   CheckIcon,
 } from "@heroicons/react/24/outline";
+import { TimeProgressBar } from "./TimeProgressBar";
+import { calculateTimeProgress } from "@/lib/timeUtils";
 
 const FIELD_TYPES = [
   { value: "text", label: "Текст", icon: DocumentTextIcon },

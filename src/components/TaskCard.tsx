@@ -11,6 +11,7 @@ import {
   PencilIcon,
 } from "@heroicons/react/24/outline";
 import { usePermissions } from "@/hooks/usePermissions";
+import { TimeProgressBar } from "./TimeProgressBar";
 
 interface TaskCardProps {
   task: Task;
@@ -36,7 +37,6 @@ export function TaskCard({
   const { canEdit, canEditOwnTasks } = usePermissions(currentUser?.id);
 
   // Проверяем, может ли пользователь редактировать эту задачу
-  // use createdBy (Prisma scalar) или relation creator?.id в fallback
   const canEditThisTask =
     canEdit ||
     (canEditOwnTasks &&
@@ -53,12 +53,9 @@ export function TaskCard({
   const assignee = users.find(user => user.id === localTask.assigneeId);
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
-    // Устанавливаем данные для переноса
     e.dataTransfer.setData("text/plain", task.id);
-    // Устанавливаем эффект копирования
     e.dataTransfer.effectAllowed = "move";
     setIsDragging(true);
-    // setTimeout(() => setIsDragging(true), 0.3);
   };
 
   const handleDragEnd = () => {
@@ -138,7 +135,6 @@ export function TaskCard({
         }
       }
 
-      // Безопасно приводим к строке — если val = null/undefined -> ""
       const sval = val == null ? "" : String(val);
 
       if (sval.indexOf(",") >= 0) {
@@ -275,6 +271,16 @@ export function TaskCard({
                 </div>
               )}
             </div>
+
+            {/* Прогресс времени - используем новый компонент */}
+            {task.dueDate && task.createdAt && (
+              <TimeProgressBar
+                createdAt={task.createdAt}
+                dueDate={task.dueDate}
+                variant="compact"
+                showLabel={true}
+              />
+            )}
 
             {isOverdue && (
               <div className="text-xs text-red-500 font-medium">Просрочено</div>

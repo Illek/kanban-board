@@ -16,6 +16,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { RichTextEditor } from "./RichTextEditor";
 import { toast } from "react-hot-toast";
+import { TimeProgressBar } from "./TimeProgressBar";
 
 interface CustomField {
   id: string;
@@ -63,7 +64,6 @@ export function TaskEditModal({
   const [dueDate, setDueDate] = useState<string>("");
   const [estimatedHours, setEstimatedHours] = useState<string>("");
   const [complexity, setComplexity] = useState(0);
-  const [progress, setProgress] = useState(0);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [showAddFieldMenu, setShowAddFieldMenu] = useState(false);
 
@@ -141,7 +141,6 @@ export function TaskEditModal({
           );
           setEstimatedHours(taskData.estimatedHours?.toString() || "");
           setComplexity(taskData.complexity || 0);
-          setProgress(taskData.progress || 0);
 
           // Парсим кастомные поля
           if (taskData.customFields) {
@@ -170,9 +169,6 @@ export function TaskEditModal({
   }, [taskId, currentUser.id]);
 
   // === ИСПРАВЛЕННАЯ ПРОВЕРКА ПРАВ ===
-  // Используем ключи из EffectivePermissions (canDelete, canEdit и т.д.)
-  // а не строковые ключи permission keys (task.delete, task.edit)
-
   const canFullAccess =
     permissions.canEdit && permissions.canDelete && permissions.canCreateTasks;
 
@@ -193,8 +189,6 @@ export function TaskEditModal({
     permissions.canEditTaskHours || permissions.canEdit || false;
   const canEditTags =
     permissions.canEditTaskTags || permissions.canEdit || false;
-  const canEditProgress =
-    permissions.canEditProgress || permissions.canEdit || false;
 
   const addCustomField = (type: string) => {
     const newField: CustomField = {
@@ -383,7 +377,7 @@ export function TaskEditModal({
         dueDate: dueDate || null,
         estimatedHours: estimatedHours ? parseInt(estimatedHours) : null,
         complexity: typeof complexity !== "undefined" ? complexity : null,
-        progress: typeof progress !== "undefined" ? progress : null,
+        // ⚠️ progress НЕ отправляем - он вычисляется автоматически
         customFields: customFields.length ? customFields : null,
         editorId: currentUser?.id || null,
       };
@@ -609,7 +603,7 @@ export function TaskEditModal({
                       type="button"
                       onClick={() => setComplexity(star)}
                       className="p-1 transition-transform hover:scale-110"
-                      disabled={!canEditProgress}
+                      disabled={!canEditTitle}
                     >
                       <StarIcon
                         className={`w-8 h-8 ${
@@ -623,22 +617,20 @@ export function TaskEditModal({
                 </div>
               </div>
 
-              {/* Прогресс */}
-              {canEditProgress && (
+              {/* Прогресс времени - только для просмотра */}
+              {task?.dueDate && task?.createdAt && (
                 <div className="task-form-group">
                   <label className="task-form-label">
+                    <ClockIcon className="task-form-icon" />
                     <span className="task-form-label-text">
-                      Прогресс: {progress}%
+                      Прогресс времени до дедлайна
                     </span>
                   </label>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={progress}
-                    onChange={e => setProgress(parseInt(e.target.value))}
-                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                    disabled={!canEditProgress}
+                  <TimeProgressBar
+                    createdAt={task.createdAt}
+                    dueDate={task.dueDate}
+                    variant="full"
+                    showLabel={true}
                   />
                 </div>
               )}
