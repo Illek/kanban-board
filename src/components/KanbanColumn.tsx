@@ -4,7 +4,9 @@ import React, { useState } from "react";
 import { Column, Task, User } from "@/types";
 import { TaskCard } from "./TaskCard";
 import { PlusIcon } from "@heroicons/react/24/outline";
-import { usePermissions } from "@/hooks/usePermissions";
+// [PERMISSIONS] Используем централизованную систему прав
+import { usePermissionsClient } from "@/lib/permissionsClient";
+import { PermissionGate } from "./PermissionGate";
 
 interface KanbanColumnProps {
   column: Column;
@@ -40,9 +42,8 @@ export function KanbanColumn({
     new Set(tasks.map(t => t.id))
   );
 
-  const { canCreateTasks, canRenameColumns, canDeleteColumns } = usePermissions(
-    currentUser?.id
-  );
+  // [PERMISSIONS] Централизованная проверка прав через контекст
+  const { has, loaded } = usePermissionsClient();
 
   // Отслеживаем новые задачи для анимации появления
   React.useEffect(() => {
@@ -137,7 +138,8 @@ export function KanbanColumn({
   };
 
   const handleDoubleClick = () => {
-    if (canRenameColumns) {
+    // [PERMISSIONS] Проверяем право на переименование колонок
+    if (loaded && has("column.rename")) {
       setIsEditing(true);
     }
   };
@@ -240,7 +242,8 @@ export function KanbanColumn({
           </div>
 
           <div className="flex items-center gap-2 ml-2">
-            {canDeleteColumns && (
+            {/* [PERMISSIONS] Кнопка удаления колонки - только если есть право */}
+            <PermissionGate permission="column.delete">
               <button
                 onClick={handleDeleteColumn}
                 className="btn-icon text-red-600 hover:text-red-800 transition-all duration-200 hover:scale-110"
@@ -258,7 +261,8 @@ export function KanbanColumn({
                   />
                 </svg>
               </button>
-            )}
+            </PermissionGate>
+
             <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600 transition-all duration-200">
               {tasks.length}
             </span>
@@ -308,8 +312,8 @@ export function KanbanColumn({
           )}
         </div>
 
-        {/* Кнопка добавления задачи */}
-        {canCreateTasks && (
+        {/* [PERMISSIONS] Кнопка добавления задачи - только если есть право */}
+        <PermissionGate permission="task.create">
           <button
             onClick={onCreateTask}
             className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200 flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-[0.98]"
@@ -317,7 +321,7 @@ export function KanbanColumn({
             <PlusIcon className="w-5 h-5 transition-transform duration-200 group-hover:rotate-90" />
             <span>Добавить задачу</span>
           </button>
-        )}
+        </PermissionGate>
       </div>
     </div>
   );

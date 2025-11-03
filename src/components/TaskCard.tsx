@@ -1,7 +1,7 @@
 "use client";
 
 import { Task, User, TaskPriority } from "@/types";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { TaskEditModal } from "./TaskEditModal";
 import { TaskView } from "./TaskView";
 import {
@@ -10,7 +10,9 @@ import {
   CalendarIcon,
   PencilIcon,
 } from "@heroicons/react/24/outline";
-import { usePermissions } from "@/hooks/usePermissions";
+// [PERMISSIONS] Используем централизованную систему прав
+import { usePermissionsClient } from "@/lib/permissionsClient";
+import { PermissionGate } from "./PermissionGate";
 import { TimeProgressBar } from "./TimeProgressBar";
 
 interface TaskCardProps {
@@ -34,19 +36,35 @@ export function TaskCard({
   const [isViewing, setIsViewing] = useState(false);
   const [localTask, setLocalTask] = useState(task);
   const [isDragging, setIsDragging] = useState(false);
-  const { canEdit, canEditOwnTasks } = usePermissions(currentUser?.id);
+
+  // [PERMISSIONS] Централизованная проверка прав через контекст
+  const { has, loaded } = usePermissionsClient();
 
   // ✅ КРИТИЧНО: Синхронизируем localTask с входящим task prop
   useEffect(() => {
     setLocalTask(task);
   }, [task]);
 
-  // Проверяем, может ли пользователь редактировать эту задачу
-  const canEditThisTask =
-    canEdit ||
-    (canEditOwnTasks &&
-      (task.createdBy === currentUser?.id ||
-        task.creator?.id === currentUser?.id));
+  // [PERMISSIONS] Проверяем, может ли пользователь редактировать эту задачу
+  const canEditThisTask = useMemo(() => {
+    if (!loaded) return false;
+
+    // task.full дает полные права на все операции с задачами
+    if (has("task.full")) return true;
+
+    // Проверяем общее право на редактирование задач
+    if (has("task.edit")) return true;
+
+    // Проверяем право на редактирование только своих задач
+    if (has("task.edit.own")) {
+      const isCreator =
+        task.createdBy === currentUser?.id ||
+        task.creator?.id === currentUser?.id;
+      return isCreator;
+    }
+
+    return false;
+  }, [loaded, has, task.createdBy, task.creator?.id, currentUser?.id]);
 
   const handleCardClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest("button")) {
@@ -185,7 +203,7 @@ export function TaskCard({
               {localTask.title}
             </h4>
 
-            {/* Кнопка редактирования - только для пользователей с правами */}
+            {/* [PERMISSIONS] Кнопка редактирования - только для пользователей с правами */}
             {canEditThisTask && (
               <button
                 onClick={e => {

@@ -10,6 +10,8 @@ import { AdminRolePanel } from "@/components/AdminRolePanel";
 import { AdminUsersPanel } from "@/components/AdminUsersPanel";
 import { AuthForm } from "@/components/AuthForm";
 import { usePermissions } from "@/hooks/usePermissions";
+import { logoutUser } from "@/lib/authHelpers";
+import { PermissionsDebug } from "@/components/PermissionsDebug";
 
 export default function Home() {
   const [boards, setBoards] = useState<Board[]>([]);
@@ -405,6 +407,8 @@ export default function Home() {
                   Материалы
                 </button>
 
+                <PermissionsDebug />
+
                 {/* Показ кнопки "Роли и права" — если админ или имеет право role.manage */}
                 {(isAdmin || !!canManageRoles) && (
                   <button
@@ -455,7 +459,10 @@ export default function Home() {
                 />
               )}
               <button
-                onClick={handleLogout}
+                onClick={() => {
+                  logoutUser(); // Очистит и пользователя, и права
+                  window.location.href = "/login";
+                }}
                 className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 Выйти

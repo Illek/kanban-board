@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
+import { loginUser } from "@/lib/authHelpers";
 
 interface AuthFormProps {
   onSuccess?: () => void;
@@ -97,7 +98,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
 
       if (data.success) {
         // Сохраняем пользователя в localStorage
-        localStorage.setItem("currentUser", JSON.stringify(data.user));
+        loginUser(data.user);
         onSuccess?.();
       } else {
         setError(data.error || "Произошла ошибка");

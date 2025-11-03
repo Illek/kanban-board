@@ -1,7 +1,9 @@
+// src/app/layout.tsx
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import { Providers } from "./providers"; // ✅ Клиентский провайдер
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -19,7 +21,8 @@ export default function RootLayout({
   return (
     <html lang="ru">
       <body className={inter.className}>
-        {children}
+        {/* ✅ Провайдер прав - автоматически получает userId из localStorage */}
+        <Providers>{children}</Providers>
         <Toaster position="bottom-right" />
       </body>
     </html>
