@@ -41,16 +41,40 @@ export default function Home() {
 
   const handleAuthSuccess = () => {
     const savedUser = localStorage.getItem("currentUser");
+    console.log("🔐 handleAuthSuccess called, savedUser:", savedUser);
+
     if (savedUser) {
-      const parsedUser = JSON.parse(savedUser);
-      setCurrentUser(parsedUser);
-      setIsAuthenticated(true);
-      loadInitialData();
+      try {
+        const parsedUser = JSON.parse(savedUser);
+        console.log("✅ Parsed user:", parsedUser);
+
+        if (parsedUser && parsedUser.id) {
+          setCurrentUser(parsedUser);
+          setIsAuthenticated(true);
+
+          // ⏱️ Небольшая задержка для загрузки прав
+          setTimeout(() => {
+            console.log("📊 Loading initial data after auth...");
+            loadInitialData();
+          }, 100);
+        } else {
+          console.error("❌ Parsed user has no id:", parsedUser);
+        }
+      } catch (error) {
+        console.error("❌ Error parsing savedUser:", error);
+      }
+    } else {
+      console.error("❌ No savedUser found in localStorage");
     }
   };
 
+  // Также обновите handleLogout для очистки кэша прав:
   const handleLogout = () => {
-    localStorage.removeItem("currentUser");
+    console.log("🚪 Logging out...");
+
+    // Используем helper для очистки
+    logoutUser(); // Это очистит и currentUser, и права
+
     setCurrentUser(null);
     setIsAuthenticated(false);
     setBoards([]);
@@ -58,6 +82,8 @@ export default function Home() {
     setColumns([]);
     setTasks([]);
     setUsers([]);
+
+    console.log("✅ Logout complete");
   };
 
   // === Инициализация ===

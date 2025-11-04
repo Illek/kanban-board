@@ -36,22 +36,107 @@ export const PermissionsProvider: React.FC<{ children: React.ReactNode }> = ({
   async function fetchAndStore() {
     setLoaded(false);
     try {
-      const json = await apiFetch("/api/permissions");
-      // ожидаем { permissions: string[] }
-      const granted: string[] = Array.isArray(json?.permissions)
-        ? json.permissions
-        : [];
-      const rec: PermissionsRecord = {};
+      // --- 1) Попробуем получить userId из localStorage (популярные ключи) ---
+      let rawUser = null;
+      const keysToTry = ["currentUser", "savedUser", "user", "authUser"];
+      for (const k of keysToTry) {
+        try {
+          const v = localStorage.getItem(k);
+          if (v) {
+            rawUser = v;
+            break;
+          }
+        } catch {}
+      }
+
+      // fallback: иногда auth сохраняет только id under 'userId'
+      if (!rawUser) {
+        try {
+          const uid = localStorage.getItem("userId");
+          if (uid) {
+            rawUser = JSON.stringify({ id: uid });
+          }
+        } catch {}
+      }
+
+      const parsed = rawUser ? JSON.parse(rawUser) : null;
+      const userId = parsed?.id || parsed?.userId || null;
+
+      if (!userId) {
+        console.warn(
+          "PermissionsProvider: no userId found in localStorage, skipping permissions fetch"
+        );
+        // set empty permissions and mark as loaded to avoid indefinite loading
+        setPermissions({});
+        setLoaded(true);
+        return;
+      }
+
+      // --- 2) Вызвать API с userId в query (route ожидает userId) ---
+      const url = `/api/permissions?userId=${encodeURIComponent(userId)}`;
+      const json = await apiFetch(url);
+
+      let granted: string[] = [];
+
+      if (Array.isArray(json?.permissions)) {
+        granted = json.permissions;
+      } else if (json?.success && Array.isArray(json?.data)) {
+        granted = json.data;
+      } else if (json?.success && json?.data && typeof json.data === "object") {
+        granted = Object.entries(json.data)
+          .filter(([_, v]) => v)
+          .map(([k]) => {
+            // ✅ Приводим ключи к системному формату
+            switch (k) {
+              case "canCreateTasks":
+              case "canCreate":
+                return "task.create";
+              case "canEdit":
+              case "canEditOwnTasks":
+              case "canEditFields":
+                return "task.edit";
+              case "canDelete":
+              case "canDeleteTasks":
+                return "task.delete";
+              case "canManageColumns":
+              case "canCreateColumns":
+              case "canDeleteColumns":
+              case "canRenameColumns":
+                return "column.create";
+              case "canCreateBoards":
+              case "canDeleteBoards":
+              case "canAccessAdmin":
+                return "board.view";
+              case "canManageUsers":
+              case "canManageRoles":
+                return "admin.manage";
+              default:
+                return k; // оставляем как есть, если неизвестно
+            }
+          });
+      } else if (Array.isArray(json)) {
+        granted = json;
+      } else {
+        console.warn(
+          "PermissionsProvider: unexpected /api/permissions response",
+          json
+        );
+      }
+
+      const rec: Record<string, true> = {};
       granted.forEach(p => (rec[p] = true));
       setPermissions(rec);
+
+      // кэшируем в localStorage
       try {
         localStorage.setItem(
           STORAGE_KEY,
           JSON.stringify({ ts: Date.now(), permissions: granted })
         );
       } catch {}
-    } catch (err) {
+    } catch (err: any) {
       console.error("PermissionsProvider fetch error:", err);
+      // на ошибке ставим loaded=true, чтобы UI не зависал
       setPermissions({});
     } finally {
       setLoaded(true);

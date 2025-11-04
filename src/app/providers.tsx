@@ -24,13 +24,15 @@ export function Providers({ children }: { children: ReactNode }) {
           return null;
         }
 
+        console.log("📦 Found currentUser string:", currentUserStr);
+
         const currentUser = JSON.parse(currentUserStr);
         const id = currentUser?.id || null;
 
         if (id) {
-          console.log("✅ Found userId:", id);
+          console.log("✅ Extracted userId from currentUser:", id);
         } else {
-          console.log("⚠️ currentUser exists but no id field");
+          console.log("⚠️ currentUser exists but no id field:", currentUser);
         }
 
         return id;
@@ -42,6 +44,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
     // Получаем userId при монтировании
     const id = getCurrentUserId();
+    console.log("🔵 Setting userId state to:", id);
     setUserId(id);
 
     // Слушаем изменения localStorage (когда пользователь логинится/разлогинивается)

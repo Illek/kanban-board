@@ -19,9 +19,22 @@ export async function apiFetch(
     json = null;
   }
 
+  // if (!res.ok) {
+  //   console.error("API error:", res.status, json);
+  //   throw new Error(json?.error || `Request failed (${res.status})`);
+  // }
+
   if (!res.ok) {
-    console.error("API error:", res.status, json);
-    throw new Error(json?.error || `Request failed (${res.status})`);
+    console.error("API error:", {
+      url,
+      status: res.status,
+      statusText: res.statusText,
+      body: json,
+    });
+    // попытка достать понятную ошибку
+    const errMsg =
+      json?.error || json?.message || `Request failed (${res.status})`;
+    throw new Error(errMsg);
   }
 
   return json;
