@@ -3,10 +3,10 @@
 import React, { useState } from "react";
 import { Column, Task, User } from "@/types";
 import { TaskCard } from "./TaskCard";
-import { PlusIcon } from "@heroicons/react/24/outline";
-// [PERMISSIONS] Используем централизованную систему прав
+import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { usePermissionsClient } from "@/lib/permissionsClient";
 import { PermissionGate } from "./PermissionGate";
+import { PERMISSIONS } from "@/lib/permissions";
 
 interface KanbanColumnProps {
   column: Column;
@@ -42,20 +42,18 @@ export function KanbanColumn({
     new Set(tasks.map(t => t.id))
   );
 
-  // [PERMISSIONS] Централизованная проверка прав через контекст
+  // ✅ Используем централизованную систему прав
   const { has, loaded } = usePermissionsClient();
 
   // Отслеживаем новые задачи для анимации появления
   React.useEffect(() => {
     const currentTaskIds = new Set(tasks.map(t => t.id));
-
     const addedIds = [...currentTaskIds].filter(
       id => !previousTaskIds.current.has(id)
     );
 
     if (addedIds.length > 0) {
       setNewTaskIds(new Set(addedIds));
-      // Убираем класс анимации через короткое время
       const timer = setTimeout(() => {
         setNewTaskIds(new Set());
       }, 600);
@@ -75,12 +73,10 @@ export function KanbanColumn({
       setDraggedOver(true);
     }
 
-    // Вычисляем позицию вставки с учетом высоты карточек
     const container = e.currentTarget as HTMLElement;
     const containerRect = container.getBoundingClientRect();
     const mouseY = e.clientY - containerRect.top;
 
-    // Находим позицию между карточками
     const cards = container.querySelectorAll("[data-task-card]");
     let newPosition = tasks.length;
 
@@ -95,14 +91,12 @@ export function KanbanColumn({
       }
     }
 
-    // Обновляем позицию только если она изменилась
     if (newPosition !== dropPosition) {
       setDropPosition(newPosition);
     }
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    // Проверяем, действительно ли мы покинули контейнер
     const rect = e.currentTarget.getBoundingClientRect();
     if (
       e.clientX < rect.left ||
@@ -138,8 +132,8 @@ export function KanbanColumn({
   };
 
   const handleDoubleClick = () => {
-    // [PERMISSIONS] Проверяем право на переименование колонок
-    if (loaded && has("column.rename")) {
+    // ✅ ИСПРАВЛЕНО: Проверяем право на переименование перед включением режима редактирования
+    if (loaded && has(PERMISSIONS.COLUMN_RENAME)) {
       setIsEditing(true);
     }
   };
@@ -242,24 +236,14 @@ export function KanbanColumn({
           </div>
 
           <div className="flex items-center gap-2 ml-2">
-            {/* [PERMISSIONS] Кнопка удаления колонки - только если есть право */}
-            <PermissionGate permission="column.delete">
+            {/* ✅ ИСПРАВЛЕНО: Кнопка удаления колонки через PermissionGate */}
+            <PermissionGate permission={PERMISSIONS.COLUMN_DELETE}>
               <button
                 onClick={handleDeleteColumn}
-                className="btn-icon text-red-600 hover:text-red-800 transition-all duration-200 hover:scale-110"
+                className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-all duration-200"
                 title="Удалить колонку"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    fill="#4b5563ff"
-                    d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
-                  />
-                </svg>
+                <TrashIcon className="w-5 h-5" />
               </button>
             </PermissionGate>
 
@@ -312,8 +296,8 @@ export function KanbanColumn({
           )}
         </div>
 
-        {/* [PERMISSIONS] Кнопка добавления задачи - только если есть право */}
-        <PermissionGate permission="task.create">
+        {/* ✅ ИСПРАВЛЕНО: Кнопка добавления задачи через PermissionGate */}
+        <PermissionGate permission={PERMISSIONS.TASK_CREATE}>
           <button
             onClick={onCreateTask}
             className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200 flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-[0.98]"

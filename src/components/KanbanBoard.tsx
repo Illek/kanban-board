@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Board, Column, Task, User, TaskPriority } from "@/types";
 import { KanbanColumn } from "./KanbanColumn";
 import { TaskCreateModal } from "./TaskCreateModal";
-import { usePermissions } from "@/hooks/usePermissions";
+import { PermissionGate } from "./PermissionGate";
+import { usePermissionsClient } from "@/lib/permissionsClient";
+import { PERMISSIONS } from "@/lib/permissions";
 
 // Палитра цветов для колонок
 const COLUMN_COLORS = [
@@ -31,7 +33,7 @@ interface KanbanBoardProps {
   onTaskDelete?: (taskId: string) => void;
   onColumnCreated?: (column: Column) => void;
   onColumnEdit?: (column: Column) => void;
-  onColumnDeleted?: (columnId: string) => void; // Изменено: onColumnDelete → onColumnDeleted
+  onColumnDeleted?: (columnId: string) => void;
   onBoardDeleted?: (boardId: string) => void;
 }
 
@@ -46,17 +48,13 @@ export function KanbanBoard({
   onTaskDelete,
   onColumnCreated,
   onColumnEdit,
-  onColumnDeleted, // Изменено: onColumnDelete → onColumnDeleted
+  onColumnDeleted,
   onBoardDeleted,
 }: KanbanBoardProps) {
-  // Получаем права на доску (используем canEdit как разрешение на изменение структуры доски)
-  const { canEdit } = usePermissions(
-    currentUser?.id ?? null,
-    board?.id ?? null
-  );
+  // [PERMISSIONS] Используем централизованную систему прав
+  const { has } = usePermissionsClient();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedColumn, setSelectedColumn] = useState<Column | null>(null);
-  const { canDelete } = usePermissions(currentUser?.id, board?.id);
 
   const handleCreateTask = (columnId: string) => {
     const column = columns.find(c => c.id === columnId);
@@ -115,8 +113,8 @@ export function KanbanBoard({
       return;
     }
 
-    // проверяем локально наличие права — хитрый быстрый файервол для UX
-    if (!canEdit) {
+    // [PERMISSIONS] Проверяем локально наличие права
+    if (!has(PERMISSIONS.COLUMN_CREATE)) {
       alert("У вас нет прав на создание колонок на этой доске.");
       return;
     }
@@ -133,7 +131,6 @@ export function KanbanBoard({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          // безопасный перенос actor-а в заголовке
           "x-user-id": currentUser.id,
         },
         body: JSON.stringify({
@@ -141,7 +138,7 @@ export function KanbanBoard({
           boardId: board.id,
           status: "TODO",
           color,
-          createdBy: currentUser.id, // на сервере часто ожидают createdBy/actorId
+          createdBy: currentUser.id,
         }),
       });
 
@@ -152,7 +149,6 @@ export function KanbanBoard({
         if (onColumnCreated) onColumnCreated(json.data);
         alert("Колонка успешно создана!");
       } else {
-        // покажем полезный лог — json может содержать error/message
         console.error("Ошибка создания колонки:", json);
         alert(json?.message || json?.error || "Ошибка при создании колонки");
       }
@@ -175,7 +171,6 @@ export function KanbanBoard({
       const json = await response.json();
 
       if (response.ok && json.success) {
-        // Вызываем колбэк для обновления состояния в родителе
         if (onColumnEdit) {
           onColumnEdit(json.data);
         }
@@ -190,15 +185,8 @@ export function KanbanBoard({
   };
 
   const handleColumnDelete = async (columnId: string) => {
-    // УБРАЛИ confirm() - он уже есть в KanbanColumn!
-
     console.log("🔴 handleColumnDelete called with:", columnId);
-    console.log("🔴 onColumnDeleted prop:", onColumnDeleted); // Исправлено имя переменной
-    console.log("🔴 Props received:", {
-      onColumnDeleted,
-      onColumnCreated,
-      onColumnEdit,
-    }); // Дополнительная отладка
+    console.log("🔴 onColumnDeleted prop:", onColumnDeleted);
 
     if (!currentUser?.id) {
       alert("Необходимо войти в систему");
@@ -229,12 +217,6 @@ export function KanbanBoard({
           console.log("✅ onColumnDeleted callback executed successfully!");
         } else {
           console.error("❌ onColumnDeleted is not defined!");
-          console.error("All props:", {
-            onColumnDeleted,
-            onColumnCreated,
-            onColumnEdit,
-            onBoardDeleted,
-          });
         }
         alert("Колонка успешно удалена!");
       } else {
@@ -263,8 +245,8 @@ export function KanbanBoard({
           )}
         </div>
 
-        {/* Кнопка удаления доски */}
-        {/* {canDelete && (
+        {/* [PERMISSIONS] Кнопка удаления доски - показывается только если есть право */}
+        <PermissionGate permission={PERMISSIONS.BOARD_DELETE}>
           <button
             onClick={handleDeleteBoard}
             className="btn-danger flex items-center space-x-2"
@@ -283,7 +265,7 @@ export function KanbanBoard({
             </svg>
             <span>Удалить доску</span>
           </button>
-        )} */}
+        </PermissionGate>
       </div>
 
       {/* Канбан колонки */}
@@ -304,8 +286,8 @@ export function KanbanBoard({
           />
         ))}
 
-        {/* Кнопка добавления колонки - показывается только если есть права */}
-        {canEdit && (
+        {/* [PERMISSIONS] Кнопка добавления колонки - показывается только если есть права */}
+        <PermissionGate permission={PERMISSIONS.COLUMN_CREATE}>
           <div className="flex-shrink-0 w-80 mt-2">
             <button
               onClick={handleCreateColumn}
@@ -315,7 +297,7 @@ export function KanbanBoard({
               <span>Добавить колонку</span>
             </button>
           </div>
-        )}
+        </PermissionGate>
       </div>
 
       {/* Модальное окно создания задачи */}

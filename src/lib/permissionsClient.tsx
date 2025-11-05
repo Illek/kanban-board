@@ -8,7 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { apiFetch } from "@/lib/apiClient"; // у тебя есть этот файл
+import { apiFetch } from "@/lib/apiClient";
 import { PERMISSIONS } from "@/lib/permissions";
 
 type PermissionKey = string;
@@ -27,53 +27,26 @@ const STORAGE_TTL_MS = 1000 * 60 * 60 * 4; // 4 часа
 
 const PermissionsContext = createContext<PermissionsCtx | null>(null);
 
-export const PermissionsProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export const PermissionsProvider: React.FC<{
+  children: React.ReactNode;
+  userId?: string | null;
+}> = ({ children, userId }) => {
   const [permissions, setPermissions] = useState<PermissionsRecord>({});
   const [loaded, setLoaded] = useState(false);
 
-  async function fetchAndStore() {
+  // 🔹 Основная функция загрузки и кэширования
+  async function fetchAndStore(forcedUserId?: string | null) {
+    const activeUserId = forcedUserId ?? userId;
+    if (!activeUserId) {
+      setPermissions({});
+      setLoaded(true);
+      return;
+    }
+
     setLoaded(false);
+
     try {
-      // --- 1) Попробуем получить userId из localStorage (популярные ключи) ---
-      let rawUser = null;
-      const keysToTry = ["currentUser", "savedUser", "user", "authUser"];
-      for (const k of keysToTry) {
-        try {
-          const v = localStorage.getItem(k);
-          if (v) {
-            rawUser = v;
-            break;
-          }
-        } catch {}
-      }
-
-      // fallback: иногда auth сохраняет только id under 'userId'
-      if (!rawUser) {
-        try {
-          const uid = localStorage.getItem("userId");
-          if (uid) {
-            rawUser = JSON.stringify({ id: uid });
-          }
-        } catch {}
-      }
-
-      const parsed = rawUser ? JSON.parse(rawUser) : null;
-      const userId = parsed?.id || parsed?.userId || null;
-
-      if (!userId) {
-        console.warn(
-          "PermissionsProvider: no userId found in localStorage, skipping permissions fetch"
-        );
-        // set empty permissions and mark as loaded to avoid indefinite loading
-        setPermissions({});
-        setLoaded(true);
-        return;
-      }
-
-      // --- 2) Вызвать API с userId в query (route ожидает userId) ---
-      const url = `/api/permissions?userId=${encodeURIComponent(userId)}`;
+      const url = `/api/permissions?userId=${encodeURIComponent(activeUserId)}`;
       const json = await apiFetch(url);
 
       let granted: string[] = [];
@@ -82,11 +55,10 @@ export const PermissionsProvider: React.FC<{ children: React.ReactNode }> = ({
         granted = json.permissions;
       } else if (json?.success && Array.isArray(json?.data)) {
         granted = json.data;
-      } else if (json?.success && json?.data && typeof json.data === "object") {
+      } else if (json?.success && typeof json?.data === "object") {
         granted = Object.entries(json.data)
           .filter(([_, v]) => v)
           .map(([k]) => {
-            // ✅ Приводим ключи к системному формату
             switch (k) {
               case "canCreateTasks":
               case "canCreate":
@@ -111,68 +83,83 @@ export const PermissionsProvider: React.FC<{ children: React.ReactNode }> = ({
               case "canManageRoles":
                 return "admin.manage";
               default:
-                return k; // оставляем как есть, если неизвестно
+                return k;
             }
           });
       } else if (Array.isArray(json)) {
         granted = json;
       } else {
-        console.warn(
-          "PermissionsProvider: unexpected /api/permissions response",
-          json
-        );
+        console.warn("PermissionsProvider: unexpected response", json);
       }
 
       const rec: Record<string, true> = {};
       granted.forEach(p => (rec[p] = true));
+
       setPermissions(rec);
 
-      // кэшируем в localStorage
       try {
         localStorage.setItem(
           STORAGE_KEY,
-          JSON.stringify({ ts: Date.now(), permissions: granted })
+          JSON.stringify({
+            ts: Date.now(),
+            permissions: granted,
+            userId: activeUserId,
+          })
         );
       } catch {}
-    } catch (err: any) {
+    } catch (err) {
       console.error("PermissionsProvider fetch error:", err);
-      // на ошибке ставим loaded=true, чтобы UI не зависал
       setPermissions({});
     } finally {
       setLoaded(true);
     }
   }
 
+  // 🔹 Следим за сменой userId — сбрасываем старые права и грузим новые
   useEffect(() => {
-    // try load from cache
+    if (!userId) {
+      setPermissions({});
+      setLoaded(true);
+      return;
+    }
+
+    // При смене пользователя мгновенно очищаем старые права
+    setPermissions({});
+    setLoaded(false);
+
+    // Проверяем кэш
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.ts && Array.isArray(parsed.permissions)) {
-          if (Date.now() - parsed.ts < STORAGE_TTL_MS) {
-            const rec: PermissionsRecord = {};
-            parsed.permissions.forEach((p: string) => (rec[p] = true));
-            setPermissions(rec);
-            setLoaded(true);
-            // background refresh
-            fetchAndStore().catch(() => {});
-            return;
-          }
+        if (
+          parsed?.userId === userId &&
+          parsed?.ts &&
+          Array.isArray(parsed.permissions) &&
+          Date.now() - parsed.ts < STORAGE_TTL_MS
+        ) {
+          const rec: PermissionsRecord = {};
+          parsed.permissions.forEach((p: string) => (rec[p] = true));
+          setPermissions(rec);
+          setLoaded(true);
+
+          // Параллельно обновим в фоне
+          fetchAndStore(userId).catch(() => {});
+          return;
         }
       }
     } catch {}
-    // no cache -> fetch
-    fetchAndStore();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+
+    // Если нет кэша — загружаем напрямую
+    fetchAndStore(userId);
+  }, [userId]);
 
   const value = useMemo(
     () => ({
       permissions,
       loaded,
       has: (k: PermissionKey) => Boolean(permissions[k]),
-      reload: fetchAndStore,
+      reload: () => fetchAndStore(userId),
       clear: () => {
         setPermissions({});
         try {
@@ -180,7 +167,7 @@ export const PermissionsProvider: React.FC<{ children: React.ReactNode }> = ({
         } catch {}
       },
     }),
-    [permissions, loaded]
+    [permissions, loaded, userId]
   );
 
   return (
