@@ -56,36 +56,101 @@ export const PermissionsProvider: React.FC<{
       } else if (json?.success && Array.isArray(json?.data)) {
         granted = json.data;
       } else if (json?.success && typeof json?.data === "object") {
-        granted = Object.entries(json.data)
-          .filter(([_, v]) => v)
-          .map(([k]) => {
-            switch (k) {
-              case "canCreateTasks":
-              case "canCreate":
-                return "task.create";
-              case "canEdit":
-              case "canEditOwnTasks":
-              case "canEditFields":
-                return "task.edit";
-              case "canDelete":
-              case "canDeleteTasks":
-                return "task.delete";
-              case "canManageColumns":
-              case "canCreateColumns":
-              case "canDeleteColumns":
-              case "canRenameColumns":
-                return "column.create";
-              case "canCreateBoards":
-              case "canDeleteBoards":
-              case "canAccessAdmin":
-                return "board.view";
-              case "canManageUsers":
-              case "canManageRoles":
-                return "admin.manage";
-              default:
-                return k;
-            }
-          });
+        // json.data — объект { canCreateColumns: true, canDeleteColumns: false, ... }
+        const data = json.data;
+        const arr: string[] = [];
+
+        for (const [k, v] of Object.entries(data)) {
+          if (!v) continue; // пропускаем false
+          switch (k) {
+            // --- задачи / task
+            case "canCreateTasks":
+            case "canCreate":
+              arr.push("task.create");
+              break;
+            case "canEdit":
+            case "canEditOwnTasks":
+            case "canEditFields":
+              arr.push("task.edit");
+              break;
+            case "canDelete":
+            case "canDeleteTasks":
+              arr.push("task.delete");
+              break;
+
+            // --- колонки (важно: мапим в соответствующие ключи)
+            case "canManageColumns":
+              // управление колонками = даём все базовые колоночные права
+              arr.push("column.create", "column.delete", "column.rename");
+              break;
+            case "canCreateColumns":
+              arr.push("column.create");
+              break;
+            case "canDeleteColumns":
+              arr.push("column.delete");
+              break;
+            case "canRenameColumns":
+              arr.push("column.rename");
+              break;
+
+            // --- доски / board
+            case "canCreateBoards":
+              arr.push("board.create");
+              break;
+            case "canEditBoards":
+            case "canEdit":
+              // если пришли canEditBoards (или устаревший canEdit) — считаем board.edit
+              arr.push("board.edit");
+              break;
+            case "canDeleteBoards":
+              arr.push("board.delete");
+              break;
+            case "canAccessAdmin":
+            case "canView":
+              arr.push("board.view");
+              break;
+
+            // --- админские
+            case "canManageUsers":
+              arr.push("user.manage");
+              break;
+            case "canManageRoles":
+              arr.push("role.manage");
+              break;
+
+            // --- детальные поля задач (если API их отдаёт)
+            case "canEditTaskTitle":
+              arr.push("task.edit.title");
+              break;
+            case "canEditTaskDescription":
+              arr.push("task.edit.description");
+              break;
+            case "canEditTaskPriority":
+              arr.push("task.edit.priority");
+              break;
+            case "canEditTaskAssignee":
+              arr.push("task.assign");
+              break;
+            case "canEditTaskDueDate":
+              arr.push("task.edit.dueDate");
+              break;
+            case "canEditTaskHours":
+              arr.push("task.edit.hours");
+              break;
+            case "canEditTaskTags":
+              arr.push("task.edit.tags");
+              break;
+
+            default:
+              // Если ключ уже похож на "column.delete" или на любой другой permission-ключ — добавим как есть
+              if (typeof k === "string" && k.includes(".")) {
+                arr.push(k);
+              }
+              break;
+          }
+        }
+
+        granted = arr;
       } else if (Array.isArray(json)) {
         granted = json;
       } else {

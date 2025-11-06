@@ -161,22 +161,36 @@ export function KanbanBoard({
   const handleColumnEdit = async (columnId: string, newName: string) => {
     if (!newName?.trim()) return;
 
+    if (!currentUser?.id) {
+      alert("Необходимо войти в систему для редактирования колонки.");
+      return;
+    }
+
+    // Проверка прав
+    if (!has(PERMISSIONS.COLUMN_RENAME)) {
+      alert("У вас нет прав на переименование колонок.");
+      return;
+    }
+
     try {
       const response = await fetch(`/api/columns/${columnId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser.id,
+        },
         body: JSON.stringify({ name: newName.trim() }),
       });
 
       const json = await response.json();
 
       if (response.ok && json.success) {
-        if (onColumnEdit) {
-          onColumnEdit(json.data);
-        }
+        if (onColumnEdit) onColumnEdit(json.data);
         alert("Колонка успешно переименована!");
       } else {
-        alert(json.message || "Ошибка редактирования колонки");
+        alert(
+          json.message || json.error || "Ошибка при редактировании колонки"
+        );
       }
     } catch (error) {
       console.error("Ошибка:", error);
@@ -245,7 +259,7 @@ export function KanbanBoard({
           )}
         </div>
 
-        {/* [PERMISSIONS] Кнопка удаления доски - показывается только если есть право */}
+        {/* [PERMISSIONS] Кнопка удаления доски - показывается только если есть право
         <PermissionGate permission={PERMISSIONS.BOARD_DELETE}>
           <button
             onClick={handleDeleteBoard}
@@ -263,9 +277,9 @@ export function KanbanBoard({
                 d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
               />
             </svg>
-            <span>Удалить доску</span>
+            <span>Удалить вввввдоску</span>
           </button>
-        </PermissionGate>
+        </PermissionGate> */}
       </div>
 
       {/* Канбан колонки */}

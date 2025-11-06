@@ -17,6 +17,7 @@ export type EffectivePermissions = {
 
   // --- Board-level
   canCreateBoards: boolean;
+  canEditBoards: boolean;
   canDeleteBoards: boolean;
 
   // --- Column-level
@@ -63,6 +64,7 @@ const EMPTY: EffectivePermissions = {
   canManageColumns: false,
 
   canCreateBoards: false,
+  canEditBoards: false,
   canDeleteBoards: false,
 
   canCreateColumns: false,
@@ -109,6 +111,42 @@ export async function isAdmin(userId: string) {
 }
 
 /**
+ * Возвращает список "сырых" ключей прав (например "task.full", "board.edit")
+ * для пользователя (использует глобальные роли пользователя).
+ * Эта утилита нужна там, где мы хотим проверить наличие конкретных ключей.
+ */
+export async function getUserPermissionsForBoard(
+  userId: string,
+  boardId?: string | null
+): Promise<string[]> {
+  if (!userId) return [];
+
+  // Берём глобальные роли пользователя и их пермишены
+  const assignments = await prisma.userRoleAssignment.findMany({
+    where: { userId },
+    include: {
+      role: {
+        include: {
+          permissions: {
+            include: { permission: true },
+          },
+        },
+      },
+    },
+  });
+
+  const keys = new Set<string>();
+  for (const a of assignments) {
+    for (const rp of a.role.permissions || []) {
+      if (rp.permission?.key) keys.add(rp.permission.key);
+    }
+  }
+
+  // Возвращаем массив ключей
+  return Array.from(keys);
+}
+
+/**
  * Основная функция вычисления эффективных прав
  */
 export async function getEffectivePermissions(
@@ -134,19 +172,26 @@ export async function getEffectivePermissions(
       });
 
       if (p) {
+        // Преобразуем board-level поля в ожидаемые frontend-фйлды.
+        // В старой версии часть флагов возвращалась как canEdit/canDelete (base),
+        // а UI ожидает canEditBoards / canDeleteBoards — поэтому добавляем оба
+        // (и оставляем базовые поля для обратной совместимости).
         return {
           ...EMPTY,
           canView: !!p.canView,
+          // board-level flags (frontend ожидает эти имена)
+          canEditBoards: !!p.canEdit,
+          canDeleteBoards: !!p.canDelete,
+          // для обратной совместимости — если где-то используется базовый canEdit/canDelete
           canEdit: !!p.canEdit,
           canDelete: !!p.canDelete,
           canManageUsers: !!p.canManageUsers,
           canCreateTasks: !!p.canCreateTasks,
           canEditOwnTasks: !!p.canEditOwnTasks,
           canDeleteTasks: !!p.canDeleteTasks,
+          // если p.canEdit подразумевает управление колонками — оставляем поведение (хотя можно сделать отдельное поле в БД)
           canManageColumns: !!p.canEdit,
-          canCreate: !!p.canCreateTasks,
-          canAccessAdmin: !!p.canManageUsers,
-          canManageRoles: !!p.canManageUsers,
+          // остальные поля остаются из EMPTY по умолчанию
         };
       }
     } catch (e) {
@@ -183,7 +228,10 @@ export async function getEffectivePermissions(
   // --- Board level
   if (keys.has("board.view")) out.canView = true;
   if (keys.has("board.create")) out.canCreateBoards = true;
-  if (keys.has("board.edit")) out.canEdit = true;
+  if (keys.has("board.edit")) {
+    out.canEditBoards = true; // основной флаг, которого ждёт UI
+    out.canEdit = true; // оставляем для обратной совместимости, если где-то используется
+  }
   if (keys.has("board.delete")) out.canDeleteBoards = true;
 
   // --- Column level

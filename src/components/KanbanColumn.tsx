@@ -214,21 +214,39 @@ export function KanbanColumn({
       <div
         className="flex-shrink-0 rounded-lg p-3 mb-4 transition-all duration-200"
         style={{ backgroundColor: column.color || "#f3f4f6" }}
-        onDoubleClick={handleDoubleClick}
       >
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
-            {isEditing ? (
-              <input
-                type="text"
-                value={columnName}
-                onChange={handleNameChange}
-                onBlur={handleBlur}
-                onKeyDown={handleKeyDown}
-                className="font-semibold text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-                autoFocus
-              />
-            ) : (
+            {/* ✅ Проверяем право на переименование колонки */}
+            <PermissionGate permission={PERMISSIONS.COLUMN_RENAME}>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={columnName}
+                  onChange={handleNameChange}
+                  onBlur={handleBlur}
+                  onKeyDown={handleKeyDown}
+                  className="font-semibold text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  autoFocus
+                />
+              ) : (
+                <h3
+                  className="font-semibold text-gray-900 truncate cursor-pointer hover:text-blue-600"
+                  onDoubleClick={() => {
+                    if (has(PERMISSIONS.COLUMN_RENAME)) {
+                      handleDoubleClick();
+                    } else {
+                      alert("У вас нет прав на переименование колонок.");
+                    }
+                  }}
+                >
+                  {column.name}
+                </h3>
+              )}
+            </PermissionGate>
+
+            {/* 🔒 Если прав нет — просто отображаем название без интерактива */}
+            {!has(PERMISSIONS.COLUMN_RENAME) && !isEditing && (
               <h3 className="font-semibold text-gray-900 truncate">
                 {column.name}
               </h3>
@@ -236,14 +254,24 @@ export function KanbanColumn({
           </div>
 
           <div className="flex items-center gap-2 ml-2">
-            {/* ✅ ИСПРАВЛЕНО: Кнопка удаления колонки через PermissionGate */}
+            {/* ✅ Кнопка удаления колонки через PermissionGate */}
             <PermissionGate permission={PERMISSIONS.COLUMN_DELETE}>
               <button
                 onClick={handleDeleteColumn}
-                className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-all duration-200"
+                className="btn-icon text-red-600 hover:text-red-800 transition-all duration-200 "
                 title="Удалить колонку"
               >
-                <TrashIcon className="w-5 h-5" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    fill="#4b5563ff"
+                    d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
+                  />
+                </svg>
               </button>
             </PermissionGate>
 
