@@ -9,35 +9,46 @@ export async function POST(request: Request) {
   try {
     const { name, email, password } = await request.json();
 
-    // Проверяем, существует ли пользователь
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
+    if (!email || !password) {
       return NextResponse.json(
-        { success: false, error: "Пользователь с таким email уже существует" },
+        { success: false, error: "Email и пароль обязательны" },
         { status: 400 }
       );
     }
 
-    // Хешируем пароль
+    // Проверяем, существует ли пользователь
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      return NextResponse.json(
+        { success: false, error: "Пользователь с таким email уже существует" },
+        { status: 409 }
+      );
+    }
+
+    // минимальная валидация пароля
+    if (typeof password !== "string" || password.length < 6) {
+      return NextResponse.json(
+        { success: false, error: "Пароль должен быть не меньше 6 символов" },
+        { status: 400 }
+      );
+    }
+
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Создаем пользователя
     const user = await prisma.user.create({
       data: {
-        name,
+        name: name ?? "",
         email,
         password: hashedPassword,
-        role: "EXECUTOR", // По умолчанию исполнитель
       },
       select: {
         id: true,
         name: true,
         email: true,
         role: true,
+        avatar: true,
         createdAt: true,
+        updatedAt: true,
       },
     });
 

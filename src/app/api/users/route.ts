@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
         email,
         name: name ?? "",
         password: hashedPassword,
-        role: "EXECUTOR",
+        role: "GUEST", // базовая роль при создании
       },
     });
 

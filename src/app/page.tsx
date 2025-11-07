@@ -485,10 +485,7 @@ export default function Home() {
                 />
               )}
               <button
-                onClick={() => {
-                  logoutUser(); // Очистит и пользователя, и права
-                  window.location.href = "/login";
-                }}
+                onClick={handleLogout}
                 className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 Выйти
