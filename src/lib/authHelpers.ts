@@ -9,29 +9,40 @@
  */
 export function loginUser(user: any) {
   try {
-    // Сохраняем пользователя
     localStorage.setItem("currentUser", JSON.stringify(user));
-
-    // Очищаем старый кэш прав (они будут загружены заново для нового userId)
+    // очищаем старый кэш прав — они будут загружены заново
     localStorage.removeItem("kanban.permissions.v1");
 
-    console.log("✅ User logged in:", user.id);
+    // --- ВАЖНО: уведомляем текущую вкладку и другие вкладки о смене аутентификации
+    // кастомное событие для same-tab listeners
+    try {
+      window.dispatchEvent(
+        new CustomEvent("kanban:authChanged", { detail: { user } })
+      );
+    } catch (e) {
+      // безопасно — если window не доступен (SSR) — молча продолжаем
+    }
+
+    return true;
   } catch (error) {
-    console.error("Error saving user to localStorage:", error);
+    console.error("loginUser error:", error);
+    return false;
   }
 }
 
-/**
- * Удаляет пользователя из localStorage и очищает кэш прав
- */
 export function logoutUser() {
   try {
     localStorage.removeItem("currentUser");
     localStorage.removeItem("kanban.permissions.v1");
-
-    console.log("✅ User logged out");
-  } catch (error) {
-    console.error("Error during logout:", error);
+    try {
+      window.dispatchEvent(
+        new CustomEvent("kanban:authChanged", { detail: { user: null } })
+      );
+    } catch (e) {}
+    return true;
+  } catch (err) {
+    console.error("logoutUser error:", err);
+    return false;
   }
 }
 
