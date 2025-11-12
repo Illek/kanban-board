@@ -12,14 +12,14 @@ export async function DELETE(
     const material = await prisma.material.findUnique({ where: { id } });
     if (!material)
       return NextResponse.json(
-        { success: false, error: "Not found" },
+        { success: false, error: "Material not found" },
         { status: 404 }
       );
 
-    // delete links
+    // delete task-material links
     await prisma.taskMaterial.deleteMany({ where: { materialId: id } });
 
-    // remove file from disk for FILEs
+    // delete physical file if FILE
     if (material.type === "FILE" && material.content?.startsWith("/uploads/")) {
       const fp = path.join(
         process.cwd(),
@@ -40,7 +40,7 @@ export async function DELETE(
   } catch (err: any) {
     console.error("Delete material error:", err);
     return NextResponse.json(
-      { success: false, error: err.message },
+      { success: false, error: err.message || "Delete failed" },
       { status: 500 }
     );
   }

@@ -315,233 +315,106 @@ export async function getEffectivePermissions(
  * ✅ ИСПРАВЛЕНО: boardId может быть null для глобальных прав
  */
 export async function hasPermission(
-  userId: string,
-  boardId: string | null,
+  userId: string | undefined,
+  boardId: string | undefined,
   permissionKey: string,
   opts?: { taskId?: string }
 ): Promise<boolean> {
-  if (!userId) return false;
-
   try {
-    // ✅ 0) КРИТИЧНО: Проверяем task.full ПЕРВЫМ делом
-    const userRolesForFull = await prisma.userRoleAssignment.findMany({
-      where: { userId },
-      select: { roleId: true },
-    });
-    const roleIdsForFull = userRolesForFull.map(r => r.roleId);
+    if (!userId) return false;
 
-    if (roleIdsForFull.length > 0) {
-      const hasFull = await prisma.rolePermission.findFirst({
-        where: {
-          roleId: { in: roleIdsForFull },
-          permissionKey: "task.full",
-        },
+    // 1) Явные пользовательские права для доски (Permission)
+    if (boardId) {
+      const userBoardPerm = await prisma.permission.findUnique({
+        where: { userId_boardId: { userId, boardId } as any },
       });
-
-      // ✅ Если есть task.full — разрешаем ВСЁ что связано с задачами
-      if (hasFull && permissionKey.startsWith("task.")) {
-        // Проверяем, есть ли у пользователя явное разрешение на создание задач
-        const rolePermissions = await getUserPermissionsForBoard(
-          userId,
-          boardId
-        );
-
+      if (userBoardPerm) {
+        // Преобразуем в список ключей (ваша реализация хранит разные флаги)
+        const explicitPerms: string[] = [];
+        if (userBoardPerm.canView) explicitPerms.push("board.view");
+        if (userBoardPerm.canEdit) explicitPerms.push("board.edit");
+        if (userBoardPerm.canDelete) explicitPerms.push("board.delete");
+        if (userBoardPerm.canManageUsers)
+          explicitPerms.push("board.manageUsers");
+        if (userBoardPerm.canCreateTasks) explicitPerms.push("task.create");
+        if (userBoardPerm.canDeleteTasks) explicitPerms.push("task.delete");
+        if (userBoardPerm.canEditOwnTasks) explicitPerms.push("task.edit.own");
+        // Если нужный ключ прямо есть в explicitPerms — разрешаем
         if (
-          permissionKey === "task.assign" ||
-          permissionKey === "task.assign.designer"
-        ) {
-          const rolePermissions = permissions || [];
-          if (
-            rolePermissions.includes("task.full") ||
-            rolePermissions.includes("task.assign") ||
-            rolePermissions.includes("task.assign.designer")
-          ) {
-            console.log(`✅ hasPermission: ${permissionKey} granted by role`);
-            return true;
-          }
-          console.log(
-            `❌ hasPermission: ${permissionKey} denied for user ${userId}`
-          );
-          return false;
-        }
-
-        // ✅ Разрешаем, если есть либо полный доступ к задачам, либо отдельное право на создание
-        if (
-          rolePermissions.includes("task.full") ||
-          rolePermissions.includes("task.create")
+          explicitPerms.includes(permissionKey) ||
+          explicitPerms.includes("task.full") ||
+          explicitPerms.includes("board.full")
         ) {
           return true;
         }
-
-        return false;
       }
     }
 
-    // 1) Быстрая проверка: владелец доски -> все права (только если boardId существует)
-    if (boardId) {
-      const board = await prisma.board.findUnique({ where: { id: boardId } });
-      if (board && board.ownerId === userId) {
-        console.log(`✅ hasPermission: user is board owner`);
-        return true;
-      }
-    }
-
-    // 2) Если пользователь глобальный админ (встроенное поле role возможно)
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: { roles: { include: { role: true } } },
-    });
-
-    if (!user) return false;
-
-    // Проверяем встроенное поле role (старая система)
-    if ((user as any)?.role === "ADMIN") {
-      console.log(`✅ hasPermission: user has ADMIN role (legacy)`);
-      return true;
-    }
-
-    // Проверяем роль Admin через UserRoleAssignment
-    const hasAdminRole = user.roles.some(
-      r => r.role.name.toUpperCase() === "ADMIN"
-    );
-    if (hasAdminRole) {
-      console.log(`✅ hasPermission: user has Admin role`);
-      return true;
-    }
-
-    // 3) Получаем роли пользователя (user -> UserRoleAssignment -> roleId)
+    // 2) Ролевые права: собираем все permission keys из ролей пользователя
     const userRoles = await prisma.userRoleAssignment.findMany({
       where: { userId },
-      select: { roleId: true },
+      include: { role: { include: { permissions: true } } },
     });
-    const roleIds = userRoles.map(r => r.roleId);
 
-    // 4) Проверяем role permissions: если хоть одна роль содержит permissionKey -> разрешаем
-    if (roleIds.length > 0) {
-      const rp = await prisma.rolePermission.findFirst({
-        where: {
-          roleId: { in: roleIds },
-          permissionKey,
-        },
-      });
-
-      if (rp) {
-        console.log(`✅ hasPermission: ${permissionKey} granted by role`);
-        return true;
-      }
-
-      // Проверяем префиксы (wildcard permissions)
-      // e.g., если permissionKey = 'task.edit.priority' то 'task.edit' или 'task.full' должны работать
-      const parts = permissionKey.split(".");
-      for (let i = parts.length - 1; i > 0; i--) {
-        const prefix = parts.slice(0, i).join(".");
-        const rp2 = await prisma.rolePermission.findFirst({
-          where: { roleId: { in: roleIds }, permissionKey: prefix },
-        });
-        if (rp2) {
-          console.log(
-            `✅ hasPermission: ${permissionKey} granted by prefix ${prefix}`
-          );
-          return true;
-        }
+    const rolePermSet = new Set<string>();
+    for (const ur of userRoles) {
+      const rolePerms = ur.role?.permissions || [];
+      for (const rp of rolePerms) {
+        if (rp?.permissionKey) rolePermSet.add(rp.permissionKey);
       }
     }
+    const rolePermissions = Array.from(rolePermSet); // safe array to use below
 
-    // 5) Проверяем board-level Permission (explicit per-user-per-board flags)
-    // ⚠️ СТАРАЯ СИСТЕМА - используется только для обратной совместимости
+    // If user has global/task full in roles -> allow
+    if (rolePermSet.has("task.full") || rolePermSet.has("board.full"))
+      return true;
+    if (rolePermissions.includes(permissionKey)) return true;
+
+    // --- Specific granular logic for assign permissions (preserve your original business logic) ---
+    // If permissionKey is 'task.assign' or 'task.assign.designer', check rolePermissions carefully.
+    if (
+      permissionKey === "task.assign" ||
+      permissionKey === "task.assign.designer"
+    ) {
+      // If rolePermissions contains task.assign -> allow assigning any user
+      if (rolePermSet.has("task.assign")) return true;
+
+      // If permissionKey asks for task.assign.designer -> only allow assigning users who have role DESIGNER
+      if (permissionKey === "task.assign.designer") {
+        // rolePermissions might include 'task.assign.designer' itself
+        if (rolePermSet.has("task.assign.designer")) return true;
+        // if not present -> deny (we don't know target user's role here; the caller must check target's role)
+        return false;
+      }
+
+      // Otherwise, deny
+      return false;
+    }
+
+    // 3) Board owner has wide rights
     if (boardId) {
-      const boardPerm = await prisma.permission.findUnique({
-        where: {
-          userId_boardId: { userId, boardId },
-        },
-      });
-
-      if (boardPerm) {
-        // map granular permissionKey -> board flags
-        const mapKeyToFlag = (key: string): boolean | null => {
-          switch (key) {
-            case "task.create":
-              return !!boardPerm.canCreateTasks;
-            case "task.full":
-              return !!(
-                boardPerm.canCreateTasks ||
-                boardPerm.canEdit ||
-                boardPerm.canDelete
-              );
-            case "task.edit":
-              return !!boardPerm.canEdit;
-            case "task.delete":
-              return !!boardPerm.canDeleteTasks;
-            case "task.delete.own":
-              return !!boardPerm.canEditOwnTasks;
-            case "task.edit.title":
-            case "task.edit.description":
-            case "task.edit.priority":
-            case "task.edit.assignee":
-            case "task.edit.dueDate":
-            case "task.edit.hours":
-            case "task.edit.tags":
-            case "task.edit.progress":
-              return !!boardPerm.canEdit;
-            default:
-              return null;
-          }
-        };
-
-        const mapped = mapKeyToFlag(permissionKey);
-        if (mapped !== null && mapped) {
-          console.log(
-            `✅ hasPermission: ${permissionKey} granted by board permission`
-          );
-          return true;
-        }
-      }
+      const board = await prisma.board.findUnique({ where: { id: boardId } });
+      if (board && board.ownerId === userId) return true;
     }
 
-    // 6) Если требуется проверка прав "own" (создатель задачи), делаем её:
+    // 4) Granular: if permissionKey is about editing own tasks and user is creator of the task
     if (opts?.taskId) {
       const task = await prisma.task.findUnique({ where: { id: opts.taskId } });
-      if (task && task.createdBy === userId) {
-        // Проверяем права на редактирование/удаление своих задач
-        if (
-          permissionKey === "task.edit.own" ||
-          permissionKey === "task.delete.own"
-        ) {
-          // Проверяем board-level 'canEditOwnTasks'
-          if (boardId) {
-            const boardPerm = await prisma.permission.findUnique({
-              where: { userId_boardId: { userId, boardId } },
-            });
-            if (boardPerm && boardPerm.canEditOwnTasks) {
-              console.log(
-                `✅ hasPermission: own task edit granted by board permission`
-              );
-              return true;
-            }
-          }
-
-          // Проверяем роли
-          const rpOwn = await prisma.rolePermission.findFirst({
-            where: {
-              roleId: { in: roleIds },
-              permissionKey,
-            },
-          });
-          if (rpOwn) {
-            console.log(
-              `✅ hasPermission: own task permission granted by role`
-            );
+      if (task) {
+        if (permissionKey === "task.edit" && task.createdBy === userId)
+          return true;
+        if (permissionKey === "task.delete" && task.createdBy === userId) {
+          // maybe allow delete own tasks if role allows or if canDeleteTasks
+          if (rolePermSet.has("task.delete") || rolePermSet.has("task.full"))
             return true;
-          }
         }
       }
     }
 
-    // 7) Ничего не подошло — запрещаем
-    console.log(`❌ hasPermission: ${permissionKey} denied for user ${userId}`);
+    // Default deny
     return false;
-  } catch (error) {
-    console.error(`❌ hasPermission error:`, error);
+  } catch (err) {
+    console.error("hasPermission error:", err);
     return false;
   }
 }

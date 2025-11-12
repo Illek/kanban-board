@@ -491,7 +491,7 @@ export function TaskEditModal({
               </div>
             </div>
 
-            <div className="mt-3">
+            {/* <div className="mt-3">
               <label className="text-sm font-medium">Файлы</label>
               <div className="flex items-center gap-2 mt-2">
                 <FileUpload
@@ -505,6 +505,27 @@ export function TaskEditModal({
               </div>
               <div className="mt-2">
                 <TaskMaterials taskId={task.id} />
+              </div>
+            </div> */}
+
+            {/* ===== Файлы ===== */}
+            <div className="mt-4">
+              <label className="text-sm font-medium">Файлы</label>
+              <div className="mt-2 flex items-center gap-2">
+                {/* Передаём task.id и currentUser.id */}
+                <FileUpload
+                  taskId={task.id}
+                  currentUserId={currentUser?.id}
+                  onUploadSuccess={() => {
+                    /* optional: refresh local state */
+                  }}
+                />
+              </div>
+              <div className="mt-2">
+                <TaskMaterials
+                  taskId={task.id}
+                  currentUserId={currentUser?.id}
+                />
               </div>
             </div>
 
