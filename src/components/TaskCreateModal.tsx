@@ -16,6 +16,8 @@ import {
   HashtagIcon,
   CheckIcon,
 } from "@heroicons/react/24/outline";
+import { FileUpload } from "./FileUpload";
+import { TaskMaterials } from "./TaskMaterials";
 
 const FIELD_TYPES = [
   { value: "text", label: "Текст", icon: DocumentTextIcon },
@@ -373,6 +375,22 @@ export function TaskCreateModal({
                   Добавить поле
                 </button>
 
+                {/* <div className="mt-3">
+                  <label className="text-sm font-medium">Файлы</label>
+                  <div className="flex items-center gap-2 mt-2">
+                    <FileUpload
+                      taskId={task.id}
+                      onUploadSuccess={m => {
+                        // опционально обновить локальный стейт списка материалов
+                        // например вызвать refetchMaterials()
+                      }}
+                    />
+                  </div>
+                  <div className="mt-2">
+                    <TaskMaterials taskId={task.id} />
+                  </div>
+                </div> */}
+
                 {showAddFieldMenu === "basic" && (
                   <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-20">
                     {FIELD_TYPES.map(type => {
@@ -651,7 +669,7 @@ export function TaskCreateModal({
               </div>
             </div>
 
-            {/* ✅ ИСПРАВЛЕНО: Прогресс времени только для ОТОБРАЖЕНИЯ */}
+            {/* Прогресс времени только для ОТОБРАЖЕНИЯ */}
             {dueDate && (
               <div className="mt-4">
                 <div className="flex items-center justify-between text-xs text-gray-600 mb-2">

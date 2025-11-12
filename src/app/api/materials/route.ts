@@ -1,24 +1,41 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { ApiResponse } from '@/types';
-import { Material as PrismaMaterial, MaterialType } from '@prisma/client';
+// src/app/api/materials/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { ApiResponse } from "@/types";
+import { Material as PrismaMaterial, MaterialType } from "@prisma/client";
 
 type Material = PrismaMaterial;
 
 // GET /api/materials - получить материалы
-export async function GET(request: NextRequest): Promise<NextResponse<ApiResponse<Material[]>>> {
+export async function GET(
+  request: NextRequest
+): Promise<NextResponse<ApiResponse<Material[]>>> {
   try {
     const { searchParams } = new URL(request.url);
-    const isTemplate = searchParams.get('isTemplate');
-    const type = searchParams.get('type');
-    const tags = searchParams.get('tags');
-    const search = searchParams.get('search');
+    const isTemplate = searchParams.get("isTemplate");
+    const type = searchParams.get("type");
+    const tags = searchParams.get("tags");
+    const search = searchParams.get("search");
+    const taskId = searchParams.get("taskId");
 
     let where: any = {};
 
+    // если пришёл taskId — возвращаем материалы, связанные с задачей
+    if (taskId) {
+      const materials = await prisma.material.findMany({
+        where: {
+          taskMaterials: {
+            some: { taskId },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      return NextResponse.json({ success: true, data: materials });
+    }
+
     // Фильтр по шаблонам/готовым материалам
     if (isTemplate !== null) {
-      where.isTemplate = isTemplate === 'true';
+      where.isTemplate = isTemplate === "true";
     }
 
     // Фильтр по типу
@@ -29,27 +46,27 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
     // Поиск по названию и описанию
     if (search) {
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } }
+        { name: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
       ];
     }
 
     const materials = await prisma.material.findMany({
       where,
       orderBy: {
-        createdAt: 'desc'
-      }
+        createdAt: "desc",
+      },
     });
 
     // Фильтр по тегам (JSON поле)
     let filteredMaterials = materials;
     if (tags) {
-      const searchTags = tags.split(',').map(tag => tag.trim().toLowerCase());
+      const searchTags = tags.split(",").map(tag => tag.trim().toLowerCase());
       filteredMaterials = materials.filter(material => {
         try {
           const materialTags = JSON.parse(material.tags);
-          return searchTags.some(searchTag => 
-            materialTags.some((tag: string) => 
+          return searchTags.some(searchTag =>
+            materialTags.some((tag: string) =>
               tag.toLowerCase().includes(searchTag)
             )
           );
@@ -62,56 +79,70 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
     return NextResponse.json({
       success: true,
       data: filteredMaterials,
-      message: 'Материалы получены успешно'
+      message: "Материалы получены успешно",
     });
   } catch (error) {
-    console.error('Ошибка при получении материалов:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при получении материалов'
-    }, { status: 500 });
+    console.error("Ошибка при получении материалов:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Ошибка при получении материалов",
+      },
+      { status: 500 }
+    );
   }
 }
 
 // POST /api/materials - создать новый материал
-export async function POST(request: NextRequest): Promise<NextResponse<ApiResponse<Material>>> {
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<ApiResponse<Material>>> {
   try {
     const body = await request.json();
-    const { 
-      name, 
-      type, 
-      content, 
-      description, 
+    const {
+      name,
+      type,
+      content,
+      description,
       tags = [],
       isTemplate = false,
-      createdBy
+      createdBy,
     } = body;
 
     if (!name || !type || !content || !createdBy) {
-      return NextResponse.json({
-        success: false,
-        error: 'Обязательные поля: name, type, content, createdBy'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Обязательные поля: name, type, content, createdBy",
+        },
+        { status: 400 }
+      );
     }
 
     // Проверяем валидность типа
     if (!Object.values(MaterialType).includes(type)) {
-      return NextResponse.json({
-        success: false,
-        error: 'Недопустимый тип материала'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Недопустимый тип материала",
+        },
+        { status: 400 }
+      );
     }
 
     // Проверяем, что создатель существует
     const creator = await prisma.user.findUnique({
-      where: { id: createdBy }
+      where: { id: createdBy },
     });
 
     if (!creator) {
-      return NextResponse.json({
-        success: false,
-        error: 'Создатель материала не найден'
-      }, { status: 404 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Создатель материала не найден",
+        },
+        { status: 404 }
+      );
     }
 
     const newMaterial = await prisma.material.create({
@@ -122,62 +153,90 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
         description: description || null,
         tags: JSON.stringify(tags),
         isTemplate,
-        createdBy
-      }
+        createdBy,
+      },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: newMaterial,
-      message: 'Материал создан успешно'
-    }, { status: 201 });
+    const taskId = body?.taskId;
+    if (taskId) {
+      await prisma.taskMaterial.create({
+        data: {
+          taskId,
+          materialId: newMaterial.id,
+          createdAt: new Date(),
+        },
+      });
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        data: newMaterial,
+        message: "Материал создан успешно",
+      },
+      { status: 201 }
+    );
   } catch (error) {
-    console.error('Ошибка при создании материала:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при создании материала'
-    }, { status: 500 });
+    console.error("Ошибка при создании материала:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Ошибка при создании материала",
+      },
+      { status: 500 }
+    );
   }
 }
 
 // DELETE /api/materials - удалить материал
-export async function DELETE(request: NextRequest): Promise<NextResponse<ApiResponse<null>>> {
+export async function DELETE(
+  request: NextRequest
+): Promise<NextResponse<ApiResponse<null>>> {
   try {
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
+    const id = searchParams.get("id");
 
     if (!id) {
-      return NextResponse.json({
-        success: false,
-        error: 'Необходимо указать ID материала'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Необходимо указать ID материала",
+        },
+        { status: 400 }
+      );
     }
 
     const material = await prisma.material.findUnique({
-      where: { id }
+      where: { id },
     });
 
     if (!material) {
-      return NextResponse.json({
-        success: false,
-        error: 'Материал не найден'
-      }, { status: 404 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Материал не найден",
+        },
+        { status: 404 }
+      );
     }
 
     await prisma.material.delete({
-      where: { id }
+      where: { id },
     });
 
     return NextResponse.json({
       success: true,
       data: null,
-      message: 'Материал удален успешно'
+      message: "Материал удален успешно",
     });
   } catch (error) {
-    console.error('Ошибка при удалении материала:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Ошибка при удалении материала'
-    }, { status: 500 });
+    console.error("Ошибка при удалении материала:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Ошибка при удалении материала",
+      },
+      { status: 500 }
+    );
   }
 }

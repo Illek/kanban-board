@@ -17,6 +17,8 @@ import {
 import { RichTextEditor } from "./RichTextEditor";
 import { toast } from "react-hot-toast";
 import { TimeProgressBar } from "./TimeProgressBar";
+import { FileUpload } from "./FileUpload";
+import { TaskMaterials } from "./TaskMaterials";
 
 interface CustomField {
   id: string;
@@ -486,6 +488,23 @@ export function TaskEditModal({
                   placeholder="Подробное описание задачи..."
                   readOnly={!canEditDescription}
                 />
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <label className="text-sm font-medium">Файлы</label>
+              <div className="flex items-center gap-2 mt-2">
+                <FileUpload
+                  taskId={task.id}
+                  currentUserId={currentUser?.id}
+                  onUploadSuccess={m => {
+                    // опционально обновить локальный стейт списка материалов
+                    // например вызвать refetchMaterials()
+                  }}
+                />
+              </div>
+              <div className="mt-2">
+                <TaskMaterials taskId={task.id} />
               </div>
             </div>
 
