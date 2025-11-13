@@ -132,17 +132,28 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
   };
 
   const handleDeleteMaterial = async (materialId: string) => {
+    if (!confirm("Удалить материал?")) return;
+
     try {
       const response = await fetch(`/api/materials?id=${materialId}`, {
         method: "DELETE",
+        headers: {
+          "x-user-id": currentUser?.id || "",
+          "Content-Type": "application/json",
+        },
       });
 
-      const data = await response.json();
-      if (data.success) {
+      if (response.ok) {
+        // Обновляем UI мгновенно
         setMaterials(prev => prev.filter(m => m.id !== materialId));
+      } else {
+        const data = await response.json().catch(() => ({}));
+        console.error("Ошибка при удалении:", data);
+        alert("Ошибка при удалении материала");
       }
     } catch (error) {
       console.error("Ошибка при удалении материала:", error);
+      alert("Не удалось удалить материал");
     }
   };
 

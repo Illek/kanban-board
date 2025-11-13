@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/types";
 import { Material as PrismaMaterial, MaterialType } from "@prisma/client";
+import fs from "fs";
+import path from "path";
 
 type Material = PrismaMaterial;
 
@@ -20,7 +22,7 @@ export async function GET(
 
     let where: any = {};
 
-    // --- Если пришёл taskId: возвращаем материалы, связанные с задачей ---
+    // Если пришёл taskId — возвращаем материалы, связанные с задачей
     if (taskId) {
       const materials = await prisma.material.findMany({
         where: {
@@ -47,17 +49,17 @@ export async function GET(
       return NextResponse.json({ success: true, data: mapped });
     }
 
-    // --- Фильтр по шаблонам/готовым материалам ---
+    // Фильтр по шаблонам/готовым материалам
     if (isTemplate !== null) {
       where.isTemplate = isTemplate === "true";
     }
 
-    // --- Фильтр по типу ---
+    // Фильтр по типу
     if (type && Object.values(MaterialType).includes(type as MaterialType)) {
       where.type = type;
     }
 
-    // --- Поиск по названию и описанию ---
+    // Поиск по названию и описанию
     if (search) {
       where.OR = [
         { name: { contains: search, mode: "insensitive" } },
@@ -65,7 +67,7 @@ export async function GET(
       ];
     }
 
-    // --- Основная выборка материалов ---
+    // Основная выборка — теперь с include taskMaterials->task
     const materials = await prisma.material.findMany({
       where,
       include: {
@@ -78,7 +80,7 @@ export async function GET(
       orderBy: { createdAt: "desc" },
     });
 
-    // --- Фильтр по тегам (JSON поле) ---
+    // Фильтр по тегам (JSON поле)
     let filteredMaterials = materials;
     if (tags) {
       const searchTags = tags.split(",").map(tag => tag.trim().toLowerCase());
@@ -99,7 +101,7 @@ export async function GET(
       });
     }
 
-    // --- Добавляем название связанной задачи в результирующий объект ---
+    // Добавляем _linkedTasksTitle и парсим теги в итог
     const mapped = filteredMaterials.map(m => ({
       ...m,
       _linkedTasksTitle: m.taskMaterials?.[0]?.task?.title ?? null,
@@ -238,6 +240,7 @@ export async function DELETE(
 
     const material = await prisma.material.findUnique({
       where: { id },
+      include: { taskMaterials: true },
     });
 
     if (!material) {
@@ -250,6 +253,29 @@ export async function DELETE(
       );
     }
 
+    // 1) удаляем связи task_materials
+    await prisma.taskMaterial.deleteMany({ where: { materialId: id } });
+
+    // 2) удаляем физический файл, если это FILE и content указывает на /uploads/
+    try {
+      if (material.type === MaterialType.FILE || material.type === "FILE") {
+        if (material.content && material.content.startsWith("/uploads/")) {
+          const fp = path.join(
+            process.cwd(),
+            "public",
+            material.content.replace(/^\//, "")
+          );
+          if (fs.existsSync(fp)) {
+            fs.unlinkSync(fp);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Не удалось удалить файл на диске:", err);
+      // не прерываем основной поток — удаляем запись в БД далее
+    }
+
+    // 3) удаляем запись материала
     await prisma.material.delete({
       where: { id },
     });
