@@ -19,11 +19,10 @@ export function TaskMaterials({
     try {
       const res = await fetch(`/api/materials?taskId=${taskId}`);
       const json = await res.json();
-      // handle both { success: true, data } and raw array
       const data = json?.data ?? json ?? [];
       setMaterials(data);
     } catch (e) {
-      console.error("Failed load materials", e);
+      console.error("Failed to load materials", e);
       setMaterials([]);
     } finally {
       setLoading(false);
@@ -32,18 +31,18 @@ export function TaskMaterials({
 
   useEffect(() => {
     if (taskId) load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [taskId, refreshVersion]); // reload on explicit refreshVersion update
+  }, [taskId, refreshVersion]);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Удалить файл?")) return;
     try {
-      // Delete by query param to match existing backend route (/api/materials?id=...)
-      const res = await fetch(`/api/materials?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/materials/${id}`, {
+        method: "DELETE",
+        headers: { "x-user-id": currentUserId || "" },
+      });
       const json = await res.json();
       if (json.success) {
-        // just reload the list — DO NOT close parent modal
-        await load();
+        await load(); // reload list only
       } else {
         alert(json.error || "Ошибка удаления");
       }
@@ -72,15 +71,14 @@ export function TaskMaterials({
               >
                 {m.name}
               </a>
-              {m.description && (
-                <div className="text-xs text-gray-400 truncate">
-                  {m.description}
-                </div>
-              )}
-              {/* If backend provides tasks info, show first linked task title */}
               {m._linkedTasksTitle && (
                 <div className="text-xs text-gray-500">
                   Задача: {m._linkedTasksTitle}
+                </div>
+              )}
+              {m.description && (
+                <div className="text-xs text-gray-400 truncate">
+                  {m.description}
                 </div>
               )}
             </div>

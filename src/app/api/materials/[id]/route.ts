@@ -1,75 +1,56 @@
+// src/app/api/materials/[id]/route.ts
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 
 export async function DELETE(
-  request: NextRequest
-): Promise<NextResponse<ApiResponse<null>>> {
+  req: Request,
+  { params }: { params: { id: string } }
+) {
   try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
-
-    if (!id) {
+    const id = params.id;
+    if (!id)
       return NextResponse.json(
-        {
-          success: false,
-          error: "Необходимо указать ID материала",
-        },
+        { success: false, error: "Missing id" },
         { status: 400 }
       );
-    }
 
-    const material = await prisma.material.findUnique({
-      where: { id },
-      include: { taskMaterials: true },
-    });
-
-    if (!material) {
+    const material = await prisma.material.findUnique({ where: { id } });
+    if (!material)
       return NextResponse.json(
-        { success: false, error: "Материал не найден" },
+        { success: false, error: "Material not found" },
         { status: 404 }
       );
-    }
 
-    // Удаляем физический файл, если это файл и путь в content указывает на /uploads/
+    // delete links in task_materials
+    await prisma.taskMaterial.deleteMany({ where: { materialId: id } });
+
+    // delete physical file (if any)
     try {
       if (
         material.type === "FILE" &&
         material.content?.startsWith("/uploads/")
       ) {
-        const filePath = path.join(
-          process.cwd(),
-          "public",
-          material.content.replace(/^\//, "")
-        );
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
+        const rel = material.content.replace(/^\//, ""); // uploads/xxx
+        const absolute = path.join(process.cwd(), "public", rel);
+        if (fs.existsSync(absolute)) {
+          fs.unlinkSync(absolute);
         }
       }
     } catch (e) {
       console.warn("Failed to remove file from disk:", e);
-      // не прерываем основной процесс удаления БД
+      // do not fail entire delete because of disk issue
     }
 
-    // Удаляем связи с задачами
-    await prisma.taskMaterial.deleteMany({ where: { materialId: id } });
-
-    // Удаляем сам материал
+    // delete material record
     await prisma.material.delete({ where: { id } });
 
-    return NextResponse.json({
-      success: true,
-      data: null,
-      message: "Материал удален успешно",
-    });
-  } catch (error) {
-    console.error("Ошибка при удалении материала:", error);
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    console.error("Delete material error:", err);
     return NextResponse.json(
-      {
-        success: false,
-        error: "Ошибка при удалении материала",
-      },
+      { success: false, error: err.message || "Delete failed" },
       { status: 500 }
     );
   }

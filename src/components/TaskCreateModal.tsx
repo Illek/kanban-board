@@ -64,7 +64,7 @@ export function TaskCreateModal({
   const [estimatedHours, setEstimatedHours] = useState("");
   const [tags, setTags] = useState("");
   const [complexity, setComplexity] = useState(0);
-
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [enabledFields, setEnabledFields] = useState({
     priority: true,
     assignee: true,
@@ -390,6 +390,28 @@ export function TaskCreateModal({
                     <TaskMaterials taskId={task.id} />
                   </div>
                 </div> */}
+
+                <div className="mt-4">
+                  <label className="block text-sm font-medium mb-1">
+                    Прикрепить файлы
+                  </label>
+                  <input
+                    type="file"
+                    multiple
+                    onChange={e => {
+                      if (e.target.files)
+                        setPendingFiles(Array.from(e.target.files));
+                      if (e.target) (e.target as HTMLInputElement).value = "";
+                    }}
+                  />
+                  {pendingFiles.length > 0 && (
+                    <ul className="mt-2 text-sm text-gray-600">
+                      {pendingFiles.map((f, i) => (
+                        <li key={i}>📎 {f.name}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
 
                 {showAddFieldMenu === "basic" && (
                   <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-20">
