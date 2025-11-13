@@ -20,7 +20,7 @@ export async function GET(
 
     let where: any = {};
 
-    // если пришёл taskId — возвращаем материалы, связанные с задачей
+    // --- Если пришёл taskId: возвращаем материалы, связанные с задачей ---
     if (taskId) {
       const materials = await prisma.material.findMany({
         where: {
@@ -28,22 +28,36 @@ export async function GET(
             some: { taskId },
           },
         },
+        include: {
+          taskMaterials: {
+            include: {
+              task: true,
+            },
+          },
+        },
         orderBy: { createdAt: "desc" },
       });
-      return NextResponse.json({ success: true, data: materials });
+
+      const mapped = materials.map(m => ({
+        ...m,
+        _linkedTasksTitle: m.taskMaterials?.[0]?.task?.title ?? null,
+        tags: typeof m.tags === "string" ? JSON.parse(m.tags) : m.tags,
+      }));
+
+      return NextResponse.json({ success: true, data: mapped });
     }
 
-    // Фильтр по шаблонам/готовым материалам
+    // --- Фильтр по шаблонам/готовым материалам ---
     if (isTemplate !== null) {
       where.isTemplate = isTemplate === "true";
     }
 
-    // Фильтр по типу
+    // --- Фильтр по типу ---
     if (type && Object.values(MaterialType).includes(type as MaterialType)) {
       where.type = type;
     }
 
-    // Поиск по названию и описанию
+    // --- Поиск по названию и описанию ---
     if (search) {
       where.OR = [
         { name: { contains: search, mode: "insensitive" } },
@@ -51,20 +65,29 @@ export async function GET(
       ];
     }
 
+    // --- Основная выборка материалов ---
     const materials = await prisma.material.findMany({
       where,
-      orderBy: {
-        createdAt: "desc",
+      include: {
+        taskMaterials: {
+          include: {
+            task: true,
+          },
+        },
       },
+      orderBy: { createdAt: "desc" },
     });
 
-    // Фильтр по тегам (JSON поле)
+    // --- Фильтр по тегам (JSON поле) ---
     let filteredMaterials = materials;
     if (tags) {
       const searchTags = tags.split(",").map(tag => tag.trim().toLowerCase());
       filteredMaterials = materials.filter(material => {
         try {
-          const materialTags = JSON.parse(material.tags);
+          const materialTags =
+            typeof material.tags === "string"
+              ? JSON.parse(material.tags)
+              : material.tags;
           return searchTags.some(searchTag =>
             materialTags.some((tag: string) =>
               tag.toLowerCase().includes(searchTag)
@@ -76,9 +99,16 @@ export async function GET(
       });
     }
 
+    // --- Добавляем название связанной задачи в результирующий объект ---
+    const mapped = filteredMaterials.map(m => ({
+      ...m,
+      _linkedTasksTitle: m.taskMaterials?.[0]?.task?.title ?? null,
+      tags: typeof m.tags === "string" ? JSON.parse(m.tags) : m.tags,
+    }));
+
     return NextResponse.json({
       success: true,
-      data: filteredMaterials,
+      data: mapped,
       message: "Материалы получены успешно",
     });
   } catch (error) {

@@ -72,6 +72,8 @@ export function TaskEditModal({
   // Права на редактирование - загружаем с сервера
   const [permissions, setPermissions] = useState<any>({});
 
+  const [materialsVersion, setMaterialsVersion] = useState(0);
+
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -517,7 +519,8 @@ export function TaskEditModal({
                   taskId={task.id}
                   currentUserId={currentUser?.id}
                   onUploadSuccess={() => {
-                    /* optional: refresh local state */
+                    // bump version so TaskMaterials reloads immediately
+                    setMaterialsVersion(v => v + 1);
                   }}
                 />
               </div>
@@ -525,6 +528,7 @@ export function TaskEditModal({
                 <TaskMaterials
                   taskId={task.id}
                   currentUserId={currentUser?.id}
+                  refreshVersion={materialsVersion}
                 />
               </div>
             </div>

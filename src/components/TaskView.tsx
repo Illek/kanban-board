@@ -331,6 +331,26 @@ export function TaskView({
                   content={task.description || "Описание отсутствует."}
                 />
 
+                {task.materials?.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="font-semibold mb-2">Прикреплённые файлы</h3>
+                    <ul className="space-y-1">
+                      {task.materials.map((m: any) => (
+                        <li key={m.id}>
+                          <a
+                            href={m.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline"
+                          >
+                            📄 {m.name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {/* Теги внизу описания */}
                 {taskTags.length > 0 && (
                   <div className="mt-6 pt-6 border-t border-blue-200">

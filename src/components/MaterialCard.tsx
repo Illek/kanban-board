@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { Material, MaterialType } from '@/types';
-import { 
-  DocumentIcon, 
-  LinkIcon, 
+import { Material, MaterialType } from "@/types";
+import {
+  DocumentIcon,
+  LinkIcon,
   DocumentTextIcon,
   TrashIcon,
   ClipboardDocumentIcon,
-  CalendarIcon 
-} from '@heroicons/react/24/outline';
+  CalendarIcon,
+} from "@heroicons/react/24/outline";
 
 interface MaterialCardProps {
   material: Material;
@@ -16,7 +16,11 @@ interface MaterialCardProps {
   canDelete: boolean;
 }
 
-export function MaterialCard({ material, onDelete, canDelete }: MaterialCardProps) {
+export function MaterialCard({
+  material,
+  onDelete,
+  canDelete,
+}: MaterialCardProps) {
   // Парсим теги из JSON строки
   const parseTags = (tags: string): string[] => {
     try {
@@ -42,36 +46,36 @@ export function MaterialCard({ material, onDelete, canDelete }: MaterialCardProp
   const getTypeLabel = (type: MaterialType) => {
     switch (type) {
       case MaterialType.FILE:
-        return 'Файл';
+        return "Файл";
       case MaterialType.LINK:
-        return 'Ссылка';
+        return "Ссылка";
       case MaterialType.TEXT:
-        return 'Текст';
+        return "Текст";
     }
   };
 
   const getTypeColor = (type: MaterialType) => {
     switch (type) {
       case MaterialType.FILE:
-        return 'text-blue-600 bg-blue-50';
+        return "text-blue-600 bg-blue-50";
       case MaterialType.LINK:
-        return 'text-purple-600 bg-purple-50';
+        return "text-purple-600 bg-purple-50";
       case MaterialType.TEXT:
-        return 'text-green-600 bg-green-50';
+        return "text-green-600 bg-green-50";
     }
   };
 
   const handleContentClick = () => {
     if (material.type === MaterialType.LINK) {
       // Открываем ссылку в новой вкладке
-      window.open(material.content, '_blank');
+      window.open(material.content, "_blank");
     } else if (material.type === MaterialType.TEXT) {
       // Копируем текст в буфер обмена
       navigator.clipboard.writeText(material.content);
       // Здесь можно добавить уведомление о копировании
     } else if (material.type === MaterialType.FILE) {
       // Для файлов можно добавить загрузку или просмотр
-      console.log('Открытие файла:', material.content);
+      console.log("Открытие файла:", material.content);
     }
   };
 
@@ -100,11 +104,17 @@ export function MaterialCard({ material, onDelete, canDelete }: MaterialCardProp
                 </span>
               )}
             </div>
-            
+            {/* Рендер названия задачи */}
+            {material._linkedTasksTitle && (
+              <div className="text-s text-gray-700">
+                Задача: {material._linkedTasksTitle}
+              </div>
+            )}
+
             <h3 className="font-semibold text-gray-900 line-clamp-2 mb-1">
               {material.name}
             </h3>
-            
+
             {material.description && (
               <p className="text-sm text-gray-600 line-clamp-2">
                 {material.description}
@@ -128,7 +138,7 @@ export function MaterialCard({ material, onDelete, canDelete }: MaterialCardProp
       {/* Содержимое */}
       <div className="p-4">
         {/* Превью контента */}
-        <div 
+        <div
           onClick={handleContentClick}
           className="mb-3 p-3 bg-gray-50 rounded border cursor-pointer hover:bg-gray-100 transition-colors"
         >
@@ -147,7 +157,7 @@ export function MaterialCard({ material, onDelete, canDelete }: MaterialCardProp
             <div className="flex items-center space-x-2">
               <DocumentIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
               <span className="text-sm text-gray-700 truncate">
-                {material.content.split('/').pop() || material.content}
+                {material.content.split("/").pop() || material.content}
               </span>
             </div>
           )}
@@ -172,10 +182,10 @@ export function MaterialCard({ material, onDelete, canDelete }: MaterialCardProp
           <div className="flex items-center space-x-1">
             <CalendarIcon className="w-3 h-3" />
             <span>
-              {new Date(material.createdAt).toLocaleDateString('ru-RU', {
-                day: '2-digit',
-                month: '2-digit',
-                year: '2-digit'
+              {new Date(material.createdAt).toLocaleDateString("ru-RU", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "2-digit",
               })}
             </span>
           </div>
