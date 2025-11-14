@@ -46,7 +46,7 @@ interface CustomField {
 interface TaskCreateModalProps {
   column: Column;
   users: User[];
-  onSubmit: (taskData: Partial<Task>) => void;
+  onSubmit: (taskData: Partial<Task>, pendingFiles?: File[]) => void;
   onClose: () => void;
 }
 
@@ -249,7 +249,7 @@ export function TaskCreateModal({
     ? Math.max(0, Math.min(100, ((7 - daysUntilDeadline) / 7) * 100))
     : 0;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleTaskSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!title.trim()) return;
@@ -290,7 +290,7 @@ export function TaskCreateModal({
     };
 
     console.log("📤 Sending task data:", taskData);
-    onSubmit(taskData);
+    onSubmit(taskData, pendingFiles);
   };
 
   const getPriorityLabel = (priority: TaskPriority) => {
@@ -324,7 +324,7 @@ export function TaskCreateModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleTaskSubmit} className="p-6 space-y-6">
           {/* Переключатели Extended полей */}
           <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
             <h4 className="text-sm font-medium text-gray-700 mb-3">

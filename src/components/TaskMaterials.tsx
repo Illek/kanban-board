@@ -1,5 +1,3 @@
-// src/components/TaskMaterials.tsx
-"use client";
 import { useEffect, useState } from "react";
 
 export function TaskMaterials({
@@ -14,77 +12,72 @@ export function TaskMaterials({
   const [materials, setMaterials] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = async () => {
+  const loadMaterials = async () => {
     setLoading(true);
     try {
       const res = await fetch(`/api/materials?taskId=${taskId}`);
       const json = await res.json();
-      const data = json?.data ?? json ?? [];
-      setMaterials(data);
-    } catch (e) {
-      console.error("Failed to load materials", e);
-      setMaterials([]);
+      if (json.success) setMaterials(json.data || []);
+    } catch (err) {
+      console.error("Ошибка загрузки материалов:", err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (taskId) load();
+    if (!taskId) return;
+    loadMaterials();
+    // refreshVersion нужен чтобы обновлять список снаружи (например, после загрузки файлов)
   }, [taskId, refreshVersion]);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Удалить файл?")) return;
+
     try {
       const res = await fetch(`/api/materials/${id}`, {
         method: "DELETE",
-        headers: { "x-user-id": currentUserId || "" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUserId || "",
+        },
       });
       const json = await res.json();
       if (json.success) {
-        await load(); // reload list only
+        // только локально обновляем список — НЕ закрываем модалку, НЕ навигируем, НЕ перезагружаем страницу
+        setMaterials(prev => prev.filter(m => m.id !== id));
       } else {
-        alert(json.error || "Ошибка удаления");
+        console.error("Ошибка при удалении материала:", json);
       }
-    } catch (e) {
-      console.error("Delete material failed", e);
-      alert("Ошибка удаления файла");
+    } catch (err) {
+      console.error("Ошибка при удалении материала:", err);
     }
   };
 
-  if (loading)
-    return <div className="text-sm text-gray-500">Загрузка файлов…</div>;
-  if (!materials.length)
-    return <div className="text-sm text-gray-500">Файлов нет</div>;
+  if (loading) return <div className="text-sm py-2">Загрузка файлов...</div>;
+  if (!materials.length) return <div className="text-sm py-2">Файлов нет</div>;
 
   return (
-    <div className="max-h-48 overflow-auto border rounded-md p-2 bg-white">
-      <ul className="space-y-2">
+    <div className="space-y-2">
+      <ul className="list-disc pl-5">
         {materials.map(m => (
-          <li key={m.id} className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
+          <li key={m.id} className="flex items-center justify-between">
+            <div>
               <a
-                href={m.content}
+                href={m.url || "#"}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sm truncate block"
+                className="underline text-sm"
               >
                 {m.name}
               </a>
-              {m._linkedTasksTitle && (
-                <div className="text-xs text-gray-500">
-                  Задача: {m._linkedTasksTitle}
-                </div>
-              )}
-              {m.description && (
-                <div className="text-xs text-gray-400 truncate">
-                  {m.description}
-                </div>
-              )}
+              <div className="text-xs text-gray-500">
+                {m.size ? `${m.size} bytes` : null}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex gap-2">
               <a
-                href={m.content}
+                href={m.url || "#"}
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs underline"

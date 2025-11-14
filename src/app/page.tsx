@@ -158,9 +158,13 @@ export default function Home() {
     });
   };
 
-  const handleTaskCreate = async (taskData: Partial<Task>) => {
+  const handleTaskCreate = async (
+    taskData: Partial<Task>,
+    pendingFiles?: File[]
+  ) => {
     if (!selectedBoard || !currentUser) return;
     try {
+      // 1) Создаём задачу
       const res = await fetch("/api/tasks", {
         method: "POST",
         headers: {
@@ -173,8 +177,53 @@ export default function Home() {
           createdBy: currentUser.id,
         }),
       });
+
       const data = await res.json();
-      if (data.success) setTasks(prev => [...prev, data.data]);
+
+      if (!data.success) {
+        console.error("Ошибка при создании задачи:", data);
+        return;
+      }
+
+      const createdTask = data.data;
+      // Добавляем в локальный стейт задач
+      setTasks(prev => [...prev, createdTask]);
+
+      // 2) Если есть pendingFiles — загружаем их на /api/materials/upload с привязкой к taskId
+      if (pendingFiles && pendingFiles.length > 0) {
+        // загружаем файлы последовательно (можно параллельно, но последовательная загрузка проще для прогресс-логики)
+        for (const file of pendingFiles) {
+          try {
+            const fd = new FormData();
+            fd.append("file", file);
+            fd.append("taskId", createdTask.id);
+            // передаём userId — API использует заголовок или поле form
+            fd.append("userId", currentUser.id);
+
+            const upRes = await fetch("/api/materials/upload", {
+              method: "POST",
+              body: fd,
+              // НЕ ставим Content-Type — fetch сам установит correct multipart/form-data с boundary
+              headers: {
+                // можно добавить заголовок авторизации или x-user-id если нужно:
+                "x-user-id": currentUser.id,
+              },
+            });
+
+            const upJson = await upRes.json();
+            if (!upJson.success) {
+              console.error("Ошибка загрузки файла:", upJson);
+            } else {
+              // при желании — можно обновить состояние материалов, или добавить ссылку в задачу
+              // но TaskMaterials/TaskView подтянет материалы по taskId при следующем рендере
+              // опционально: если нужно сразу увидеть файлы в UI, можно добавить поле task.materials или bump version
+              console.log("Файл загружен:", upJson.material);
+            }
+          } catch (err) {
+            console.error("Ошибка при загрузке одного из файлов:", err);
+          }
+        } // end for
+      } // end if pendingFiles
     } catch (error) {
       console.error("Ошибка при создании задачи:", error);
     }

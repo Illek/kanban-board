@@ -64,13 +64,17 @@ export function KanbanBoard({
     }
   };
 
-  const handleTaskSubmit = (taskData: Partial<Task>) => {
+  const handleTaskSubmit = (taskData: Partial<Task>, pendingFiles?: File[]) => {
     if (selectedColumn) {
-      onTaskCreate({
-        ...taskData,
-        columnId: selectedColumn.id,
-        priority: taskData.priority || TaskPriority.MEDIUM,
-      });
+      onTaskCreate(
+        {
+          ...taskData,
+          columnId: selectedColumn.id,
+          priority: taskData.priority || TaskPriority.MEDIUM,
+        },
+        pendingFiles
+      );
+      // Закрываем модалку только после того как мы проинициализировали создание задачи (загрузка файлов будет выполнена в page.tsx)
       setIsCreateModalOpen(false);
       setSelectedColumn(null);
     }
