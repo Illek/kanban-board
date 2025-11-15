@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Material, MaterialType, User, UserRole } from "@/types";
+import { Material, MaterialType, User, UserRole, Task } from "@/types";
 import { MaterialCard } from "./MaterialCard";
 import { MaterialCreateModal } from "./MaterialCreateModal";
 import {
@@ -75,14 +75,20 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
   const filterMaterials = () => {
     let filtered = materials;
 
-    // Поиск по названию и описанию
+    // 🔍 ПОИСК ПО ТРЕМ ПАРАМЕТРАМ: название материала, название задачи, теги
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        material =>
+      filtered = filtered.filter(material => {
+        const materialTags = parseTags(material.tags);
+        const taskTitle = material._linkedTasksTitle || "";
+
+        return (
           material.name.toLowerCase().includes(query) ||
-          material.description?.toLowerCase().includes(query)
-      );
+          material.description?.toLowerCase().includes(query) ||
+          taskTitle.toLowerCase().includes(query) ||
+          materialTags.some(tag => tag.toLowerCase().includes(query))
+        );
+      });
     }
 
     // Фильтр по типу
@@ -106,6 +112,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
     setFilteredMaterials(filtered);
   };
 
+  // Остальные функции остаются без изменений...
   const handleCreateMaterial = async (materialData: Partial<Material>) => {
     if (!currentUser) return;
 
@@ -144,7 +151,6 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
       });
 
       if (response.ok) {
-        // Обновляем UI мгновенно
         setMaterials(prev => prev.filter(m => m.id !== materialId));
       } else {
         const data = await response.json().catch(() => ({}));
@@ -222,7 +228,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
-            placeholder="Поиск по названию или описанию..."
+            placeholder="Поиск по названию, задаче или тегам..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -375,6 +381,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
         <MaterialCreateModal
           onSubmit={handleCreateMaterial}
           onClose={() => setIsCreateModalOpen(false)}
+          currentUser={currentUser}
         />
       )}
     </div>

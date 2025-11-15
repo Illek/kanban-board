@@ -84,7 +84,11 @@ export function TaskMaterials({
               >
                 Открыть
               </a>
-              <button className="text-xs" onClick={() => handleDelete(m.id)}>
+              <button
+                type="button" // ✅ ЭТО ГЛАВНОЕ - предотвращает сабмит формы
+                className="text-xs"
+                onClick={() => handleDelete(m.id)}
+              >
                 Удалить
               </button>
             </div>

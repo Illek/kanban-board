@@ -139,6 +139,7 @@ export async function POST(
       tags = [],
       isTemplate = false,
       createdBy,
+      taskId,
     } = body;
 
     if (!name || !type || !content || !createdBy) {
@@ -177,19 +178,44 @@ export async function POST(
       );
     }
 
+    // 🔄 КОПИРУЕМ ТЕГИ ИЗ ЗАДАЧИ ЕСЛИ ОНА УКАЗАНА
+    let finalTags = tags;
+    if (taskId) {
+      const task = await prisma.task.findUnique({
+        where: { id: taskId },
+        select: { tags: true },
+      });
+
+      if (task && task.tags) {
+        try {
+          const taskTags =
+            typeof task.tags === "string" ? JSON.parse(task.tags) : task.tags;
+          const materialTags = Array.isArray(tags) ? tags : [];
+
+          // Объединяем теги материала и теги задачи (убираем дубликаты)
+          const mergedTags = [...new Set([...materialTags, ...taskTags])];
+          finalTags = mergedTags;
+        } catch (error) {
+          console.error("Ошибка при копировании тегов из задачи:", error);
+          // В случае ошибки используем исходные теги
+          finalTags = tags;
+        }
+      }
+    }
+
     const newMaterial = await prisma.material.create({
       data: {
         name,
         type,
         content,
         description: description || null,
-        tags: JSON.stringify(tags),
+        tags: JSON.stringify(finalTags),
         isTemplate,
         createdBy,
       },
     });
 
-    const taskId = body?.taskId;
+    // Создаем связь с задачей если указана
     if (taskId) {
       await prisma.taskMaterial.create({
         data: {

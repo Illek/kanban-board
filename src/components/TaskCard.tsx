@@ -9,6 +9,7 @@ import {
   ClockIcon,
   CalendarIcon,
   PencilIcon,
+  PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 // [PERMISSIONS] Используем централизованную систему прав
 import { usePermissionsClient } from "@/lib/permissionsClient";
@@ -214,7 +215,7 @@ export function TaskCard({
                 className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-md transition-colors group"
                 title="Редактировать задачу"
               >
-                <PencilIcon className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
+                <PencilSquareIcon className="w-5 h-5 text-gray-600 group-hover:text-blue-700" />
               </button>
             )}
           </div>
