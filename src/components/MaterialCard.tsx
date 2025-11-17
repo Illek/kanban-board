@@ -9,7 +9,10 @@ import {
   ClipboardDocumentIcon,
   CalendarIcon,
   TagIcon,
+  ArrowDownTrayIcon,
+  PhotoIcon,
 } from "@heroicons/react/24/outline";
+import { useState } from "react";
 
 interface MaterialCardProps {
   material: Material;
@@ -25,17 +28,58 @@ export function MaterialCard({
   // Парсим теги из JSON строки
   const parseTags = (tags: string): string[] => {
     try {
-      return JSON.parse(tags);
+      if (!tags) return [];
+
+      if (Array.isArray(tags)) return tags;
+
+      const parsed = JSON.parse(tags);
+
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          tag => typeof tag === "string" && tag.trim().length > 0
+        );
+      }
+
+      return [];
     } catch {
       return [];
     }
   };
 
   const materialTags = parseTags(material.tags);
+  const [imageError, setImageError] = useState(false);
+  const [imageModal, setImageModal] = useState<{
+    isOpen: boolean;
+    src: string;
+    name: string;
+  } | null>(null);
+
+  // Проверяем, является ли файл изображением
+  const isImageFile = (fileName: string): boolean => {
+    const imageExtensions = [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".gif",
+      ".bmp",
+      ".webp",
+      ".svg",
+    ];
+    return imageExtensions.some(ext => fileName.toLowerCase().endsWith(ext));
+  };
+
+  // Получаем имя файла из content
+  const getFileName = (): string => {
+    return material.content.split("/").pop() || material.content;
+  };
 
   const getTypeIcon = (type: MaterialType) => {
     switch (type) {
       case MaterialType.FILE:
+        // Для файлов показываем иконку фото если это изображение
+        if (isImageFile(getFileName())) {
+          return <PhotoIcon className="w-4 h-4" />;
+        }
         return <DocumentIcon className="w-4 h-4" />;
       case MaterialType.LINK:
         return <LinkIcon className="w-4 h-4" />;
@@ -47,6 +91,10 @@ export function MaterialCard({
   const getTypeColor = (type: MaterialType) => {
     switch (type) {
       case MaterialType.FILE:
+        // Для изображений используем другой цвет
+        if (isImageFile(getFileName())) {
+          return "text-pink-600 bg-pink-100";
+        }
         return "text-blue-600 bg-blue-100";
       case MaterialType.LINK:
         return "text-purple-600 bg-purple-100";
@@ -61,13 +109,107 @@ export function MaterialCard({
     } else if (material.type === MaterialType.TEXT) {
       navigator.clipboard.writeText(material.content);
     } else if (material.type === MaterialType.FILE) {
-      console.log("Открытие файла:", material.content);
+      const fileName = getFileName();
+      if (isImageFile(fileName)) {
+        // Для изображений открываем модалку
+        setImageModal({
+          isOpen: true,
+          src: material.content,
+          name: material.name,
+        });
+      } else {
+        // Для других файлов открываем в новой вкладке
+        window.open(material.content, "_blank");
+      }
     }
   };
 
   const handleCopyContent = (e: React.MouseEvent) => {
     e.stopPropagation();
     navigator.clipboard.writeText(material.content);
+  };
+
+  const handleDownload = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    if (material.type === MaterialType.FILE) {
+      const link = document.createElement("a");
+      link.href = material.content;
+      link.download = getFileName();
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else if (material.type === MaterialType.TEXT) {
+      const blob = new Blob([material.content], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${material.name}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } else if (material.type === MaterialType.LINK) {
+      // Для ссылок копируем URL
+      navigator.clipboard.writeText(material.content);
+    }
+  };
+
+  // Рендерим превью в зависимости от типа контента
+  const renderContentPreview = () => {
+    if (material.type === MaterialType.LINK) {
+      return (
+        <div className="flex items-center space-x-2">
+          <LinkIcon className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
+          <span className="text-xs text-purple-600 hover:underline truncate">
+            {material.content}
+          </span>
+        </div>
+      );
+    }
+
+    if (material.type === MaterialType.TEXT) {
+      return (
+        <div className="text-xs text-gray-700 line-clamp-3">
+          {material.content}
+        </div>
+      );
+    }
+
+    if (material.type === MaterialType.FILE) {
+      const fileName = getFileName();
+      const isImage = isImageFile(fileName);
+
+      if (isImage && !imageError) {
+        return (
+          <div className="flex flex-col space-y-2">
+            {/* Уменьшенное превью изображения */}
+            <div className="relative h-20 bg-gray-100 rounded overflow-hidden cursor-pointer">
+              <img
+                src={material.content}
+                alt={material.name}
+                className="w-full h-full object-cover"
+                onError={() => setImageError(true)}
+              />
+            </div>
+            {/* Название файла под превью */}
+            <span className="text-xs text-gray-600 truncate text-center">
+              {fileName}
+            </span>
+          </div>
+        );
+      }
+
+      // Для не-изображений или если загрузка изображения не удалась
+      return (
+        <div className="flex items-center space-x-2">
+          <DocumentIcon className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+          <span className="text-xs text-gray-700 truncate">{fileName}</span>
+        </div>
+      );
+    }
+
+    return null;
   };
 
   return (
@@ -82,7 +224,7 @@ export function MaterialCard({
             {/* Название связанной задачи */}
             {material._linkedTasksTitle && (
               <div className="text-xs text-blue-700 font-medium truncate">
-                {material._linkedTasksTitle}
+                Задача: {material._linkedTasksTitle}
               </div>
             )}
             {/* Название материала */}
@@ -122,65 +264,50 @@ export function MaterialCard({
         </p>
       )}
 
-      {/* Контент */}
+      {/* Контент с превью */}
       <div
         onClick={handleContentClick}
         className="mb-2 p-2 bg-white rounded border border-blue-200 cursor-pointer hover:bg-blue-100 transition-colors"
       >
-        {material.type === MaterialType.LINK ? (
-          <div className="flex items-center space-x-2">
-            <LinkIcon className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
-            <span className="text-xs text-purple-600 hover:underline truncate">
-              {material.content}
-            </span>
-          </div>
-        ) : material.type === MaterialType.TEXT ? (
-          <div className="text-xs text-gray-700 line-clamp-2">
-            {material.content}
-          </div>
-        ) : (
-          <div className="flex items-center space-x-2">
-            <DocumentIcon className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
-            <span className="text-xs text-gray-700 truncate">
-              {material.content.split("/").pop() || material.content}
-            </span>
-          </div>
-        )}
+        {renderContentPreview()}
       </div>
 
-      {/* Теги и действия */}
-      <div className="flex items-center justify-between">
-        {/* Теги */}
-        {materialTags.length > 0 && (
-          <div className="flex items-center space-x-1 flex-1 min-w-0">
-            <TagIcon className="w-3 h-3 text-gray-400 flex-shrink-0" />
-            <div className="flex flex-wrap gap-1 flex-1 min-w-0">
-              {materialTags.slice(0, 2).map(tag => (
-                <span
-                  key={tag}
-                  className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-xs rounded-full truncate max-w-[80px]"
-                  title={tag}
-                >
-                  {tag}
-                </span>
-              ))}
-              {materialTags.length > 2 && (
-                <span className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-xs rounded-full">
-                  +{materialTags.length - 2}
-                </span>
-              )}
-            </div>
+      {/* Теги - ВСЕГДА показываем если есть теги */}
+      {materialTags.length > 0 && (
+        <div className="mb-2 flex items-start space-x-1">
+          <TagIcon className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />
+          <div className="flex flex-wrap gap-1 flex-1">
+            {materialTags.map(tag => (
+              <span
+                key={tag}
+                className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-xs rounded-full truncate max-w-[80px]"
+                title={tag}
+              >
+                {tag}
+              </span>
+            ))}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Кнопка копирования */}
+      {/* Кнопки действий */}
+      <div className="flex items-center justify-end space-x-2">
         <button
           onClick={handleCopyContent}
-          className="flex items-center space-x-1 px-2 py-1 hover:bg-blue-200 rounded transition-colors text-xs text-gray-600 flex-shrink-0 ml-2"
+          className="flex items-center space-x-1 px-2 py-1 hover:bg-blue-200 rounded transition-colors text-xs text-gray-600"
           title="Скопировать содержимое"
         >
           <ClipboardDocumentIcon className="w-3 h-3" />
           <span>Копировать</span>
+        </button>
+
+        <button
+          onClick={handleDownload}
+          className="flex items-center space-x-1 px-2 py-1 hover:bg-blue-200 rounded transition-colors text-xs text-gray-600"
+          title="Скачать материал"
+        >
+          <ArrowDownTrayIcon className="w-3 h-3" />
+          <span>Скачать</span>
         </button>
       </div>
 
@@ -190,6 +317,38 @@ export function MaterialCard({
           <span className="px-1.5 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
             Шаблон
           </span>
+        </div>
+      )}
+
+      {/* Модалка для просмотра изображений */}
+      {imageModal && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
+          onClick={() => setImageModal(null)}
+        >
+          <div
+            className="max-w-4xl max-h-full bg-white rounded-lg overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+              <h3 className="text-lg font-medium text-gray-900">
+                {imageModal.name}
+              </h3>
+              <button
+                onClick={() => setImageModal(null)}
+                className="text-gray-400 hover:text-gray-600 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+            <div className="p-4 max-h-[80vh] overflow-auto">
+              <img
+                src={imageModal.src}
+                alt={imageModal.name}
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

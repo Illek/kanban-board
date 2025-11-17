@@ -178,8 +178,9 @@ export async function POST(
       );
     }
 
-    // 🔄 КОПИРУЕМ ТЕГИ ИЗ ЗАДАЧИ ЕСЛИ ОНА УКАЗАНА
-    let finalTags = tags;
+    // 🔄 УЛУЧШЕННОЕ КОПИРОВАНИЕ ТЕГ ИЗ ЗАДАЧИ
+    let finalTags = Array.isArray(tags) ? tags : [];
+
     if (taskId) {
       const task = await prisma.task.findUnique({
         where: { id: taskId },
@@ -188,13 +189,25 @@ export async function POST(
 
       if (task && task.tags) {
         try {
-          const taskTags =
-            typeof task.tags === "string" ? JSON.parse(task.tags) : task.tags;
-          const materialTags = Array.isArray(tags) ? tags : [];
+          let taskTags: string[] = [];
+
+          // Парсим теги задачи
+          if (typeof task.tags === "string") {
+            taskTags = JSON.parse(task.tags);
+          } else if (Array.isArray(task.tags)) {
+            taskTags = task.tags;
+          }
+
+          // Фильтруем только валидные строковые теги
+          taskTags = taskTags.filter(
+            tag => typeof tag === "string" && tag.trim().length > 0
+          );
 
           // Объединяем теги материала и теги задачи (убираем дубликаты)
-          const mergedTags = [...new Set([...materialTags, ...taskTags])];
+          const mergedTags = [...new Set([...finalTags, ...taskTags])];
           finalTags = mergedTags;
+
+          console.log(`Скопированы теги из задачи ${taskId}:`, taskTags);
         } catch (error) {
           console.error("Ошибка при копировании тегов из задачи:", error);
           // В случае ошибки используем исходные теги

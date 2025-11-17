@@ -4,6 +4,40 @@ import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 
+export async function PUT(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const id = params.id;
+    if (!id)
+      return NextResponse.json(
+        { success: false, error: "Missing id" },
+        { status: 400 }
+      );
+
+    const body = await req.json();
+    const { name, description, tags } = body;
+
+    const updatedMaterial = await prisma.material.update({
+      where: { id },
+      data: {
+        ...(name && { name }),
+        ...(description !== undefined && { description }),
+        ...(tags !== undefined && { tags }),
+      },
+    });
+
+    return NextResponse.json({ success: true, material: updatedMaterial });
+  } catch (err: any) {
+    console.error("Update material error:", err);
+    return NextResponse.json(
+      { success: false, error: err.message || "Update failed" },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(
   req: Request,
   { params }: { params: { id: string } }

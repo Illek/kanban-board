@@ -1,4 +1,8 @@
+"use client";
+
 import { useEffect, useState } from "react";
+import { Material } from "@/types";
+import { TaskFileList } from "./TaskFileList";
 
 export function TaskMaterials({
   taskId,
@@ -9,7 +13,7 @@ export function TaskMaterials({
   currentUserId?: string;
   refreshVersion?: number;
 }) {
-  const [materials, setMaterials] = useState<any[]>([]);
+  const [materials, setMaterials] = useState<Material[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadMaterials = async () => {
@@ -28,7 +32,6 @@ export function TaskMaterials({
   useEffect(() => {
     if (!taskId) return;
     loadMaterials();
-    // refreshVersion нужен чтобы обновлять список снаружи (например, после загрузки файлов)
   }, [taskId, refreshVersion]);
 
   const handleDelete = async (id: string) => {
@@ -44,7 +47,6 @@ export function TaskMaterials({
       });
       const json = await res.json();
       if (json.success) {
-        // только локально обновляем список — НЕ закрываем модалку, НЕ навигируем, НЕ перезагружаем страницу
         setMaterials(prev => prev.filter(m => m.id !== id));
       } else {
         console.error("Ошибка при удалении материала:", json);
@@ -58,43 +60,9 @@ export function TaskMaterials({
   if (!materials.length) return <div className="text-sm py-2">Файлов нет</div>;
 
   return (
-    <div className="space-y-2">
-      <ul className="list-disc pl-5">
-        {materials.map(m => (
-          <li key={m.id} className="flex items-center justify-between">
-            <div>
-              <a
-                href={m.url || "#"}
-                target="_blank"
-                rel="noreferrer"
-                className="underline text-sm"
-              >
-                {m.name}
-              </a>
-              <div className="text-xs text-gray-500">
-                {m.size ? `${m.size} bytes` : null}
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <a
-                href={m.url || "#"}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs underline"
-              >
-                Открыть
-              </a>
-              <button
-                type="button" // ✅ ЭТО ГЛАВНОЕ - предотвращает сабмит формы
-                className="text-xs"
-                onClick={() => handleDelete(m.id)}
-              >
-                Удалить
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-4">
+      {/* Основной список файлов с возможностью просмотра */}
+      <TaskFileList materials={materials} onDelete={handleDelete} />
     </div>
   );
 }

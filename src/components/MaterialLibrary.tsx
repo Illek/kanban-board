@@ -35,7 +35,22 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
   // Парсим теги из JSON строки
   const parseTags = (tags: string): string[] => {
     try {
-      return JSON.parse(tags);
+      if (!tags) return [];
+
+      // Если tags уже массив, возвращаем его
+      if (Array.isArray(tags)) return tags;
+
+      // Если это JSON строка, парсим
+      const parsed = JSON.parse(tags);
+
+      // Убеждаемся, что результат - массив строк
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          tag => typeof tag === "string" && tag.trim().length > 0
+        );
+      }
+
+      return [];
     } catch {
       return [];
     }
@@ -57,11 +72,19 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
       if (data.success) {
         setMaterials(data.data);
 
-        // Собираем все уникальные теги
+        // Собираем все уникальные теги с улучшенной обработкой
         const tags = new Set<string>();
         data.data.forEach((material: Material) => {
           const materialTags = parseTags(material.tags);
-          materialTags.forEach(tag => tags.add(tag));
+
+          // ДОБАВЬТЕ ЭТУ ПРОВЕРКУ:
+          if (Array.isArray(materialTags)) {
+            materialTags.forEach(tag => {
+              if (typeof tag === "string" && tag.trim().length > 0) {
+                tags.add(tag.trim());
+              }
+            });
+          }
         });
         setAllTags(Array.from(tags).sort());
       }

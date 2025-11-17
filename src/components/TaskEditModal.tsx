@@ -514,12 +514,10 @@ export function TaskEditModal({
             <div className="mt-4">
               <label className="text-sm font-medium">Файлы</label>
               <div className="mt-2 flex items-center gap-2">
-                {/* Передаём task.id и currentUser.id */}
                 <FileUpload
                   taskId={task.id}
                   currentUserId={currentUser?.id}
                   onUploadSuccess={() => {
-                    // bump version so TaskMaterials reloads immediately
                     setMaterialsVersion(v => v + 1);
                   }}
                 />
@@ -532,7 +530,6 @@ export function TaskEditModal({
                 />
               </div>
             </div>
-
             {/* Параметры задачи */}
             <div className="task-form-section">
               <div className="task-form-grid">

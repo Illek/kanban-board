@@ -102,10 +102,10 @@ export function MaterialCreateModal({
     setPendingFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  const uploadFiles = async (): Promise<string[]> => {
+  const uploadFiles = async (): Promise<Material[]> => {
     if (pendingFiles.length === 0) return [];
 
-    const uploadedUrls: string[] = [];
+    const uploadedMaterials: Material[] = [];
     setIsUploading(true);
 
     try {
@@ -114,14 +114,18 @@ export function MaterialCreateModal({
         formData.append("file", file);
         if (currentUser?.id) formData.append("userId", currentUser.id);
 
+        // Передаем taskId и название материала в загрузку файлов
+        if (selectedTaskId) formData.append("taskId", selectedTaskId);
+        if (name.trim()) formData.append("materialName", name.trim());
+
         const response = await fetch("/api/materials/upload", {
           method: "POST",
           body: formData,
         });
 
         const data = await response.json();
-        if (data.success && data.material?.content) {
-          uploadedUrls.push(data.material.content);
+        if (data.success && data.material) {
+          uploadedMaterials.push(data.material);
         } else {
           throw new Error(data.error || "Ошибка загрузки файла");
         }
@@ -133,7 +137,7 @@ export function MaterialCreateModal({
       setIsUploading(false);
     }
 
-    return uploadedUrls;
+    return uploadedMaterials;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -144,52 +148,65 @@ export function MaterialCreateModal({
       return;
     }
 
-    // Для файлового типа проверяем, что есть файлы
     if (pendingFiles.length === 0 && !content.trim()) {
       alert("Добавьте файлы или введите содержимое");
       return;
     }
 
     try {
-      let finalContent = content;
-
-      // Загружаем файлы если они есть
+      // Если есть файлы - загружаем их и создаем материалы через upload endpoint
       if (pendingFiles.length > 0) {
-        const uploadedUrls = await uploadFiles();
-        if (uploadedUrls.length > 0) {
-          // Если загружено несколько файлов, объединяем их URL через запятую
-          finalContent = uploadedUrls.join(", ");
+        const uploadedMaterials = await uploadFiles();
+
+        // Обновляем названия загруженных материалов
+        for (const material of uploadedMaterials) {
+          await fetch(`/api/materials/${material.id}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              name: name.trim(),
+              description: description.trim() || undefined,
+              tags: tags
+                ? JSON.stringify(
+                    tags
+                      .split(",")
+                      .map(tag => tag.trim())
+                      .filter(Boolean)
+                  )
+                : "[]",
+            }),
+          });
         }
       }
+      // Если это текстовый материал (без файлов) - создаем через основной endpoint
+      else if (content.trim()) {
+        const materialType = MaterialType.TEXT;
 
-      // Конвертируем CustomMaterialType в MaterialType
-      const materialType =
-        type === CustomMaterialType.SPECIFICATION
-          ? MaterialType.TEXT
-          : MaterialType.FILE;
+        const materialData: Partial<Material> = {
+          name: name.trim(),
+          description: description.trim() || undefined,
+          type: materialType,
+          content: content.trim(),
+          tags: JSON.stringify(
+            tags
+              ? tags
+                  .split(",")
+                  .map(tag => tag.trim())
+                  .filter(Boolean)
+              : []
+          ),
+          taskId: selectedTaskId || undefined,
+          isTemplate: false,
+        };
 
-      const materialData: Partial<Material> = {
-        name: name.trim(),
-        description: description.trim() || undefined,
-        type: materialType,
-        content: finalContent.trim(),
-        tags: JSON.stringify(
-          tags
-            ? tags
-                .split(",")
-                .map(tag => tag.trim())
-                .filter(Boolean)
-            : []
-        ),
-        taskId: selectedTaskId || undefined,
-        // Добавляем поле isTemplate: false по умолчанию
-        isTemplate: false,
-      };
+        await onSubmit(materialData);
+      }
 
-      onSubmit(materialData);
-      onClose(); // Закрываем модалку после успешного создания
+      onClose();
     } catch (error) {
-      alert("Ошибка при загрузке файлов. Попробуйте снова.");
+      alert("Ошибка при создании материала. Попробуйте снова.");
     }
   };
 

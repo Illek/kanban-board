@@ -383,24 +383,66 @@ export function RichTextEditor({
       <div ref={editorRef} />
       <style jsx>{`
         .rich-text-editor {
-          border: 1px solid #d1d5db;
-          border-radius: 0.375rem;
+          border: 1.5px solid #e5e7eb;
+          border-radius: 8px;
+          outline: none;
+          width: 100%;
+          font-family: inherit;
           overflow: hidden;
           background: white;
+
+          transition: all 0.18s ease-in-out;
         }
+
+        .rich-text-editor:focus-within {
+          border-color: rgba(59, 130, 246, 0.3);
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .rich-text-editor :global(.ck.ck-button) {
+          transition: all 0.18s ease-in-out;
+          border-radius: 4px;
+          border: 1px solid transparent; /* Добавляем прозрачную рамку для предотвращения скачков */
+        }
+
+        .rich-text-editor
+          :global(.ck.ck-button:hover:not(.ck-button_disabled)) {
+          background: #f0f0f0 !important;
+        }
+
+        .rich-text-editor
+          :global(.ck.ck-button:active:not(.ck-button_disabled)),
+        .rich-text-editor :global(.ck.ck-button:focus:not(.ck-button_disabled)),
+        .rich-text-editor
+          :global(.ck.ck-button.ck-on:not(.ck-button_disabled)) {
+          /* Красная рамка */
+          border-color: #3b83f63d !important;
+
+          /* Светло-синий фон для активного состояния и фокуса */
+          background: rgba(59, 130, 246, 0.1) !important;
+          color: #3b82f6 !important;
+          box-shadow: none !important;
+          outline: none !important;
+        }
+
         .rich-text-editor :global(.ck-toolbar) {
           border: none !important;
           border-bottom: 1px solid #e5e7eb !important;
-          background: #f9fafb;
+          background: #fbfaf9;
           position: relative;
-          z-index: 5;
+          z-index: 0 !important;
         }
+
         .rich-text-editor :global(.ck-content) {
           font-family: inherit;
           font-size: 14px;
           line-height: 1.5;
           min-height: 140px;
-          padding: 12px;
+          padding: 12px 16px;
+
+          border: none !important;
+          outline: none !important;
+          box-shadow: none !important;
         }
       `}</style>
     </div>
