@@ -12,8 +12,10 @@ import { AuthForm } from "@/components/AuthForm";
 import { usePermissions } from "@/hooks/usePermissions";
 import { logoutUser } from "@/lib/authHelpers";
 import { PermissionsDebug } from "@/components/PermissionsDebug";
+import { useTranslation } from "react-i18next";
 
 export default function Home() {
+  const { t, i18n } = useTranslation();
   const [boards, setBoards] = useState<Board[]>([]);
   const [selectedBoard, setSelectedBoard] = useState<Board | null>(null);
   const [columns, setColumns] = useState<Column[]>([]);
@@ -138,6 +140,13 @@ export default function Home() {
   const handleUserSelect = (user: User) => {
     setCurrentUser(user);
     localStorage.setItem("currentUser", JSON.stringify(user));
+  };
+
+  // 💡 Функция смены языка:
+  const changeLanguage = (lng: string) => {
+    i18n.changeLanguage(lng);
+    // Опционально: можно сохранить lng в localStorage
+    localStorage.setItem("i18nextLng", lng);
   };
 
   const handleBoardCreated = async (board: Board) => {
@@ -445,7 +454,7 @@ export default function Home() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Загрузка...</p>
+          <p className="mt-4 text-gray-600">{t("loading")}</p>
         </div>
       </div>
     );
@@ -457,7 +466,9 @@ export default function Home() {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900">Мини-СРМ</h1>
+              <h1 className="text-2xl font-bold text-gray-900">
+                {t("app_title")}
+              </h1>
 
               {/* Навигация */}
               <nav className="flex space-x-4">
@@ -469,7 +480,7 @@ export default function Home() {
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                   }`}
                 >
-                  Канбан
+                  {t("kanban_tab")}
                 </button>
                 <button
                   onClick={() => setActiveTab("materials")}
@@ -533,11 +544,23 @@ export default function Home() {
                   onUserSelect={handleUserSelect}
                 />
               )}
+              {/* 💡 Добавим селектор языка */}
+              <select
+                onChange={e => changeLanguage(e.target.value)}
+                value={i18n.language}
+                className="px-2 py-1 text-sm text-gray-600 border rounded-lg"
+              >
+                <option value="en">English</option>
+                <option value="ru">Русский</option>
+                <option value="uk">Українська</option>
+              </select>
+
               <button
                 onClick={handleLogout}
                 className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                Выйти
+                {/* ⬅️ ПЕРЕВОД */}
+                {t("logout")}
               </button>
             </div>
           </div>

@@ -1,9 +1,10 @@
 // src/app/providers.tsx
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState, Suspense } from "react";
 import { PermissionsProvider } from "@/lib/permissionsClient";
-
+import i18n from "@/lib/i18n";
+import { I18nextProvider } from "react-i18next";
 /**
  * Клиентский провайдер для системы прав доступа
  * Получает userId из localStorage (где хранится currentUser после авторизации)
@@ -16,6 +17,16 @@ import { PermissionsProvider } from "@/lib/permissionsClient";
  */
 
 const STORAGE_USER_KEY = "currentUser";
+
+// Компонент-заглушка для Suspense
+const Loading = () => (
+  <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500 mx-auto"></div>
+      <p className="mt-4 text-gray-600">Loading...</p>
+    </div>
+  </div>
+);
 
 export function Providers({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
@@ -73,8 +84,12 @@ export function Providers({ children }: { children: ReactNode }) {
   // Передаём userId в PermissionsProvider; при первом рендере отдаём null (mounted ? userId : null)
   // чтобы избежать расхождений SSR/CSR.
   return (
-    <PermissionsProvider userId={mounted ? userId : null}>
-      {children}
-    </PermissionsProvider>
+    <Suspense fallback={<Loading />}>
+      <I18nextProvider i18n={i18n}>
+        <PermissionsProvider userId={mounted ? userId : null}>
+          {children}
+        </PermissionsProvider>
+      </I18nextProvider>
+    </Suspense>
   );
 }
