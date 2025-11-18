@@ -3,7 +3,7 @@
   "app_description": "Система управління проєктами з канбан-дошкою, матеріалами та користувачами",
   "kanban_tab": "Канбан",
   "materials_tab": "Матеріали",
-  "roles_and_permissions_tab": "Ролі та дозволи",
+  "roles_and_permissions_tab": "Ролі та права",
   "users_tab": "Користувачі",
   "loading": "Завантаження...",
   "logout": "Вийти",

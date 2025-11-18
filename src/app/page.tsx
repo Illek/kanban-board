@@ -490,7 +490,7 @@ export default function Home() {
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                   }`}
                 >
-                  Материалы
+                  {t("materials_tab")}
                 </button>
 
                 <PermissionsDebug />
@@ -505,7 +505,7 @@ export default function Home() {
                         : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                     }`}
                   >
-                    Роли и права
+                    {t("roles_and_permissions_tab")}
                   </button>
                 )}
 
@@ -519,7 +519,7 @@ export default function Home() {
                         : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                     }`}
                   >
-                    Пользователи
+                    {t("users_tab")}
                   </button>
                 )}
               </nav>

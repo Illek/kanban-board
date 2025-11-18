@@ -1,4 +1,3 @@
-i18n.ts;
 // src/lib/i18n.ts
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
@@ -34,7 +33,7 @@ i18n
     defaultNS: defaultNS,
 
     // Пространства имен для загрузки при инициализации (можно пусто)
-    ns: [defaultNS],
+    ns: [defaultNS, "adminRolePanel"],
 
     // Настройки React
     react: {

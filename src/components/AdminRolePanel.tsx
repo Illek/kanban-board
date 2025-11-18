@@ -16,6 +16,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { toast } from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 
 type PermissionKey = string;
 
@@ -28,41 +29,41 @@ type RoleItem = {
 
 // Централизованные человекочитаемые описания
 const PERMISSION_LABELS: Record<string, string> = {
-  [PERMISSIONS.BOARD_VIEW]: "Просмотр досок",
-  [PERMISSIONS.BOARD_CREATE]: "Создание досок",
-  [PERMISSIONS.BOARD_DELETE]: "Удаление досок",
-  [PERMISSIONS.BOARD_EDIT]: "Редактирование досок",
+  [PERMISSIONS.BOARD_VIEW]: "permissions.board_view",
+  [PERMISSIONS.BOARD_CREATE]: "permissions.board_create",
+  [PERMISSIONS.BOARD_DELETE]: "permissions.board_delete",
+  [PERMISSIONS.BOARD_EDIT]: "permissions.board_edit",
 
-  [PERMISSIONS.COLUMN_CREATE]: "Создание колонок",
-  [PERMISSIONS.COLUMN_DELETE]: "Удаление колонок",
-  [PERMISSIONS.COLUMN_RENAME]: "Переименование колонок",
+  [PERMISSIONS.COLUMN_CREATE]: "permissions.column_create",
+  [PERMISSIONS.COLUMN_DELETE]: "permissions.column_delete",
+  [PERMISSIONS.COLUMN_RENAME]: "permissions.column_rename",
 
-  [PERMISSIONS.TASK_CREATE]: "Создание задач",
-  [PERMISSIONS.TASK_FULL]: "Полный доступ к задачам",
-  [PERMISSIONS.TASK_EDIT]: "Общее редактирование задач",
-  [PERMISSIONS.TASK_EDIT_TITLE]: "Изменение названия задачи",
-  [PERMISSIONS.TASK_EDIT_DESCRIPTION]: "Изменение описания задачи",
-  [PERMISSIONS.TASK_EDIT_PRIORITY]: "Изменение приоритета",
-  [PERMISSIONS.TASK_ASSIGN_DESIGNER]: "Добавить исполнителем дизайнера",
-  [PERMISSIONS.TASK_ASSIGN]: "Назначение исполнителя",
-  [PERMISSIONS.TASK_EDIT_ASSIGNEE]: "Назначение исполнителя",
-  [PERMISSIONS.TASK_EDIT_DUEDATE]: "Редактирование дедлайна",
-  [PERMISSIONS.TASK_EDIT_HOURS]: "Редактирование часов",
-  [PERMISSIONS.TASK_EDIT_TAGS]: "Изменение тегов",
-  [PERMISSIONS.TASK_EDIT_PROGRESS]: "Изменение прогресса",
-  [PERMISSIONS.TASK_UPLOAD_RESULT]: "Загрузка результата",
-  [PERMISSIONS.TASK_DOWNLOAD_RESULT]: "Скачивание результата",
-  [PERMISSIONS.TASK_DELETE]: "Удаление любых задач", // ✅ Добавлено
-  [PERMISSIONS.TASK_DELETE_OWN]: "Удаление своих задач", // ✅ Добавлено
+  [PERMISSIONS.TASK_CREATE]: "permissions.task_create",
+  [PERMISSIONS.TASK_FULL]: "permissions.task_full",
+  [PERMISSIONS.TASK_EDIT]: "permissions.task_edit",
+  [PERMISSIONS.TASK_EDIT_TITLE]: "permissions.task_edit_title",
+  [PERMISSIONS.TASK_EDIT_DESCRIPTION]: "permissions.task_edit_description",
+  [PERMISSIONS.TASK_EDIT_PRIORITY]: "permissions.task_edit_priority",
+  [PERMISSIONS.TASK_ASSIGN_DESIGNER]: "permissions.task_assign_designer",
+  [PERMISSIONS.TASK_ASSIGN]: "permissions.task_assign",
+  [PERMISSIONS.TASK_EDIT_ASSIGNEE]: "permissions.task_edit_assignee",
+  [PERMISSIONS.TASK_EDIT_DUEDATE]: "permissions.task_edit_duedate",
+  [PERMISSIONS.TASK_EDIT_HOURS]: "permissions.task_edit_hours",
+  [PERMISSIONS.TASK_EDIT_TAGS]: "permissions.task_edit_tags",
+  [PERMISSIONS.TASK_EDIT_PROGRESS]: "permissions.task_edit_progress",
+  [PERMISSIONS.TASK_UPLOAD_RESULT]: "permissions.task_upload_result",
+  [PERMISSIONS.TASK_DOWNLOAD_RESULT]: "permissions.task_download_result",
+  [PERMISSIONS.TASK_DELETE]: "permissions.task_delete",
+  [PERMISSIONS.TASK_DELETE_OWN]: "permissions.task_delete_own",
 
-  [PERMISSIONS.USER_MANAGE]: "Управление пользователями",
-  [PERMISSIONS.ROLE_MANAGE]: "Управление ролями",
+  [PERMISSIONS.USER_MANAGE]: "permissions.user_manage",
+  [PERMISSIONS.ROLE_MANAGE]: "permissions.role_manage",
 };
 
 // Группы прав — просто визуальная организация UI
 const PERMISSION_GROUPS = {
   boards: {
-    label: "Доски",
+    label: "permission_groups.boards",
     color: "text-blue-800 bg-blue-100 border-blue-100",
     permissions: [
       PERMISSIONS.BOARD_VIEW,
@@ -72,7 +73,7 @@ const PERMISSION_GROUPS = {
     ],
   },
   columns: {
-    label: "Колонки",
+    label: "permission_groups.columns",
     color: "text-purple-800 bg-purple-100 border-purple-100",
     permissions: [
       PERMISSIONS.COLUMN_CREATE,
@@ -81,27 +82,20 @@ const PERMISSION_GROUPS = {
     ],
   },
   tasks: {
-    label: "Задачи",
+    label: "permission_groups.tasks",
     color: "text-green-800 bg-green-100 border-green-100",
     permissions: Object.values(PERMISSIONS).filter(p => p.startsWith("task.")),
   },
   users: {
-    label: "Пользователи",
+    label: "permission_groups.users",
     color: "text-yellow-800 bg-yellow-100 border-yellow-100",
     permissions: [PERMISSIONS.USER_MANAGE],
   },
   roles: {
-    label: "Роли",
+    label: "permission_groups.roles",
     color: "text-red-800 bg-red-100 border-red-100",
     permissions: [PERMISSIONS.ROLE_MANAGE],
   },
-};
-
-const fetchRolesAndPermissions = async () => {
-  const res = await fetch("/api/roles");
-  const json = await res.json();
-  if (!json.success) throw new Error(json.message);
-  return json.data;
 };
 
 type AdminRolePanelProps = {
@@ -114,6 +108,7 @@ type AdminRolePanelProps = {
 };
 
 export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
+  const { t } = useTranslation("adminRolePanel");
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [originalRoles, setOriginalRoles] = useState<RoleItem[]>([]);
   const [allPermissions, setAllPermissions] = useState<PermissionKey[]>([]);
@@ -283,17 +278,15 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         // Обновляем оригинальное состояние после успешного сохранения
         setOriginalRoles(JSON.parse(JSON.stringify(roles)));
         setHasChanges(false);
-        toast.success("Изменения успешно сохранены!");
+        toast.success(t("changes_saved_success"));
       } else {
-        toast.error(
-          "Произошла ошибка при сохранении. Некоторые изменения могли не сохраниться."
-        );
+        toast.error(t("save_error_partial"));
         // Перезагружаем данные с сервера
         await load();
       }
     } catch (err) {
       console.error("saveChanges error:", err);
-      toast.error("Ошибка при сохранении изменений");
+      toast.error(t("save_error"));
       // Перезагружаем данные с сервера
       await load();
     } finally {
@@ -317,7 +310,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
   };
 
   const createRole = async () => {
-    const name = prompt("Название роли (например: 'Project Manager')")?.trim();
+    const name = prompt(t("create_role_prompt"))?.trim();
     if (!name) return;
 
     const res = await fetch("/api/roles", {
@@ -331,7 +324,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       // Перезагружаем данные после создания новой роли
       await load();
     } else {
-      toast.error("Не удалось создать роль");
+      toast.error(t("create_role_error"));
     }
   };
 
@@ -340,11 +333,11 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
     if (!role) return;
 
     if (role.name === "Admin") {
-      toast.error("Нельзя удалить роль администратора");
+      toast.error(t("delete_admin_error"));
       return;
     }
 
-    if (!confirm(`Вы уверены, что хотите удалить роль "${role.name}"?`)) {
+    if (!confirm(t("delete_role_confirm", { roleName: role.name }))) {
       return;
     }
 
@@ -361,7 +354,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       const json = await res.json();
       if (!res.ok || !json.success) {
         console.error("Delete role failed:", json);
-        toast.error("Ошибка при удалении роли: " + (json?.error || res.status));
+        toast.error(t("delete_role_error") + (json?.error || res.status));
         return;
       }
 
@@ -369,7 +362,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
       await load();
     } catch (err) {
       console.error("Failed to delete role:", err);
-      toast.error("Ошибка сети при удалении роли");
+      toast.error(t("delete_role_network_error"));
     } finally {
       setLoading(false);
     }
@@ -403,7 +396,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
           <div className="flex items-center space-x-2">
             <ShieldCheckIcon className="w-8 h-8 text-blue-600" />
             <h1 className="text-2xl font-bold text-gray-900">
-              Управление ролями и правами
+              {t("page_title")}
             </h1>
           </div>
 
@@ -416,7 +409,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
               <ArrowPathIcon
                 className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
               />
-              <span className="text-sm">Перезагрузить</span>
+              <span className="text-sm">{t("reload")}</span>
             </button>
 
             <button
@@ -429,7 +422,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                 <ChevronUpIcon className="w-4 h-4" />
               )}
               <span className="text-sm">
-                {isCollapsed ? "Развернуть" : "Свернуть"}
+                {isCollapsed ? t("expand") : t("collapse")}
               </span>
             </button>
           </div>
@@ -443,7 +436,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                 className="flex items-center space-x-1 px-3 py-1.5 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
                 <XMarkIcon className="w-4 h-4" />
-                <span className="text-sm">Отменить</span>
+                <span className="text-sm">{t("discard_changes")}</span>
               </button>
 
               <button
@@ -456,7 +449,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                 ) : (
                   <CheckIcon className="w-4 h-4" />
                 )}
-                <span className="text-sm">Сохранить</span>
+                <span className="text-sm">{t("save_changes")}</span>
               </button>
             </>
           )}
@@ -468,7 +461,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
           <div className="flex items-center space-x-2">
             <UserGroupIcon className="w-5 h-5 text-blue-600" />
-            <span className="text-sm text-gray-600">Всего ролей</span>
+            <span className="text-sm text-gray-600">{t("total_roles")}</span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {roles.length}
@@ -478,7 +471,9 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
           <div className="flex items-center space-x-2">
             <ShieldCheckIcon className="w-5 h-5 text-purple-600" />
-            <span className="text-sm text-gray-600">Доступных прав</span>
+            <span className="text-sm text-gray-600">
+              {t("available_permissions")}
+            </span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {allPermissions.length}
@@ -488,7 +483,9 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
           <div className="flex items-center space-x-2">
             <CheckIcon className="w-5 h-5 text-green-600" />
-            <span className="text-sm text-gray-600">Активных прав</span>
+            <span className="text-sm text-gray-600">
+              {t("active_permissions")}
+            </span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {activePermissionsCount}
@@ -503,20 +500,22 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
           <div className="col-span-12 lg:col-span-4">
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
               <div className="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
-                <h3 className="text-lg font-semibold text-gray-900">Роли</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {t("roles")}
+                </h3>
                 <button
                   onClick={createRole}
-                  className="flex items-center  space-x-1 px-2.5 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm"
+                  className="flex items-center space-x-1 px-2.5 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm"
                 >
                   <PlusIcon className="w-4 h-4" />
-                  <span>Создать</span>
+                  <span>{t("create")}</span>
                 </button>
               </div>
 
               <div className="max-h-96 overflow-y-auto">
                 {loading ? (
                   <div className="p-4 text-center text-gray-500">
-                    Загрузка...
+                    {t("loading")}
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-200">
@@ -550,12 +549,12 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                                 </h4>
                                 {isAdmin(role) && (
                                   <span className="px-2 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded-full">
-                                    Admin
+                                    {t("admin_badge")}
                                   </span>
                                 )}
                                 {isChanged && (
                                   <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-full">
-                                    Изменено
+                                    {t("changed_badge")}
                                   </span>
                                 )}
                               </div>
@@ -573,7 +572,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                                   {allPermissions.length}
                                 </div>
                                 <div className="text-xs text-gray-500">
-                                  прав
+                                  {t("permissions_count")}
                                 </div>
                               </div>
 
@@ -581,7 +580,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                                 <button
                                   onClick={() => deleteRole(role.id)}
                                   className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
-                                  title="Удалить роль"
+                                  title={t("delete_role_tooltip")}
                                 >
                                   <TrashIcon className="w-4 h-4" />
                                 </button>
@@ -605,16 +604,22 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
-                        <span>Разрешения для роли "{selectedRole.name}"</span>
+                        <span>
+                          {t("permissions_for_role", {
+                            roleName: selectedRole.name,
+                          })}
+                        </span>
                         {isAdmin(selectedRole) && (
                           <span className="px-2 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded-full">
-                            Заблокировано
+                            {t("locked_badge")}
                           </span>
                         )}
                       </h3>
                       <p className="text-sm text-gray-600 mt-1">
-                        Активно: {getEnabledPermissionsCount(selectedRole)} из{" "}
-                        {allPermissions.length} разрешений
+                        {t("active_permissions_count", {
+                          active: getEnabledPermissionsCount(selectedRole),
+                          total: allPermissions.length,
+                        })}
                       </p>
                     </div>
 
@@ -624,7 +629,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                         <div className="flex items-center space-x-2 px-3 py-1.5 bg-orange-100 text-orange-800 rounded-lg">
                           <ExclamationTriangleIcon className="w-4 h-4" />
                           <span className="text-sm font-medium">
-                            Есть изменения
+                            {t("unsaved_changes")}
                           </span>
                         </div>
                       )}
@@ -643,7 +648,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                             className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                           />
                           <span className="text-sm font-medium text-gray-700">
-                            Выбрать все
+                            {t("select_all")}
                           </span>
                         </label>
                       )}
@@ -666,7 +671,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                             <div
                               className={`inline-flex items-center px-2 py-1 rounded-full border text-xs font-medium ${group.color}`}
                             >
-                              {group.label}
+                              {t(group.label)}
                             </div>
 
                             <div className="grid grid-cols-1 gap-2">
@@ -709,7 +714,7 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
                                             : "text-gray-900"
                                         }`}
                                       >
-                                        {PERMISSION_LABELS[perm] || perm}
+                                        {t(PERMISSION_LABELS[perm] || perm)}
                                       </span>
                                       <div
                                         className={`text-xs font-mono mt-1 ${
@@ -736,12 +741,9 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
               <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
                 <ShieldCheckIcon className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  Выберите роль
+                  {t("select_role_title")}
                 </h3>
-                <p className="text-gray-600">
-                  Выберите роль из списка слева для просмотра и редактирования
-                  разрешений
-                </p>
+                <p className="text-gray-600">{t("select_role_description")}</p>
               </div>
             )}
           </div>
@@ -752,11 +754,9 @@ export function AdminRolePanel({ currentUser }: AdminRolePanelProps) {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 text-center">
           <ChevronDownIcon className="w-10 h-10 text-gray-300 mx-auto" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">
-            Панель свернута
+            {t("panel_collapsed_title")}
           </h3>
-          <p className="text-gray-600">
-            Нажмите "Развернуть" чтобы показать управление ролями
-          </p>
+          <p className="text-gray-600">{t("panel_collapsed_description")}</p>
         </div>
       )}
     </div>
