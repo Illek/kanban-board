@@ -12,12 +12,14 @@ import {
   LinkIcon,
   DocumentTextIcon,
 } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 
 interface MaterialLibraryProps {
   currentUser: User | null;
 }
 
 export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
+  const { t } = useTranslation("materialLibrary");
   const [materials, setMaterials] = useState<Material[]>([]);
   const [filteredMaterials, setFilteredMaterials] = useState<Material[]>([]);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -135,7 +137,6 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
     setFilteredMaterials(filtered);
   };
 
-  // Остальные функции остаются без изменений...
   const handleCreateMaterial = async (materialData: Partial<Material>) => {
     if (!currentUser) return;
 
@@ -162,7 +163,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
   };
 
   const handleDeleteMaterial = async (materialId: string) => {
-    if (!confirm("Удалить материал?")) return;
+    if (!confirm(t("delete_material_confirm"))) return;
 
     try {
       const response = await fetch(`/api/materials?id=${materialId}`, {
@@ -178,11 +179,11 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
       } else {
         const data = await response.json().catch(() => ({}));
         console.error("Ошибка при удалении:", data);
-        alert("Ошибка при удалении материала");
+        alert(t("delete_material_error"));
       }
     } catch (error) {
       console.error("Ошибка при удалении материала:", error);
-      alert("Не удалось удалить материал");
+      alert(t("delete_material_failed"));
     }
   };
 
@@ -206,11 +207,11 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
   const getTypeLabel = (type: MaterialType) => {
     switch (type) {
       case MaterialType.FILE:
-        return "Файлы";
+        return t("type_files");
       case MaterialType.LINK:
-        return "Ссылки";
+        return t("type_links");
       case MaterialType.TEXT:
-        return "Текст";
+        return t("type_text");
     }
   };
 
@@ -228,11 +229,9 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">
-            Хранилище материалов
+            {t("page_title")}
           </h2>
-          <p className="text-gray-600 mt-1">
-            Управление файлами, ссылками и документами для проектов
-          </p>
+          <p className="text-gray-600 mt-1">{t("page_description")}</p>
         </div>
 
         <button
@@ -240,7 +239,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
           className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
         >
           <PlusIcon className="w-5 h-5" />
-          <span>Добавить материал</span>
+          <span>{t("add_material_button")}</span>
         </button>
       </div>
 
@@ -251,7 +250,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
-            placeholder="Поиск по названию, задаче или тегам..."
+            placeholder={t("search_placeholder")}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -264,7 +263,9 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
 
           {/* Тип материала */}
           <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-700">Тип:</span>
+            <span className="text-sm font-medium text-gray-700">
+              {t("type_label")}:
+            </span>
             <select
               value={selectedType}
               onChange={e =>
@@ -272,7 +273,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
               }
               className="border border-gray-300 rounded px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
-              <option value="all">Все типы</option>
+              <option value="all">{t("all_types")}</option>
               {Object.values(MaterialType).map(type => (
                 <option key={type} value={type}>
                   {getTypeLabel(type)}
@@ -289,13 +290,15 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
               onChange={e => setShowTemplatesOnly(e.target.checked)}
               className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-sm text-gray-700">Только шаблоны</span>
+            <span className="text-sm text-gray-700">{t("templates_only")}</span>
           </label>
 
           {/* Теги */}
           {allTags.length > 0 && (
             <div className="flex items-center space-x-2">
-              <span className="text-sm font-medium text-gray-700">Теги:</span>
+              <span className="text-sm font-medium text-gray-700">
+                {t("tags_label")}:
+              </span>
               <div className="flex flex-wrap gap-1">
                 {allTags.map(tag => (
                   <button
@@ -322,7 +325,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
           <div className="flex items-center space-x-2">
             <DocumentIcon className="w-5 h-5 text-blue-500" />
             <span className="text-sm font-medium text-gray-600">
-              Всего материалов
+              {t("total_materials")}
             </span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
@@ -333,7 +336,9 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="flex items-center space-x-2">
             <DocumentTextIcon className="w-5 h-5 text-green-500" />
-            <span className="text-sm font-medium text-gray-600">Шаблоны</span>
+            <span className="text-sm font-medium text-gray-600">
+              {t("templates")}
+            </span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {materials.filter(m => m.isTemplate).length}
@@ -343,7 +348,9 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="flex items-center space-x-2">
             <LinkIcon className="w-5 h-5 text-purple-500" />
-            <span className="text-sm font-medium text-gray-600">Ссылки</span>
+            <span className="text-sm font-medium text-gray-600">
+              {t("links")}
+            </span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {materials.filter(m => m.type === MaterialType.LINK).length}
@@ -352,7 +359,9 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
 
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-600">Найдено</span>
+            <span className="text-sm font-medium text-gray-600">
+              {t("found")}
+            </span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {filteredMaterials.length}
@@ -380,12 +389,12 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
         <div className="text-center py-12">
           <DocumentIcon className="w-12 h-12 text-gray-400 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">
-            {materials.length === 0 ? "Нет материалов" : "Ничего не найдено"}
+            {materials.length === 0 ? t("no_materials") : t("nothing_found")}
           </h3>
           <p className="text-gray-500 mb-4">
             {materials.length === 0
-              ? "Создайте первый материал для начала работы"
-              : "Попробуйте изменить параметры поиска"}
+              ? t("create_first_material")
+              : t("try_changing_search")}
           </p>
           {materials.length === 0 && (
             <button
@@ -393,7 +402,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
               className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               <PlusIcon className="w-5 h-5" />
-              <span>Добавить материал</span>
+              <span>{t("add_material_button")}</span>
             </button>
           )}
         </div>

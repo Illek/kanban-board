@@ -7,6 +7,7 @@ import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { usePermissionsClient } from "@/lib/permissionsClient";
 import { PermissionGate } from "./PermissionGate";
 import { PERMISSIONS } from "@/lib/permissions";
+import { useTranslation } from "react-i18next";
 
 interface KanbanColumnProps {
   column: Column;
@@ -33,6 +34,7 @@ export function KanbanColumn({
   onColumnDeleted,
   boardName,
 }: KanbanColumnProps) {
+  const { t } = useTranslation("kanbanColumn");
   const [draggedOver, setDraggedOver] = useState(false);
   const [dropPosition, setDropPosition] = useState<number | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -124,7 +126,10 @@ export function KanbanColumn({
 
   const handleDeleteColumn = async () => {
     const confirmed = window.confirm(
-      `Удалить колонку "${column.name}" вместе с задачами (${tasks.length})?`
+      t("delete_column_confirm", {
+        columnName: column.name,
+        taskCount: tasks.length,
+      })
     );
 
     if (!confirmed) return;
@@ -236,7 +241,7 @@ export function KanbanColumn({
                     if (has(PERMISSIONS.COLUMN_RENAME)) {
                       handleDoubleClick();
                     } else {
-                      alert("У вас нет прав на переименование колонок.");
+                      alert(t("no_rename_permission"));
                     }
                   }}
                 >
@@ -259,7 +264,7 @@ export function KanbanColumn({
               <button
                 onClick={handleDeleteColumn}
                 className="btn-icon text-red-600 hover:text-red-800 transition-all duration-200 "
-                title="Удалить колонку"
+                title={t("delete_column_title")}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -331,7 +336,7 @@ export function KanbanColumn({
             className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200 flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-[0.98]"
           >
             <PlusIcon className="w-5 h-5 transition-transform duration-200 group-hover:rotate-90" />
-            <span>Добавить задачу</span>
+            <span>{t("add_task_button")}</span>
           </button>
         </PermissionGate>
       </div>

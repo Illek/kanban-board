@@ -16,22 +16,23 @@ import {
   HashtagIcon,
   CheckIcon,
 } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 
 const FIELD_TYPES = [
-  { value: "text", label: "Текст", icon: DocumentTextIcon },
-  { value: "textarea", label: "Многострочный текст", icon: DocumentTextIcon },
-  { value: "number", label: "Число", icon: HashtagIcon },
-  { value: "date", label: "Дата", icon: CalendarIcon },
-  { value: "user", label: "Пользователь", icon: UserIcon },
-  { value: "stars", label: "Сложность (звезды)", icon: StarIcon },
+  { value: "text", label: "text", icon: DocumentTextIcon },
+  { value: "textarea", label: "textarea", icon: DocumentTextIcon },
+  { value: "number", label: "number", icon: HashtagIcon },
+  { value: "date", label: "date", icon: CalendarIcon },
+  { value: "user", label: "user", icon: UserIcon },
+  { value: "stars", label: "stars", icon: StarIcon },
 ];
 
 const EXTENDED_FIELDS = [
-  { id: "priority", label: "Приоритет", icon: FlagIcon },
-  { id: "assignee", label: "Исполнитель", icon: UserIcon },
-  { id: "dueDate", label: "Дедлайн", icon: CalendarIcon },
-  { id: "estimatedHours", label: "Оценка времени", icon: ClockIcon },
-  { id: "tags", label: "Теги", icon: TagIcon },
+  { id: "priority", label: "priority", icon: FlagIcon },
+  { id: "assignee", label: "assignee", icon: UserIcon },
+  { id: "dueDate", label: "due_date", icon: CalendarIcon },
+  { id: "estimatedHours", label: "estimated_hours", icon: ClockIcon },
+  { id: "tags", label: "tags", icon: TagIcon },
 ];
 
 interface CustomField {
@@ -54,6 +55,7 @@ export function TaskCreateModal({
   onSubmit,
   onClose,
 }: TaskCreateModalProps) {
+  const { t } = useTranslation("taskCreateModal");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>(TaskPriority.MEDIUM);
@@ -85,10 +87,14 @@ export function TaskCreateModal({
   };
 
   const addCustomField = (section: string, type: string) => {
+    const fieldTypeLabel =
+      FIELD_TYPES.find(f => f.value === type)?.label || "field";
     const newField: CustomField = {
       id: `custom_${Date.now()}`,
       type,
-      label: `Новое поле (${FIELD_TYPES.find(f => f.value === type)?.label})`,
+      label: t("new_field_label", {
+        field_type: t(`field_types.${fieldTypeLabel}`),
+      }),
       value: type === "stars" ? 0 : "",
     };
 
@@ -148,7 +154,7 @@ export function TaskCreateModal({
                 updateCustomField(section, field.id, "label", e.target.value)
               }
               className="flex-1 text-xs font-medium text-gray-700 bg-transparent border-b border-dashed border-gray-300 focus:border-gray-600 focus:outline-none px-1"
-              placeholder="Название поля"
+              placeholder={t("field_name_placeholder")}
             />
           </div>
           <button
@@ -168,7 +174,7 @@ export function TaskCreateModal({
               updateCustomField(section, field.id, "value", e.target.value)
             }
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-            placeholder="Введите значение"
+            placeholder={t("text_value_placeholder")}
           />
         )}
 
@@ -180,7 +186,7 @@ export function TaskCreateModal({
             }
             rows={3}
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400 resize-none"
-            placeholder="Введите текст"
+            placeholder={t("textarea_placeholder")}
           />
         )}
 
@@ -288,13 +294,13 @@ export function TaskCreateModal({
   const getPriorityLabel = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.LOW:
-        return "Низкий";
+        return t("priority_low");
       case TaskPriority.MEDIUM:
-        return "Средний";
+        return t("priority_medium");
       case TaskPriority.HIGH:
-        return "Высокий";
+        return t("priority_high");
       case TaskPriority.URGENT:
-        return "Срочно";
+        return t("priority_urgent");
       default:
         return priority;
     }
@@ -311,7 +317,7 @@ export function TaskCreateModal({
       >
         <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
           <h3 className="text-lg font-semibold text-gray-900">
-            Новая задача в "{column.name}"
+            {t("modal_title", { column_name: column.name })}
           </h3>
           <button
             onClick={onClose}
@@ -326,7 +332,7 @@ export function TaskCreateModal({
           {/* Переключатели Extended полей */}
           <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
             <h4 className="text-xs font-semibold text-gray-600 mb-3 uppercase">
-              Дополнительные поля
+              {t("additional_fields_title")}
             </h4>
             <div className="flex flex-wrap gap-2">
               {EXTENDED_FIELDS.map(field => {
@@ -345,7 +351,7 @@ export function TaskCreateModal({
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
-                    <span>{field.label}</span>
+                    <span>{t(`extended_fields.${field.label}`)}</span>
                     {isEnabled && <CheckIcon className="w-3.5 h-3.5 ml-0.5" />}
                   </button>
                 );
@@ -356,7 +362,7 @@ export function TaskCreateModal({
           <div className="space-y-4 bg-gray-50 rounded-xl p-5 border border-gray-200">
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                Основная информация
+                {t("basic_info_title")}
               </h4>
               <div className="relative">
                 <button
@@ -369,7 +375,7 @@ export function TaskCreateModal({
                   className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
                 >
                   <PlusIcon className="w-3 h-3" />
-                  Добавить поле
+                  {t("add_field_button")}
                 </button>
 
                 {showAddFieldMenu === "basic" && (
@@ -384,7 +390,7 @@ export function TaskCreateModal({
                           className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                         >
                           <Icon className="w-4 h-4 text-gray-400" />
-                          {type.label}
+                          {t(`field_types.${type.label}`)}
                         </button>
                       );
                     })}
@@ -395,34 +401,34 @@ export function TaskCreateModal({
 
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                Название задачи *
+                {t("task_title_label")} *
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                placeholder="Введите название задачи"
+                placeholder={t("task_title_placeholder")}
                 required
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                Описание
+                {t("description_label")}
               </label>
               <textarea
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 rows={4}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400 resize-none"
-                placeholder="Опишите задачу подробнее"
+                placeholder={t("description_placeholder")}
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                Прикрепить файлы
+                {t("attach_files_label")}
               </label>
               <input
                 type="file"
@@ -452,7 +458,7 @@ export function TaskCreateModal({
           <div className="space-y-4 bg-gray-50 rounded-xl p-5 border border-gray-200">
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                Расширенные параметры
+                {t("extended_params_title")}
               </h4>
               <div className="relative">
                 <button
@@ -465,7 +471,7 @@ export function TaskCreateModal({
                   className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
                 >
                   <PlusIcon className="w-3 h-3" />
-                  Добавить поле
+                  {t("add_field_button")}
                 </button>
 
                 {showAddFieldMenu === "extended" && (
@@ -480,7 +486,7 @@ export function TaskCreateModal({
                           className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                         >
                           <Icon className="w-4 h-4 text-gray-400" />
-                          {type.label}
+                          {t(`field_types.${type.label}`)}
                         </button>
                       );
                     })}
@@ -494,7 +500,7 @@ export function TaskCreateModal({
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
                     <FlagIcon className="w-3.5 h-3.5" />
-                    Приоритет
+                    {t("priority_label")}
                   </label>
                   <select
                     value={priority}
@@ -521,14 +527,14 @@ export function TaskCreateModal({
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
                     <UserIcon className="w-3.5 h-3.5" />
-                    Исполнитель
+                    {t("assignee_label")}
                   </label>
                   <select
                     value={assigneeId}
                     onChange={e => setAssigneeId(e.target.value)}
                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
                   >
-                    <option value="">Не назначен</option>
+                    <option value="">{t("not_assigned")}</option>
                     {users.map(user => (
                       <option key={user.id} value={user.id}>
                         {user.name} ({user.role})
@@ -542,7 +548,7 @@ export function TaskCreateModal({
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
                     <CalendarIcon className="w-3.5 h-3.5" />
-                    Дедлайн
+                    {t("due_date_label")}
                   </label>
                   <input
                     type="date"
@@ -557,7 +563,7 @@ export function TaskCreateModal({
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
                     <ClockIcon className="w-3.5 h-3.5" />
-                    Оценка времени (часы)
+                    {t("estimated_hours_label")}
                   </label>
                   <input
                     type="number"
@@ -575,18 +581,17 @@ export function TaskCreateModal({
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
                   <TagIcon className="w-3.5 h-3.5" />
-                  Теги
+                  {t("tags_label")}
                 </label>
                 <input
                   type="text"
                   value={tags}
                   onChange={handleTagsChange}
                   className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                  placeholder="дизайн, ui/ux, backend (через запятую)"
+                  placeholder={t("tags_placeholder")}
                 />
                 <p className="text-xs text-gray-500 mt-1.5">
-                  Разрешены только буквы, цифры и дефис. Теги разделяются
-                  запятыми.
+                  {t("tags_description")}
                 </p>
               </div>
             )}
@@ -594,7 +599,7 @@ export function TaskCreateModal({
             <div>
               <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2 uppercase">
                 <StarIcon className="w-3.5 h-3.5" />
-                Сложность задачи
+                {t("complexity_label")}
               </label>
               <div className="flex gap-1">
                 {[1, 2, 3, 4, 5].map(star => (
@@ -624,14 +629,14 @@ export function TaskCreateModal({
           <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
             <h4 className="flex items-center gap-2 text-xs font-semibold text-gray-700 uppercase tracking-wide mb-4">
               <ChartBarIcon className="w-4 h-4" />
-              Статистика и метрики
+              {t("stats_title")}
             </h4>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-white rounded-lg p-3 border border-gray-200">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                   <UserIcon className="w-3.5 h-3.5" />
-                  Исполнители
+                  {t("executors_label")}
                 </div>
                 <div className="text-xl font-bold text-gray-900">
                   {totalExecutors}
@@ -641,19 +646,19 @@ export function TaskCreateModal({
               <div className="bg-white rounded-lg p-3 border border-gray-200">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                   <CalendarIcon className="w-3.5 h-3.5" />
-                  До дедлайна
+                  {t("until_deadline_label")}
                 </div>
                 <div className="text-xl font-bold text-gray-900">
                   {daysUntilDeadline !== null ? (
                     <>
                       {daysUntilDeadline > 0 ? (
                         <span className="text-emerald-600">
-                          {daysUntilDeadline} дн.
+                          {t("days_left", { count: daysUntilDeadline })}
                         </span>
                       ) : daysUntilDeadline === 0 ? (
-                        <span className="text-amber-600">Сегодня</span>
+                        <span className="text-amber-600">{t("today")}</span>
                       ) : (
-                        <span className="text-red-600">Просрочено</span>
+                        <span className="text-red-600">{t("overdue")}</span>
                       )}
                     </>
                   ) : (
@@ -665,11 +670,13 @@ export function TaskCreateModal({
               <div className="bg-white rounded-lg p-3 border border-gray-200">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                   <ClockIcon className="w-3.5 h-3.5" />
-                  Оценка
+                  {t("estimate_label")}
                 </div>
                 <div className="text-xl font-bold text-gray-900">
                   {estimatedHours || "—"}{" "}
-                  {estimatedHours && <span className="text-sm">ч</span>}
+                  {estimatedHours && (
+                    <span className="text-sm">{t("hours_short")}</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -678,7 +685,7 @@ export function TaskCreateModal({
             {dueDate && (
               <div className="mt-4">
                 <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
-                  <span>Прогресс времени</span>
+                  <span>{t("time_progress_label")}</span>
                   <span className="font-medium">
                     {Math.round(timeProgress)}%
                   </span>
@@ -696,7 +703,7 @@ export function TaskCreateModal({
                   />
                 </div>
                 <p className="text-xs text-gray-500 mt-1.5">
-                  Показывает, какая часть времени до дедлайна уже прошла
+                  {t("time_progress_description")}
                 </p>
               </div>
             )}
@@ -709,13 +716,13 @@ export function TaskCreateModal({
               onClick={onClose}
               className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-gray-700 font-medium hover:bg-gray-50 transition-colors"
             >
-              Отмена
+              {t("cancel_button")}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition-colors shadow-sm"
             >
-              Создать задачу
+              {t("create_task_button")}
             </button>
           </div>
         </form>

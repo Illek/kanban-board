@@ -8,13 +8,12 @@ import {
   UserIcon,
   ClockIcon,
   CalendarIcon,
-  PencilIcon,
   PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 // [PERMISSIONS] Используем централизованную систему прав
 import { usePermissionsClient } from "@/lib/permissionsClient";
-import { PermissionGate } from "./PermissionGate";
 import { TimeProgressBar } from "./TimeProgressBar";
+import { useTranslation } from "react-i18next";
 
 interface TaskCardProps {
   task: Task;
@@ -33,6 +32,7 @@ export function TaskCard({
   currentColumnName,
   boardName,
 }: TaskCardProps) {
+  const { t } = useTranslation("taskCard");
   const [isEditing, setIsEditing] = useState(false);
   const [isViewing, setIsViewing] = useState(false);
   const [localTask, setLocalTask] = useState(task);
@@ -110,13 +110,13 @@ export function TaskCard({
   const getPriorityLabel = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return "Срочно";
+        return t("priority_urgent");
       case TaskPriority.HIGH:
-        return "Высокий";
+        return t("priority_high");
       case TaskPriority.MEDIUM:
-        return "Средний";
+        return t("priority_medium");
       case TaskPriority.LOW:
-        return "Низкий";
+        return t("priority_low");
       default:
         return priority;
     }
@@ -213,7 +213,7 @@ export function TaskCard({
                   setIsViewing(false);
                 }}
                 className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-md transition-colors group"
-                title="Редактировать задачу"
+                title={t("edit_task_title")}
               >
                 <PencilSquareIcon className="w-5 h-5 text-gray-600 group-hover:text-blue-700" />
               </button>
@@ -275,8 +275,11 @@ export function TaskCard({
                   <ClockIcon className="w-3 h-3" />
                   <span>
                     {localTask.actualHours
-                      ? `${localTask.actualHours}/${localTask.estimatedHours}ч`
-                      : `${localTask.estimatedHours}ч`}
+                      ? t("hours_format_with_actual", {
+                          actual: localTask.actualHours,
+                          estimated: localTask.estimatedHours,
+                        })
+                      : t("hours_format", { hours: localTask.estimatedHours })}
                   </span>
                 </div>
               )}
@@ -312,7 +315,9 @@ export function TaskCard({
             )}
 
             {isOverdue && (
-              <div className="text-xs text-red-500 font-medium">Просрочено</div>
+              <div className="text-xs text-red-500 font-medium">
+                {t("overdue")}
+              </div>
             )}
           </div>
         </div>

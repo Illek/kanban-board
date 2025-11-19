@@ -1,0 +1,6 @@
+{
+  "delete_column_confirm": "Удалить колонку \"{{columnName}}\" вместе с задачами ({{taskCount}})?",
+  "no_rename_permission": "У вас нет прав на переименование колонок.",
+  "delete_column_title": "Удалить колонку",
+  "add_task_button": "Добавить задачу"
+}

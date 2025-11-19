@@ -11,6 +11,7 @@ import {
   ChevronRightIcon,
   CloudArrowUpIcon,
 } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 
 interface MaterialCreateModalProps {
   onSubmit: (materialData: Partial<Material>) => void;
@@ -29,6 +30,7 @@ export function MaterialCreateModal({
   onClose,
   currentUser,
 }: MaterialCreateModalProps) {
+  const { t } = useTranslation("materialCreateModal");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [type, setType] = useState<CustomMaterialType>(
@@ -127,7 +129,7 @@ export function MaterialCreateModal({
         if (data.success && data.material) {
           uploadedMaterials.push(data.material);
         } else {
-          throw new Error(data.error || "Ошибка загрузки файла");
+          throw new Error(data.error || t("upload_error"));
         }
       }
     } catch (error) {
@@ -144,12 +146,12 @@ export function MaterialCreateModal({
     e.preventDefault();
 
     if (!name.trim()) {
-      alert("Введите название материала");
+      alert(t("name_required"));
       return;
     }
 
     if (pendingFiles.length === 0 && !content.trim()) {
-      alert("Добавьте файлы или введите содержимое");
+      alert(t("content_required"));
       return;
     }
 
@@ -206,7 +208,7 @@ export function MaterialCreateModal({
 
       onClose();
     } catch (error) {
-      alert("Ошибка при создании материала. Попробуйте снова.");
+      alert(t("creation_error"));
     }
   };
 
@@ -224,9 +226,9 @@ export function MaterialCreateModal({
   const getTypeLabel = (materialType: CustomMaterialType) => {
     switch (materialType) {
       case CustomMaterialType.SPECIFICATION:
-        return "ТЗ";
+        return t("type_specification");
       case CustomMaterialType.RESULT:
-        return "Результат";
+        return t("type_result");
       default:
         return materialType;
     }
@@ -235,9 +237,9 @@ export function MaterialCreateModal({
   const getTypeDescription = (materialType: CustomMaterialType) => {
     switch (materialType) {
       case CustomMaterialType.SPECIFICATION:
-        return "Техническое задание, требования";
+        return t("type_specification_description");
       case CustomMaterialType.RESULT:
-        return "Готовые файлы, отчеты, результаты";
+        return t("type_result_description");
       default:
         return "";
     }
@@ -255,7 +257,7 @@ export function MaterialCreateModal({
         {/* Заголовок */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h3 className="text-lg font-semibold text-gray-900">
-            Добавить материал
+            {t("modal_title")}
           </h3>
           <button
             onClick={onClose}
@@ -270,14 +272,14 @@ export function MaterialCreateModal({
           {/* Название */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Название материала *
+              {t("name_label")} *
             </label>
             <input
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Введите название материала"
+              placeholder={t("name_placeholder")}
               required
             />
           </div>
@@ -285,21 +287,21 @@ export function MaterialCreateModal({
           {/* Описание */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Описание
+              {t("description_label")}
             </label>
             <textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={3}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Опишите материал (необязательно)"
+              placeholder={t("description_placeholder")}
             />
           </div>
 
           {/* Тип материала */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Тип материала *
+              {t("type_label")} *
             </label>
             <div className="grid grid-cols-2 gap-3">
               {Object.values(CustomMaterialType).map(materialType => (
@@ -343,7 +345,7 @@ export function MaterialCreateModal({
           {/* Загрузка файлов */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Файлы
+              {t("files_label")}
             </label>
             <div className="border-2 border-dashed border-gray-300 rounded-md p-4">
               <input
@@ -359,10 +361,10 @@ export function MaterialCreateModal({
               >
                 <CloudArrowUpIcon className="w-8 h-8 text-gray-400 mb-2" />
                 <span className="text-sm text-gray-600">
-                  Нажмите для выбора файлов или перетащите их сюда
+                  {t("file_upload_text")}
                 </span>
                 <span className="text-xs text-gray-500 mt-1">
-                  Поддерживаются любые типы файлов
+                  {t("file_upload_supported")}
                 </span>
               </label>
 
@@ -370,7 +372,7 @@ export function MaterialCreateModal({
               {pendingFiles.length > 0 && (
                 <div className="mt-4 space-y-2">
                   <p className="text-sm font-medium text-gray-700">
-                    Выбранные файлы ({pendingFiles.length}):
+                    {t("selected_files", { count: pendingFiles.length })}
                   </p>
                   {pendingFiles.map((file, index) => (
                     <div
@@ -398,14 +400,14 @@ export function MaterialCreateModal({
           {type === CustomMaterialType.SPECIFICATION && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Текстовое содержимое *
+                {t("content_label")} *
               </label>
               <textarea
                 value={content}
                 onChange={e => setContent(e.target.value)}
                 rows={6}
                 className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Введите техническое задание или требования..."
+                placeholder={t("content_placeholder")}
                 required={pendingFiles.length === 0}
               />
             </div>
@@ -414,29 +416,29 @@ export function MaterialCreateModal({
           {/* Теги */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Теги
+              {t("tags_label")}
             </label>
             <input
               type="text"
               value={tags}
               onChange={e => setTags(e.target.value)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="дизайн, инструкция, проект (через запятую)"
+              placeholder={t("tags_placeholder")}
             />
             <p className="text-xs text-gray-500 mt-1">
-              Используйте теги для удобного поиска и группировки материалов
+              {t("tags_description")}
             </p>
           </div>
 
           {/* Выбор задачи для привязки */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Прикрепить к задаче (необязательно)
+              {t("attach_task_label")}
             </label>
             <div className="border border-gray-300 rounded-md max-h-60 overflow-y-auto">
               {isLoading ? (
                 <div className="p-4 text-center text-gray-500">
-                  Загрузка задач...
+                  {t("loading_tasks")}
                 </div>
               ) : (
                 <div className="divide-y divide-gray-200">
@@ -461,7 +463,7 @@ export function MaterialCreateModal({
                         <div className="bg-gray-50 border-t">
                           {tasks.length === 0 ? (
                             <div className="px-6 py-3 text-sm text-gray-500">
-                              Нет задач в этой доске
+                              {t("no_tasks_in_board")}
                             </div>
                           ) : (
                             tasks.map(task => (
@@ -494,7 +496,7 @@ export function MaterialCreateModal({
             </div>
             {selectedTaskId && (
               <p className="text-xs text-green-600 mt-2">
-                Материал будет прикреплен к выбранной задаче
+                {t("material_will_be_attached")}
               </p>
             )}
           </div>
@@ -507,7 +509,7 @@ export function MaterialCreateModal({
               className="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
               disabled={isUploading}
             >
-              Отмена
+              {t("cancel_button")}
             </button>
             <button
               type="submit"
@@ -517,10 +519,10 @@ export function MaterialCreateModal({
               {isUploading ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Загрузка...
+                  {t("uploading_button")}
                 </>
               ) : (
-                "Создать материал"
+                t("create_material_button")
               )}
             </button>
           </div>

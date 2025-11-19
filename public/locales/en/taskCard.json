@@ -1,0 +1,10 @@
+{
+  "edit_task_title": "Edit task",
+  "priority_urgent": "Urgent",
+  "priority_high": "High",
+  "priority_medium": "Medium",
+  "priority_low": "Low",
+  "hours_format": "{{hours}}h",
+  "hours_format_with_actual": "{{actual}}/{{estimated}}h",
+  "overdue": "Overdue"
+}

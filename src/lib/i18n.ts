@@ -36,9 +36,16 @@ i18n
     ns: [
       defaultNS,
       "adminRolePanel",
+      "adminUsersPanel",
       "authForm",
       "boardSelector",
-      "adminUsersPanel",
+      "kanbanColumn",
+      "materialLibrary",
+      "materialCreateModal",
+      "materialCard",
+      "richTextEditor",
+      "taskCard",
+      "taskCreateModal",
     ],
 
     // Настройки React

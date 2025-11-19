@@ -13,6 +13,7 @@ import {
   PhotoIcon,
 } from "@heroicons/react/24/outline";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface MaterialCardProps {
   material: Material;
@@ -25,6 +26,7 @@ export function MaterialCard({
   onDelete,
   canDelete,
 }: MaterialCardProps) {
+  const { t } = useTranslation("materialCard");
   // Парсим теги из JSON строки
   const parseTags = (tags: string): string[] => {
     try {
@@ -224,7 +226,7 @@ export function MaterialCard({
             {/* Название связанной задачи */}
             {material._linkedTasksTitle && (
               <div className="text-xs text-blue-700 font-medium truncate">
-                Задача: {material._linkedTasksTitle}
+                {t("task_label")}: {material._linkedTasksTitle}
               </div>
             )}
             {/* Название материала */}
@@ -249,7 +251,7 @@ export function MaterialCard({
             <button
               onClick={onDelete}
               className="p-1 text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
-              title="Удалить материал"
+              title={t("delete_material_title")}
             >
               <TrashIcon className="w-3.5 h-3.5" />
             </button>
@@ -295,19 +297,19 @@ export function MaterialCard({
         <button
           onClick={handleCopyContent}
           className="flex items-center space-x-1 px-2 py-1 hover:bg-blue-200 rounded transition-colors text-xs text-gray-600"
-          title="Скопировать содержимое"
+          title={t("copy_content_title")}
         >
           <ClipboardDocumentIcon className="w-3 h-3" />
-          <span>Копировать</span>
+          <span>{t("copy_button")}</span>
         </button>
 
         <button
           onClick={handleDownload}
           className="flex items-center space-x-1 px-2 py-1 hover:bg-blue-200 rounded transition-colors text-xs text-gray-600"
-          title="Скачать материал"
+          title={t("download_material_title")}
         >
           <ArrowDownTrayIcon className="w-3 h-3" />
-          <span>Скачать</span>
+          <span>{t("download_button")}</span>
         </button>
       </div>
 
@@ -315,7 +317,7 @@ export function MaterialCard({
       {material.isTemplate && (
         <div className="absolute top-2 right-2">
           <span className="px-1.5 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
-            Шаблон
+            {t("template_badge")}
           </span>
         </div>
       )}

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 interface RichTextEditorProps {
   value: string;
@@ -19,11 +20,15 @@ export function RichTextEditor({
   const creationPromiseRef = useRef<Promise<any> | null>(null);
   const onChangeRef = useRef(onChange);
 
+  const { i18n, t } = useTranslation("richTextEditor");
+
+  // Обновляем реф onChange, чтобы не перезапускать эффект при смене функции
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
 
   useEffect(() => {
+    // Проверки для SSR и предотвращения двойной инициализации
     if (typeof window === "undefined") return;
     if (!editorRef.current) return;
     if (editorInstanceRef.current) return;
@@ -32,14 +37,39 @@ export function RichTextEditor({
 
     const init = async () => {
       try {
-        // Используем ТОЛЬКО готовую сборку, без дополнительных импортов
-        const module = await import("@ckeditor/ckeditor5-build-classic");
+        // 1. Динамически импортируем ядро редактора и ВСЕ нужные языковые пакеты
+        // Используем Promise.all для параллельной загрузки
+        const [module] = await Promise.all([
+          import("@ckeditor/ckeditor5-build-classic"),
+          // Загружаем языковые файлы. Если их не загрузить, редактор упадет при попытке сменить язык.
+          import("@ckeditor/ckeditor5-build-classic/build/translations/ru.js"),
+          import("@ckeditor/ckeditor5-build-classic/build/translations/uk.js"),
+        ]);
+
         const ClassicEditor =
           (module as any).default || (module as any).ClassicEditor || module;
 
+        // 2. Безопасное определение языка
+        // i18n.language может быть 'ru-RU', 'uk-UA', 'en-US'.
+        // CKEditor принимает строго 'ru' или 'uk'.
+        const currentLang = i18n.language?.split("-")[0]; // Берем первую часть (ru-RU -> ru)
+
+        // Список языков, которые мы явно импортировали выше
+        const supportedEditorLanguages = ["ru", "uk"];
+
+        // Если язык поддерживается — используем его, иначе 'en' (английский встроен в ядро)
+        const editorLanguage = supportedEditorLanguages.includes(currentLang)
+          ? currentLang
+          : "en";
+
+        // 3. Создание редактора
         const creation = ClassicEditor.create(editorRef.current, {
-          placeholder: placeholder || "Введите текст...",
-          // Расширенная конфигурация тулбара - используем все доступные функции сборки
+          placeholder:
+            placeholder || t("default_placeholder", "Введите текст..."),
+
+          // Передаем вычисленный безопасный код языка
+          language: editorLanguage,
+
           toolbar: {
             items: [
               "heading",
@@ -95,31 +125,31 @@ export function RichTextEditor({
             options: [
               {
                 model: "paragraph",
-                title: "Paragraph",
+                title: t("heading_paragraph", "Paragraph"),
                 class: "ck-heading_paragraph",
               },
               {
                 model: "heading1",
                 view: "h1",
-                title: "Heading 1",
+                title: t("heading_1", "Heading 1"),
                 class: "ck-heading_heading1",
               },
               {
                 model: "heading2",
                 view: "h2",
-                title: "Heading 2",
+                title: t("heading_2", "Heading 2"),
                 class: "ck-heading_heading2",
               },
               {
                 model: "heading3",
                 view: "h3",
-                title: "Heading 3",
+                title: t("heading_3", "Heading 3"),
                 class: "ck-heading_heading3",
               },
               {
                 model: "heading4",
                 view: "h4",
-                title: "Heading 4",
+                title: t("heading_4", "Heading 4"),
                 class: "ck-heading_heading4",
               },
             ],
@@ -256,7 +286,6 @@ export function RichTextEditor({
               54, 56, 58, 60, 62, 64, 66, 68, 70, 72,
             ],
           },
-          language: "ru",
           htmlEmbed: {
             showPreviews: true,
           },
@@ -282,15 +311,11 @@ export function RichTextEditor({
           }
         });
 
-        console.log("CKEditor инициализирован с расширенной конфигурацией");
+        console.log("CKEditor инициализирован:", editorLanguage);
       } catch (err: any) {
         console.error("Ошибка инициализации CKEditor:", err);
-
-        // Fallback: если расширенная конфигурация не работает, пробуем базовую
-        if (mounted) {
-          console.log("Пробуем базовую конфигурацию...");
-          initBasicEditor();
-        }
+        // Если произошла ошибка, пробуем базовую конфигурацию
+        if (mounted) initBasicEditor();
       }
     };
 
@@ -300,8 +325,16 @@ export function RichTextEditor({
         const ClassicEditor =
           (module as any).default || (module as any).ClassicEditor || module;
 
+        // Повторяем логику языка для базового редактора
+        const currentLang = i18n.language?.split("-")[0];
+        const editorLanguage = ["ru", "uk"].includes(currentLang)
+          ? currentLang
+          : "en";
+
         const creation = ClassicEditor.create(editorRef.current, {
-          placeholder: placeholder || "Введите текст...",
+          placeholder:
+            placeholder || t("default_placeholder", "Введите текст..."),
+          language: editorLanguage,
           toolbar: [
             "heading",
             "|",
@@ -362,7 +395,8 @@ export function RichTextEditor({
         }
       }
     };
-  }, [placeholder]);
+    // Зависимость от i18n.language перезагрузит редактор при смене языка
+  }, [placeholder, i18n.language]);
 
   useEffect(() => {
     const editor = editorInstanceRef.current;
@@ -390,7 +424,6 @@ export function RichTextEditor({
           font-family: inherit;
           overflow: hidden;
           background: white;
-
           transition: all 0.18s ease-in-out;
         }
 
@@ -402,7 +435,7 @@ export function RichTextEditor({
         .rich-text-editor :global(.ck.ck-button) {
           transition: all 0.18s ease-in-out;
           border-radius: 4px;
-          border: 1px solid transparent; /* Добавляем прозрачную рамку для предотвращения скачков */
+          border: 1px solid transparent;
         }
 
         .rich-text-editor
@@ -415,10 +448,7 @@ export function RichTextEditor({
         .rich-text-editor :global(.ck.ck-button:focus:not(.ck-button_disabled)),
         .rich-text-editor
           :global(.ck.ck-button.ck-on:not(.ck-button_disabled)) {
-          /* Красная рамка */
           border-color: #3b83f63d !important;
-
-          /* Светло-синий фон для активного состояния и фокуса */
           background: rgba(59, 130, 246, 0.1) !important;
           color: #3b82f6 !important;
           box-shadow: none !important;
@@ -439,7 +469,6 @@ export function RichTextEditor({
           line-height: 1.5;
           min-height: 140px;
           padding: 12px 16px;
-
           border: none !important;
           outline: none !important;
           box-shadow: none !important;

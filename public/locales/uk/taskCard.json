@@ -1,0 +1,10 @@
+{
+  "edit_task_title": "Редагувати завдання",
+  "priority_urgent": "Терміново",
+  "priority_high": "Високий",
+  "priority_medium": "Середній",
+  "priority_low": "Низький",
+  "hours_format": "{{hours}}год",
+  "hours_format_with_actual": "{{actual}}/{{estimated}}год",
+  "overdue": "Прострочено"
+}

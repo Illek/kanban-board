@@ -1,0 +1,6 @@
+{
+  "delete_column_confirm": "Delete column \"{{columnName}}\" with tasks ({{taskCount}})?",
+  "no_rename_permission": "You don't have permission to rename columns.",
+  "delete_column_title": "Delete column",
+  "add_task_button": "Add task"
+}
