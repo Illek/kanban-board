@@ -1,0 +1,23 @@
+{
+  "login_title": "Вхід в систему",
+  "register_title": "Реєстрація",
+  "no_account": "Немає облікового запису?",
+  "have_account": "Вже є обліковий запис?",
+  "register_link": "Зареєструйтеся",
+  "login_link": "Увійдіть",
+  "checking_auth": "Перевірка авторизації...",
+  "passwords_dont_match": "Паролі не співпадають",
+  "password_min_length": "Пароль має бути не менше 6 символів",
+  "general_error": "Сталася помилка",
+  "network_error": "Помилка мережі",
+  "name_label": "Ім'я",
+  "name_placeholder": "Введіть ваше ім'я",
+  "email_label": "Email",
+  "email_placeholder": "your@email.com",
+  "password_label": "Пароль",
+  "password_placeholder": "Введіть пароль",
+  "confirm_password_label": "Підтвердження пароля",
+  "confirm_password_placeholder": "Повторіть пароль",
+  "login_button": "Увійти",
+  "register_button": "Зареєструватися"
+}

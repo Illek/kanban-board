@@ -1,0 +1,23 @@
+{
+  "login_title": "Вход в систему",
+  "register_title": "Регистрация",
+  "no_account": "Нет аккаунта?",
+  "have_account": "Уже есть аккаунт?",
+  "register_link": "Зарегистрируйтесь",
+  "login_link": "Войдите",
+  "checking_auth": "Проверка авторизации...",
+  "passwords_dont_match": "Пароли не совпадают",
+  "password_min_length": "Пароль должен быть не менее 6 символов",
+  "general_error": "Произошла ошибка",
+  "network_error": "Ошибка сети",
+  "name_label": "Имя",
+  "name_placeholder": "Введите ваше имя",
+  "email_label": "Email",
+  "email_placeholder": "your@email.com",
+  "password_label": "Пароль",
+  "password_placeholder": "Введите пароль",
+  "confirm_password_label": "Подтверждение пароля",
+  "confirm_password_placeholder": "Повторите пароль",
+  "login_button": "Войти",
+  "register_button": "Зарегистрироваться"
+}

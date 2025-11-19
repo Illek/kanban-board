@@ -9,6 +9,7 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTranslation } from "react-i18next";
 
 interface BoardSelectorProps {
   boards: Board[];
@@ -27,9 +28,10 @@ export function BoardSelector({
   onBoardDeleted,
   currentUser,
 }: BoardSelectorProps) {
+  const { t } = useTranslation("boardSelector");
   const [isOpen, setIsOpen] = useState(false);
 
-  // Проверяем права для текущего пользователя
+  // Проверяем права для текущего пользованика
   const { canCreateBoards, canDeleteBoards } = usePermissions(
     currentUser?.id,
     selectedBoard?.id
@@ -42,15 +44,15 @@ export function BoardSelector({
 
   const handleCreateBoard = async () => {
     if (!canCreateBoards) {
-      alert("У вас нет прав на создание досок (board.create).");
+      alert(t("no_create_permission"));
       return;
     }
 
-    const name = prompt("Название новой доски:");
+    const name = prompt(t("create_board_prompt"));
     if (!name?.trim()) return;
 
     if (!currentUser) {
-      alert("Сначала выберите текущего пользователя (owner).");
+      alert(t("select_user_first"));
       return;
     }
 
@@ -74,23 +76,23 @@ export function BoardSelector({
         console.log("Доска создана:", json.data);
         if (onBoardCreated) onBoardCreated(json.data);
         setIsOpen(false);
-        alert("Доска успешно создана!");
+        alert(t("board_created_success"));
       } else {
-        alert(json.error || json.message || "Ошибка при создании доски");
+        alert(json.error || json.message || t("create_board_error"));
       }
     } catch (error) {
       console.error("Ошибка при создании доски:", error);
-      alert("Ошибка при создании доски");
+      alert(t("create_board_error"));
     }
   };
 
   const handleDeleteBoard = async (board: Board) => {
     if (!canDeleteBoards) {
-      alert("У вас нет прав на удаление досок (board.delete).");
+      alert(t("no_delete_permission"));
       return;
     }
 
-    if (!confirm(`Удалить доску "${board.name}"?`)) return;
+    if (!confirm(t("delete_board_confirm", { boardName: board.name }))) return;
     if (!currentUser) return;
 
     try {
@@ -108,14 +110,14 @@ export function BoardSelector({
       if (res.ok && json.success) {
         onBoardDeleted(board.id);
         setIsOpen(false);
-        alert("Доска успешно удалена!");
+        alert(t("board_deleted_success"));
       } else {
         console.error("Delete board error:", json);
-        alert(json.error || json.message || "Ошибка удаления доски");
+        alert(json.error || json.message || t("delete_board_error"));
       }
     } catch (error) {
       console.error("Ошибка при удалении доски:", error);
-      alert("Ошибка при удалении доски");
+      alert(t("delete_board_error"));
     }
   };
 
@@ -126,7 +128,7 @@ export function BoardSelector({
           onClick={() => setIsOpen(s => !s)}
           className="min-w-[128px] cursor-pointer px-3 py-2 border rounded-lg flex items-center justify-between space-x-2 bg-white hover:bg-gray-50 transition-colors"
         >
-          <span>{selectedBoard ? selectedBoard.name : "Выберите доску"}</span>
+          <span>{selectedBoard ? selectedBoard.name : t("select_board")}</span>
           <ChevronDownIcon
             className={`w-4 h-4 transition-transform ${
               isOpen ? "rotate-180" : ""
@@ -153,7 +155,7 @@ export function BoardSelector({
                   className="btn-success w-full mb-1 flex items-center space-x-2 justify-center"
                 >
                   <PlusIcon className="w-4 h-4" />
-                  <span>Создать доску</span>
+                  <span>{t("create_board_button")}</span>
                 </button>
               )}
 
@@ -182,7 +184,7 @@ export function BoardSelector({
                         handleDeleteBoard(b);
                       }}
                       className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
-                      title="Удалить доску"
+                      title={t("delete_board_title")}
                     >
                       <TrashIcon className="w-4 h-4" />
                     </button>

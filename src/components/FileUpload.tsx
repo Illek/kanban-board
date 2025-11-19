@@ -1,6 +1,7 @@
 // src/components/FileUpload.tsx
 "use client";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   taskId?: string;
@@ -15,6 +16,7 @@ export function FileUpload({
   onUploadSuccess,
   accept,
 }: Props) {
+  const { t } = useTranslation("fileUpload");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
 
@@ -47,21 +49,21 @@ export function FileUpload({
                   onUploadSuccess?.(res.material);
                   resolve();
                 } else {
-                  reject(res.error || "Upload failed");
+                  reject(res.error || t("upload_failed"));
                 }
               } catch (e) {
-                reject("Invalid server response");
+                reject(t("invalid_server_response"));
               }
             } else {
-              reject(`HTTP ${xhr.status}`);
+              reject(t("http_error", { status: xhr.status }));
             }
           };
-          xhr.onerror = () => reject("Network error");
+          xhr.onerror = () => reject(t("network_error"));
           xhr.send(fd);
         });
       } catch (err) {
         console.error("Upload error", err);
-        alert("Ошибка загрузки файла: " + (err as any).toString());
+        alert(t("upload_error_message", { error: (err as any).toString() }));
       } finally {
         setProgress(null);
       }
@@ -86,10 +88,10 @@ export function FileUpload({
       />
       {uploading ? (
         <div className="text-xs">
-          Загружаю{progress ? ` ${progress}%` : "..."}
+          {t("uploading_progress", { progress: progress || 0 })}
         </div>
       ) : (
-        <div className="text-xs">Добавить файл(ы)</div>
+        <div className="text-xs">{t("add_files_button")}</div>
       )}
     </label>
   );

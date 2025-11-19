@@ -1,0 +1,14 @@
+{
+  "select_board": "Select board",
+  "create_board_button": "Create board",
+  "create_board_prompt": "New board name:",
+  "delete_board_title": "Delete board",
+  "delete_board_confirm": "Delete board \"{{boardName}}\"?",
+  "no_create_permission": "You don't have permission to create boards (board.create).",
+  "no_delete_permission": "You don't have permission to delete boards (board.delete).",
+  "select_user_first": "First select the current user (owner).",
+  "board_created_success": "Board successfully created!",
+  "create_board_error": "Error creating board",
+  "board_deleted_success": "Board successfully deleted!",
+  "delete_board_error": "Error deleting board"
+}

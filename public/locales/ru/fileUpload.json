@@ -1,0 +1,9 @@
+{
+  "upload_failed": "Ошибка загрузки",
+  "invalid_server_response": "Неверный ответ сервера",
+  "http_error": "HTTP {{status}}",
+  "network_error": "Ошибка сети",
+  "upload_error_message": "Ошибка загрузки файла: {{error}}",
+  "uploading_progress": "Загружаю{{#if progress}} {{progress}}%{{else}}...{{/if}}",
+  "add_files_button": "Добавить файл(ы)"
+}

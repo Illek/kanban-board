@@ -1,0 +1,21 @@
+{
+  "delete_board_confirm": "Delete current board with all columns and tasks?",
+  "board_deleted_success": "Board successfully deleted!",
+  "delete_board_error": "Error deleting board",
+  "login_required_create_column": "You need to log in to create a column.",
+  "no_permission_create_column": "You don't have permission to create columns on this board.",
+  "create_column_prompt": "New column name:",
+  "column_created_success": "Column successfully created!",
+  "create_column_error": "Error creating column",
+  "network_error_create_column": "Network error when creating column",
+  "login_required_edit_column": "You need to log in to edit a column.",
+  "no_permission_rename_column": "You don't have permission to rename columns.",
+  "column_renamed_success": "Column successfully renamed!",
+  "edit_column_error": "Error editing column",
+  "login_required": "You need to log in",
+  "column_deleted_success": "Column successfully deleted!",
+  "delete_column_error": "Error deleting column",
+  "delete_board_title": "Delete board",
+  "delete_board_button": "Delete board",
+  "add_column_button": "Add column"
+}

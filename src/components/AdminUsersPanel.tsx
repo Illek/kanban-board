@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { apiFetch } from "@/lib/apiClient";
 import { UserGroupIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 
 type RoleItem = { id: string; name: string };
 type UserItem = {
@@ -25,6 +26,7 @@ type AdminUsersPanelProps = {
 };
 
 export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
+  const { t } = useTranslation("adminUsersPanel");
   const [users, setUsers] = useState<UserItem[]>([]);
   const [originalUsers, setOriginalUsers] = useState<UserItem[]>([]);
   const [roles, setRoles] = useState<RoleItem[]>([]);
@@ -63,7 +65,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       setHasChanges(false);
     } catch (e) {
       console.error(e);
-      alert("Ошибка при загрузке данных");
+      alert(t("load_error"));
     } finally {
       setLoading(false);
     }
@@ -94,7 +96,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
   }, [users, originalUsers]);
 
   async function createUser() {
-    if (!form.email) return alert("Email обязателен");
+    if (!form.email) return alert(t("email_required"));
     setLoading(true);
 
     try {
@@ -115,10 +117,10 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       );
 
       if (!json.success) {
-        throw new Error(json.error || "Ошибка при создании пользователя");
+        throw new Error(json.error || t("create_user_error"));
       }
 
-      alert(json.message || "Пользователь успешно создан");
+      alert(json.message || t("user_created_success"));
 
       // 2. Очищаем форму
       setForm({ email: "", name: "", initialRoleId: "", password: "" });
@@ -128,7 +130,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       await load();
     } catch (error: any) {
       console.error("Ошибка запроса при создании пользователя:", error);
-      alert(error.message || "Ошибка при создании пользователя");
+      alert(error.message || t("create_user_error"));
     } finally {
       setLoading(false);
     }
@@ -180,9 +182,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
             );
 
             if (!json.success) {
-              throw new Error(
-                json.error || "Ошибка при обновлении пользователя"
-              );
+              throw new Error(json.error || t("update_user_error"));
             }
 
             user.name = json.data.name;
@@ -190,7 +190,9 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
             user.password = undefined;
           } catch (err: any) {
             errorOccurred = true;
-            alert(err.message || `Не удалось обновить ${user.email}`);
+            alert(
+              err.message || t("update_user_failed", { email: user.email })
+            );
             break;
           }
         }
@@ -217,7 +219,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
             console.log("✅ Roles updated response:", json);
 
             if (!json.success) {
-              throw new Error(json.error || "Ошибка при сохранении ролей");
+              throw new Error(json.error || t("save_roles_error"));
             }
 
             // ⭐ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Полностью заменяем данные пользователя
@@ -228,10 +230,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
             }
           } catch (err: any) {
             errorOccurred = true;
-            alert(
-              err.message ||
-                "Не удалось сохранить роли для пользователя " + user.email
-            );
+            alert(err.message || t("save_roles_failed", { email: user.email }));
             break;
           }
         }
@@ -267,7 +266,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
   };
 
   async function deleteUser(id: string) {
-    if (!confirm("Удалить пользователя?")) return;
+    if (!confirm(t("delete_user_confirm"))) return;
     setLoading(true);
     try {
       const json = await apiFetch(
@@ -278,11 +277,11 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
         },
         currentUser.id
       );
-      if (!json.success) return alert(json.error || "Ошибка");
+      if (!json.success) return alert(json.error || t("delete_error"));
       await load();
     } catch (error) {
       console.error("Ошибка при удалении пользователя:", error);
-      alert("Ошибка при удалении пользователя");
+      alert(t("delete_user_error"));
     } finally {
       setLoading(false);
     }
@@ -358,13 +357,13 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
       if (json.success) {
         setNewPassword("");
         setIsChangingPassword(false);
-        alert("Пароль успешно изменен");
+        alert(t("password_changed_success"));
       } else {
-        alert(json.error || "Ошибка при смене пароля");
+        alert(json.error || t("password_change_error"));
       }
     } catch (error) {
       console.error("Ошибка при смене пароля:", error);
-      alert("Произошла ошибка при смене пароля");
+      alert(t("password_change_general_error"));
     }
   };
 
@@ -393,7 +392,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
               />
             </svg>
             <h1 className="text-2xl font-bold text-gray-900">
-              Управление пользователями
+              {t("page_title")}
             </h1>
           </div>
 
@@ -416,7 +415,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-              <span className="text-sm">Перезагрузить</span>
+              <span className="text-sm">{t("reload_button")}</span>
             </button>
 
             <button
@@ -453,7 +452,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                 </svg>
               )}
               <span className="text-sm">
-                {isCollapsed ? "Развернуть" : "Свернуть"}
+                {isCollapsed ? t("expand_button") : t("collapse_button")}
               </span>
             </button>
           </div>
@@ -479,7 +478,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                     d="M6 18L18 6M6 6l12 12"
                   />
                 </svg>
-                <span className="text-sm">Отменить</span>
+                <span className="text-sm">{t("discard_button")}</span>
               </button>
 
               <button
@@ -517,7 +516,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                   </svg>
                 )}
                 <span className="text-sm">
-                  {saving ? "Сохранение..." : "Сохранить"}
+                  {saving ? t("saving_button") : t("save_button")}
                 </span>
               </button>
             </>
@@ -530,7 +529,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
           <div className="flex items-center space-x-2">
             <UserGroupIcon className="w-5 h-5 text-blue-600" />
-            <span className="text-sm text-gray-600">Всего пользователей</span>
+            <span className="text-sm text-gray-600">{t("total_users")}</span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {users.length}
@@ -552,7 +551,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                 d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
               />
             </svg>
-            <span className="text-sm text-gray-600">Активных ролей</span>
+            <span className="text-sm text-gray-600">{t("active_roles")}</span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {roles.length}
@@ -574,7 +573,9 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                 d="M13 10V3L4 14h7v7l9-11h-7z"
               />
             </svg>
-            <span className="text-sm text-gray-600">Назначений ролей</span>
+            <span className="text-sm text-gray-600">
+              {t("role_assignments")}
+            </span>
           </div>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {activeRoleAssignments}
@@ -587,7 +588,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
         <div className="mb-6 bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           <div className="p-4 bg-gray-50 border-b border-gray-200">
             <h3 className="text-lg font-semibold text-gray-900">
-              Создание нового пользователя
+              {t("create_user_title")}
             </h3>
           </div>
 
@@ -595,12 +596,12 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email *
+                  {t("email_label")} *
                 </label>
                 <input
                   type="email"
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="user@example.com"
+                  placeholder={t("email_placeholder")}
                   value={form.email}
                   onChange={e => setForm({ ...form, email: e.target.value })}
                 />
@@ -608,12 +609,12 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Имя
+                  {t("name_label")}
                 </label>
                 <input
                   type="text"
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Имя пользователя"
+                  placeholder={t("name_placeholder")}
                   value={form.name}
                   onChange={e => setForm({ ...form, name: e.target.value })}
                 />
@@ -622,23 +623,23 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
               {/* НОВОЕ ПОЛЕ ПАРОЛЯ */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Пароль
+                  {t("password_label")}
                 </label>
                 <input
                   type="password"
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Оставьте пустым для '123456'"
+                  placeholder={t("password_placeholder")}
                   value={form.password}
                   onChange={e => setForm({ ...form, password: e.target.value })}
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  По умолчанию будет установлен пароль "123456"
+                  {t("default_password_hint")}
                 </p>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Начальная роль
+                  {t("initial_role_label")}
                 </label>
                 <select
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -647,7 +648,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                     setForm({ ...form, initialRoleId: e.target.value })
                   }
                 >
-                  <option value="">Без роли</option>
+                  <option value="">{t("no_role_option")}</option>
                   {roles.map(r => (
                     <option key={r.id} value={r.id}>
                       {r.name}
@@ -676,14 +677,14 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Создать</span>
+                <span>{t("create_button")}</span>
               </button>
 
               <button
                 onClick={() => setCreating(false)}
                 className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
               >
-                Отменить
+                {t("cancel_button")}
               </button>
             </div>
           </div>
@@ -698,7 +699,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
               <div className="flex justify-between items-center p-4 bg-gray-50 border-b border-gray-200">
                 <h3 className="inline text-lg font-semibold text-gray-900">
-                  Пользователи
+                  {t("users_list_title")}
                 </h3>
                 <button
                   onClick={() => {
@@ -720,14 +721,14 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                       d="M12 6v6m0 0v6m0-6h6m-6 0H6"
                     />
                   </svg>
-                  <span>Создать</span>
+                  <span>{t("create_button")}</span>
                 </button>
               </div>
 
               <div className="max-h-96 min-w-[335px] overflow-y-auto">
                 {loading && users.length === 0 ? (
                   <div className="p-4 text-center text-gray-500">
-                    Загрузка...
+                    {t("loading")}
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-200">
@@ -789,7 +790,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                                     </h4>
                                     {isChanged && (
                                       <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-xs font-medium rounded-full">
-                                        Изменено
+                                        {t("changed_badge")}
                                       </span>
                                     )}
                                   </div>
@@ -820,7 +821,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                             <button
                               onClick={() => deleteUser(user.id)}
                               className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Удалить пользователя"
+                              title={t("delete_user_title")}
                             >
                               <svg
                                 className="w-4 h-4"
@@ -857,10 +858,10 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900">
-                        Редактирование пользователя
+                        {t("edit_user_title")}
                       </h3>
                       <p className="text-sm text-gray-600 mt-1">
-                        Изменение основной информации и ролей пользователя
+                        {t("edit_user_description")}
                       </p>
                     </div>
 
@@ -880,7 +881,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                           />
                         </svg>
                         <span className="text-sm font-medium">
-                          Есть изменения
+                          {t("has_changes_badge")}
                         </span>
                       </div>
                     )}
@@ -892,7 +893,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Имя
+                        {t("name_label")}
                       </label>
                       <input
                         type="text"
@@ -907,13 +908,13 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                           setUsers(updatedUsers);
                           setEditing({ ...editing, name: e.target.value });
                         }}
-                        placeholder="Имя пользователя"
+                        placeholder={t("name_placeholder")}
                       />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Email
+                        {t("email_label")}
                       </label>
                       <input
                         type="email"
@@ -928,7 +929,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                           setUsers(updatedUsers);
                           setEditing({ ...editing, email: e.target.value });
                         }}
-                        placeholder="user@example.com"
+                        placeholder={t("email_placeholder")}
                       />
                     </div>
                   </div>
@@ -937,7 +938,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <label className="block text-sm font-medium text-gray-700">
-                        Пароль
+                        {t("password_label")}
                       </label>
                       <button
                         onClick={() =>
@@ -945,7 +946,9 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                         }
                         className="text-sm text-blue-600 hover:text-blue-800 font-medium"
                       >
-                        {isChangingPassword ? "Отменить" : "Изменить пароль"}
+                        {isChangingPassword
+                          ? t("cancel_password_button")
+                          : t("change_password_button")}
                       </button>
                     </div>
 
@@ -972,14 +975,14 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                     ) : null}
 
                     <p className="text-xs text-gray-500 mt-1">
-                      Пароль скрыт для безопасности
+                      {t("password_hidden_hint")}
                     </p>
 
                     {/* Форма смены пароля */}
                     {isChangingPassword && (
                       <div className="border-t pt-4 mt-4">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Новый пароль
+                          {t("new_password_label")}
                         </label>
                         <div className="flex space-x-2">
                           <input
@@ -987,14 +990,14 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                             className="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                             value={newPassword}
                             onChange={e => setNewPassword(e.target.value)}
-                            placeholder="Введите новый пароль"
+                            placeholder={t("new_password_placeholder")}
                           />
                           <button
                             onClick={handlePasswordChange}
                             disabled={!newPassword}
                             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            Сохранить
+                            {t("save_password_button")}
                           </button>
                           <button
                             onClick={() => {
@@ -1003,7 +1006,7 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                             }}
                             className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50"
                           >
-                            Отмена
+                            {t("cancel_button")}
                           </button>
                         </div>
                       </div>
@@ -1015,11 +1018,13 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                     <div className="flex items-center justify-between mb-4">
                       <div>
                         <h4 className="text-sm font-semibold text-gray-900">
-                          Назначенные роли
+                          {t("assigned_roles_title")}
                         </h4>
                         <p className="text-xs text-gray-500 mt-1">
-                          Активно: {editing.roles?.length || 0} из{" "}
-                          {roles.length} ролей
+                          {t("active_roles_count", {
+                            active: editing.roles?.length || 0,
+                            total: roles.length,
+                          })}
                         </p>
                       </div>
                     </div>
@@ -1086,7 +1091,9 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                           />
                         </svg>
                         <span>
-                          {saving ? "Сохранение..." : "Сохранить изменения"}
+                          {saving
+                            ? t("saving_button")
+                            : t("save_changes_button")}
                         </span>
                       </button>
 
@@ -1095,12 +1102,12 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                         disabled={!hasChanges}
                         className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        Отменить
+                        {t("discard_button")}
                       </button>
                     </div>
 
                     <div className="text-xs text-gray-500">
-                      Последнее обновление:{" "}
+                      {t("last_update")}:{" "}
                       {new Date(editing.createdAt).toLocaleDateString("ru-RU")}
                     </div>
                   </div>
@@ -1123,11 +1130,10 @@ export function AdminUsersPanel({ currentUser }: AdminUsersPanelProps) {
                     />
                   </svg>
                   <h3 className="text-lg font-medium text-gray-900 mb-2">
-                    Выберите пользователя
+                    {t("select_user_title")}
                   </h3>
                   <p className="text-gray-500 max-w-sm mx-auto">
-                    Выберите пользователя из списка слева для просмотра и
-                    редактирования его данных, ролей и разрешений.
+                    {t("select_user_description")}
                   </p>
                 </div>
               </div>

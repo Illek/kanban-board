@@ -1,0 +1,23 @@
+{
+  "login_title": "Sign in to the system",
+  "register_title": "Registration",
+  "no_account": "No account?",
+  "have_account": "Already have an account?",
+  "register_link": "Register",
+  "login_link": "Sign in",
+  "checking_auth": "Checking authorization...",
+  "passwords_dont_match": "Passwords don't match",
+  "password_min_length": "Password must be at least 6 characters",
+  "general_error": "An error occurred",
+  "network_error": "Network error",
+  "name_label": "Name",
+  "name_placeholder": "Enter your name",
+  "email_label": "Email",
+  "email_placeholder": "your@email.com",
+  "password_label": "Password",
+  "password_placeholder": "Enter password",
+  "confirm_password_label": "Confirm password",
+  "confirm_password_placeholder": "Repeat password",
+  "login_button": "Sign in",
+  "register_button": "Register"
+}

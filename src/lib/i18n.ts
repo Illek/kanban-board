@@ -33,7 +33,13 @@ i18n
     defaultNS: defaultNS,
 
     // Пространства имен для загрузки при инициализации (можно пусто)
-    ns: [defaultNS, "adminRolePanel"],
+    ns: [
+      defaultNS,
+      "adminRolePanel",
+      "authForm",
+      "boardSelector",
+      "adminUsersPanel",
+    ],
 
     // Настройки React
     react: {

@@ -1,0 +1,14 @@
+{
+  "select_board": "Виберіть дошку",
+  "create_board_button": "Створити дошку",
+  "create_board_prompt": "Назва нової дошки:",
+  "delete_board_title": "Видалити дошку",
+  "delete_board_confirm": "Видалити дошку \"{{boardName}}\"?",
+  "no_create_permission": "У вас немає прав на створення дощок (board.create).",
+  "no_delete_permission": "У вас немає прав на видалення дощок (board.delete).",
+  "select_user_first": "Спочатку виберіть поточного користувача (власника).",
+  "board_created_success": "Дошку успішно створено!",
+  "create_board_error": "Помилка при створенні дошки",
+  "board_deleted_success": "Дошку успішно видалено!",
+  "delete_board_error": "Помилка при видаленні дошки"
+}

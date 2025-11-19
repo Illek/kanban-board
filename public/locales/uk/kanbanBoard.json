@@ -1,0 +1,21 @@
+{
+  "delete_board_confirm": "Видалити поточну дошку з усіма колонками та завданнями?",
+  "board_deleted_success": "Дошку успішно видалено!",
+  "delete_board_error": "Помилка видалення дошки",
+  "login_required_create_column": "Потрібно увійти в систему, щоб створити колонку.",
+  "no_permission_create_column": "У вас немає прав на створення колонок на цій дошці.",
+  "create_column_prompt": "Назва нової колонки:",
+  "column_created_success": "Колонку успішно створено!",
+  "create_column_error": "Помилка при створенні колонки",
+  "network_error_create_column": "Помилка мережі при створенні колонки",
+  "login_required_edit_column": "Необхідно увійти в систему для редагування колонки.",
+  "no_permission_rename_column": "У вас немає прав на перейменування колонок.",
+  "column_renamed_success": "Колонку успішно перейменовано!",
+  "edit_column_error": "Помилка при редагуванні колонки",
+  "login_required": "Необхідно увійти в систему",
+  "column_deleted_success": "Колонку успішно видалено!",
+  "delete_column_error": "Помилка при видаленні колонки",
+  "delete_board_title": "Видалити дошку",
+  "delete_board_button": "Видалити дошку",
+  "add_column_button": "Додати колонку"
+}

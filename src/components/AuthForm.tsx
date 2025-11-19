@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { loginUser } from "@/lib/authHelpers";
+import { useTranslation } from "react-i18next";
 
 interface AuthFormProps {
   onSuccess?: () => void;
@@ -11,6 +12,7 @@ interface AuthFormProps {
 type AuthMode = "login" | "register";
 
 export function AuthForm({ onSuccess }: AuthFormProps) {
+  const { t } = useTranslation("authForm");
   const [mode, setMode] = useState<AuthMode>("login");
   const [formData, setFormData] = useState({
     name: "",
@@ -54,7 +56,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Проверка авторизации...</p>
+          <p className="mt-4 text-gray-600">{t("checking_auth")}</p>
         </div>
       </div>
     );
@@ -68,12 +70,12 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
     // Валидация
     if (mode === "register") {
       if (formData.password !== formData.confirmPassword) {
-        setError("Пароли не совпадают");
+        setError(t("passwords_dont_match"));
         setLoading(false);
         return;
       }
       if (formData.password.length < 6) {
-        setError("Пароль должен быть не менее 6 символов");
+        setError(t("password_min_length"));
         setLoading(false);
         return;
       }
@@ -101,10 +103,10 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
         loginUser(data.user);
         onSuccess?.();
       } else {
-        setError(data.error || "Произошла ошибка");
+        setError(data.error || t("general_error"));
       }
     } catch (err) {
-      setError("Ошибка сети");
+      setError(t("network_error"));
     } finally {
       setLoading(false);
     }
@@ -147,15 +149,15 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
           </svg>
         </div>
         <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          {mode === "login" ? "Вход в систему" : "Регистрация"}
+          {mode === "login" ? t("login_title") : t("register_title")}
         </h2>
         <p className="mt-2 text-center text-sm text-gray-600">
-          {mode === "login" ? "Нет аккаунта? " : "Уже есть аккаунт? "}
+          {mode === "login" ? t("no_account") : t("have_account")}{" "}
           <button
             onClick={toggleMode}
             className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
           >
-            {mode === "login" ? "Зарегистрируйтесь" : "Войдите"}
+            {mode === "login" ? t("register_link") : t("login_link")}
           </button>
         </p>
       </div>
@@ -196,7 +198,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                   htmlFor="name"
                   className="block text-sm font-medium text-gray-700"
                 >
-                  Имя
+                  {t("name_label")}
                 </label>
                 <div className="mt-1">
                   <input
@@ -207,7 +209,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                     value={formData.name}
                     onChange={handleInputChange}
                     className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="Введите ваше имя"
+                    placeholder={t("name_placeholder")}
                   />
                 </div>
               </div>
@@ -218,7 +220,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                 htmlFor="email"
                 className="block text-sm font-medium text-gray-700"
               >
-                Email
+                {t("email_label")}
               </label>
               <div className="mt-1">
                 <input
@@ -230,7 +232,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                   value={formData.email}
                   onChange={handleInputChange}
                   className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                  placeholder="your@email.com"
+                  placeholder={t("email_placeholder")}
                 />
               </div>
             </div>
@@ -240,7 +242,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                 htmlFor="password"
                 className="block text-sm font-medium text-gray-700"
               >
-                Пароль
+                {t("password_label")}
               </label>
               <div className="mt-1 relative">
                 <input
@@ -254,7 +256,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                   value={formData.password}
                   onChange={handleInputChange}
                   className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm pr-10"
-                  placeholder="Введите пароль"
+                  placeholder={t("password_placeholder")}
                 />
                 <button
                   type="button"
@@ -276,7 +278,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                   htmlFor="confirmPassword"
                   className="block text-sm font-medium text-gray-700"
                 >
-                  Подтверждение пароля
+                  {t("confirm_password_label")}
                 </label>
                 <div className="mt-1 relative">
                   <input
@@ -288,7 +290,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                     value={formData.confirmPassword}
                     onChange={handleInputChange}
                     className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm pr-10"
-                    placeholder="Повторите пароль"
+                    placeholder={t("confirm_password_placeholder")}
                   />
                   <button
                     type="button"
@@ -332,7 +334,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
                     />
                   </svg>
                 ) : null}
-                {mode === "login" ? "Войти" : "Зарегистрироваться"}
+                {mode === "login" ? t("login_button") : t("register_button")}
               </button>
             </div>
           </form>

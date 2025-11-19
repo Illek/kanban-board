@@ -1,0 +1,9 @@
+{
+  "upload_failed": "Upload failed",
+  "invalid_server_response": "Invalid server response",
+  "http_error": "HTTP {{status}}",
+  "network_error": "Network error",
+  "upload_error_message": "File upload error: {{error}}",
+  "uploading_progress": "Uploading{{#if progress}} {{progress}}%{{else}}...{{/if}}",
+  "add_files_button": "Add file(s)"
+}

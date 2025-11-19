@@ -1,0 +1,14 @@
+{
+  "select_board": "Выберите доску",
+  "create_board_button": "Создать доску",
+  "create_board_prompt": "Название новой доски:",
+  "delete_board_title": "Удалить доску",
+  "delete_board_confirm": "Удалить доску \"{{boardName}}\"?",
+  "no_create_permission": "У вас нет прав на создание досок (board.create).",
+  "no_delete_permission": "У вас нет прав на удаление досок (board.delete).",
+  "select_user_first": "Сначала выберите текущего пользователя (owner).",
+  "board_created_success": "Доска успешно создана!",
+  "create_board_error": "Ошибка при создании доски",
+  "board_deleted_success": "Доска успешно удалена!",
+  "delete_board_error": "Ошибка при удалении доски"
+}
