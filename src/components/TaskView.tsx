@@ -20,6 +20,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { TimeProgressBar } from "./TimeProgressBar";
 import { TaskMaterials } from "./TaskMaterials";
+import { useTranslation } from "react-i18next";
 
 interface CustomField {
   id: string;
@@ -54,7 +55,7 @@ const DisplayRichText = ({ content }: { content: string }) => {
   );
 };
 
-const renderCustomField = (field: CustomField, users: User[]) => {
+const renderCustomField = (field: CustomField, users: User[], t: any) => {
   const iconMap: Record<string, any> = {
     text: DocumentTextIcon,
     textarea: DocumentTextIcon,
@@ -92,14 +93,14 @@ const renderCustomField = (field: CustomField, users: User[]) => {
       {field.type === "date" && (
         <p className="text-sm text-gray-800 pl-5">
           {field.value
-            ? new Date(field.value as string).toLocaleDateString("ru-RU")
+            ? new Date(field.value as string).toLocaleDateString()
             : "—"}
         </p>
       )}
 
       {field.type === "user" && (
         <p className="text-sm text-gray-800 pl-5">
-          {users.find(u => u.id === field.value)?.name || "Не назначен"}
+          {users.find(u => u.id === field.value)?.name || t("not_assigned")}
         </p>
       )}
 
@@ -130,6 +131,7 @@ export function TaskView({
   onTaskUpdated,
   onEdit,
 }: TaskViewProps) {
+  const { t } = useTranslation("taskView");
   const [loading, setLoading] = useState(true);
   const [task, setTask] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -160,20 +162,20 @@ export function TaskView({
         if (taskJson.success) {
           setTask(taskJson.data);
         } else {
-          setError(taskJson.message || "Не удалось загрузить данные задачи.");
+          setError(taskJson.message || t("load_task_error"));
         }
 
         if (usersJson.success) {
           setUsers(usersJson.data);
         }
       } catch (e) {
-        console.error("Ошибка загрузки:", e);
-        setError("Ошибка сети при загрузке данных.");
+        console.error(t("load_error_detail"), e);
+        setError(t("network_error"));
       } finally {
         setLoading(false);
       }
     })();
-  }, [taskId]);
+  }, [taskId, t]);
 
   if (loading) {
     return (
@@ -181,7 +183,7 @@ export function TaskView({
         <div className="bg-white rounded-2xl shadow-xl p-8">
           <div className="flex flex-col items-center space-y-4">
             <div className="w-10 h-10 border-3 border-gray-800 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-600 text-sm">Загрузка задачи...</p>
+            <p className="text-gray-600 text-sm">{t("loading_task")}</p>
           </div>
         </div>
       </div>
@@ -193,13 +195,13 @@ export function TaskView({
       <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50">
         <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md">
           <p className="text-red-600 mb-4 text-sm">
-            Ошибка: {error || "Задача не найдена"}
+            {t("error_label")}: {error || t("task_not_found")}
           </p>
           <button
             onClick={onClose}
             className="w-full px-4 py-2 bg-gray-900 text-white rounded-xl hover:bg-gray-800 transition-colors text-sm font-medium"
           >
-            Закрыть
+            {t("close_button")}
           </button>
         </div>
       </div>
@@ -213,18 +215,18 @@ export function TaskView({
     (creator &&
       (typeof creator === "object" ? creator.name || creator?.id : creator)) ||
     task.createdBy ||
-    "Неизвестно";
+    t("unknown");
 
   const getPriorityLabel = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return "Срочный";
+        return t("priority_urgent");
       case TaskPriority.HIGH:
-        return "Высокий";
+        return t("priority_high");
       case TaskPriority.MEDIUM:
-        return "Средний";
+        return t("priority_medium");
       case TaskPriority.LOW:
-        return "Низкий";
+        return t("priority_low");
       default:
         return priority;
     }
@@ -304,7 +306,7 @@ export function TaskView({
               className="px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-700 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors border border-gray-200"
             >
               <PencilIcon className="w-3.5 h-3.5" />
-              <span>Редактировать</span>
+              <span>{t("edit_button")}</span>
             </button>
             <button
               onClick={onClose}
@@ -323,18 +325,18 @@ export function TaskView({
               <div className="px-4 py-3 border-b border-gray-200 bg-white">
                 <h3 className="text-xs font-semibold text-gray-700 uppercase tracking-wide flex items-center gap-2">
                   <DocumentTextIcon className="w-4 h-4" />
-                  <span>Описание</span>
+                  <span>{t("description_title")}</span>
                 </h3>
               </div>
               <div className="flex-1 overflow-y-auto p-4">
                 <DisplayRichText
-                  content={task.description || "Описание отсутствует."}
+                  content={task.description || t("no_description")}
                 />
 
                 {/* Файлы */}
                 <div className="mt-4">
                   <h4 className="font-medium text-xs text-gray-600 mb-2 uppercase">
-                    Файлы
+                    {t("files_title")}
                   </h4>
                   <TaskMaterials
                     taskId={task.id}
@@ -348,7 +350,7 @@ export function TaskView({
                     <div className="flex items-center gap-2 mb-2">
                       <TagIcon className="w-3.5 h-3.5 text-gray-500" />
                       <span className="text-xs font-semibold text-gray-600 uppercase">
-                        Теги
+                        {t("tags_title")}
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -370,10 +372,12 @@ export function TaskView({
                     <div className="flex items-center gap-2 mb-2">
                       <ClipboardDocumentCheckIcon className="w-3.5 h-3.5 text-gray-500" />
                       <span className="text-xs font-semibold text-gray-600 uppercase">
-                        Дополнительные поля
+                        {t("custom_fields_title")}
                       </span>
                     </div>
-                    {customFields.map(field => renderCustomField(field, users))}
+                    {customFields.map(field =>
+                      renderCustomField(field, users, t)
+                    )}
                   </div>
                 )}
               </div>
@@ -385,7 +389,7 @@ export function TaskView({
                 <div className="flex items-center gap-1.5 mb-1">
                   <ClipboardDocumentCheckIcon className="w-3.5 h-3.5 text-gray-400" />
                   <span className="text-xs font-medium text-gray-500 uppercase">
-                    Статус
+                    {t("status_label")}
                   </span>
                 </div>
                 <span className="inline-flex px-2.5 py-1 text-xs font-medium rounded-lg bg-white text-gray-800 border border-gray-200">
@@ -395,7 +399,7 @@ export function TaskView({
               <div className="flex-1 text-right">
                 <div className="flex items-center gap-1.5 mb-1 justify-end">
                   <span className="text-xs font-medium text-gray-500 uppercase">
-                    Доска
+                    {t("board_label")}
                   </span>
                   <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 text-gray-400" />
                 </div>
@@ -409,18 +413,18 @@ export function TaskView({
                 <div className="flex items-center gap-1.5 mb-2">
                   <UserIcon className="w-3.5 h-3.5 text-gray-400" />
                   <span className="text-xs font-medium text-gray-500 uppercase">
-                    Исполнитель
+                    {t("assignee_label")}
                   </span>
                 </div>
                 <p className="text-sm font-medium text-gray-800 truncate">
-                  {assignee ? assignee.name : "Не назначен"}
+                  {assignee ? assignee.name : t("not_assigned")}
                 </p>
               </div>
               <div className="bg-gray-50 rounded-xl border border-gray-200 p-4">
                 <div className="flex items-center gap-1.5 mb-2">
                   <FlagIcon className="w-3.5 h-3.5 text-gray-400" />
                   <span className="text-xs font-medium text-gray-500 uppercase">
-                    Приоритет
+                    {t("priority_label")}
                   </span>
                 </div>
                 <span
@@ -439,7 +443,7 @@ export function TaskView({
                 <div className="flex items-center gap-1.5 mb-2">
                   <CalendarIcon className="w-3.5 h-3.5 text-gray-400" />
                   <span className="text-xs font-medium text-gray-500 uppercase">
-                    Дедлайн
+                    {t("due_date_label")}
                   </span>
                 </div>
                 <p
@@ -450,7 +454,7 @@ export function TaskView({
                   }`}
                 >
                   {task.dueDate
-                    ? new Date(task.dueDate).toLocaleDateString("ru-RU")
+                    ? new Date(task.dueDate).toLocaleDateString()
                     : "—"}
                 </p>
               </div>
@@ -458,15 +462,17 @@ export function TaskView({
                 <div className="flex items-center gap-1.5 mb-2">
                   <ClockIcon className="w-3.5 h-3.5 text-gray-400" />
                   <span className="text-xs font-medium text-gray-500 uppercase">
-                    Оценка
+                    {t("estimate_label")}
                   </span>
                 </div>
                 <p className="text-sm font-medium text-gray-800">
-                  {task.estimatedHours ? `${task.estimatedHours} ч` : "—"}
+                  {task.estimatedHours
+                    ? `${task.estimatedHours} ${t("hours_short")}`
+                    : "—"}
                   {task.actualHours && (
                     <span className="text-gray-500">
                       {" "}
-                      / {task.actualHours} ч
+                      / {task.actualHours} {t("hours_short")}
                     </span>
                   )}
                 </p>
@@ -479,7 +485,7 @@ export function TaskView({
                 <div className="flex items-center gap-1.5 mb-2">
                   <StarIcon className="w-3.5 h-3.5 text-gray-400" />
                   <span className="text-xs font-medium text-gray-500 uppercase">
-                    Сложность
+                    {t("complexity_label")}
                   </span>
                 </div>
                 <div className="flex gap-1">
@@ -503,7 +509,7 @@ export function TaskView({
                 <div className="flex items-center gap-2 mb-3">
                   <ChartBarIcon className="w-4 h-4 text-gray-500" />
                   <span className="text-xs font-semibold text-gray-600 uppercase">
-                    Прогресс
+                    {t("progress_title")}
                   </span>
                 </div>
                 <div className="flex-1 flex flex-col justify-center">
@@ -518,7 +524,7 @@ export function TaskView({
                   <div className="grid grid-cols-3 gap-2 mt-4">
                     <div className="bg-white rounded-lg p-2.5 border border-gray-200 text-center">
                       <div className="text-xs text-gray-500 mb-1">
-                        Исполнителей
+                        {t("assignees_count")}
                       </div>
                       <div className="text-lg font-bold text-gray-900">
                         {assignee ? 1 : 0}
@@ -526,18 +532,18 @@ export function TaskView({
                     </div>
                     <div className="bg-white rounded-lg p-2.5 border border-gray-200 text-center">
                       <div className="text-xs text-gray-500 mb-1">
-                        До дедлайна
+                        {t("days_until_deadline")}
                       </div>
                       <div className="text-base font-bold">
                         {daysUntilDeadline !== null ? (
                           daysUntilDeadline > 0 ? (
                             <span className="text-emerald-600">
-                              {daysUntilDeadline} дн.
+                              {daysUntilDeadline} {t("days_short")}
                             </span>
                           ) : daysUntilDeadline === 0 ? (
-                            <span className="text-amber-600">Сегодня</span>
+                            <span className="text-amber-600">{t("today")}</span>
                           ) : (
-                            <span className="text-red-600">Просрочено</span>
+                            <span className="text-red-600">{t("overdue")}</span>
                           )
                         ) : (
                           <span className="text-gray-400">—</span>
@@ -545,11 +551,15 @@ export function TaskView({
                       </div>
                     </div>
                     <div className="bg-white rounded-lg p-2.5 border border-gray-200 text-center">
-                      <div className="text-xs text-gray-500 mb-1">Оценка</div>
+                      <div className="text-xs text-gray-500 mb-1">
+                        {t("estimate_label")}
+                      </div>
                       <div className="text-lg font-bold text-gray-900">
                         {task.estimatedHours || "—"}
                         {task.estimatedHours && (
-                          <span className="text-xs ml-0.5">ч</span>
+                          <span className="text-xs ml-0.5">
+                            {t("hours_short")}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -562,7 +572,7 @@ export function TaskView({
             <div className="col-span-5 row-span-2 bg-gray-50 rounded-xl border border-gray-200 p-4 overflow-y-auto">
               <h4 className="text-xs font-semibold text-gray-600 uppercase mb-3 flex items-center gap-2">
                 <ClockIcon className="w-4 h-4" />
-                История изменений
+                {t("change_history_title")}
               </h4>
               <div className="space-y-3">
                 <div className="flex items-start gap-2.5">
@@ -570,13 +580,15 @@ export function TaskView({
                     <UserIcon className="w-3.5 h-3.5 text-emerald-600" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-gray-900">Создал</p>
+                    <p className="text-xs font-medium text-gray-900">
+                      {t("created_by")}
+                    </p>
                     <p className="text-xs text-gray-600 truncate">
                       {creatorName}
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {task.createdAt
-                        ? new Date(task.createdAt).toLocaleString("ru-RU")
+                        ? new Date(task.createdAt).toLocaleString()
                         : "—"}
                     </p>
                   </div>
@@ -587,14 +599,14 @@ export function TaskView({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-gray-900">
-                      Обновлено
+                      {t("updated_by")}
                     </p>
                     <p className="text-xs text-gray-600 truncate">
                       {task.lastEditor?.name || "—"}
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {task.updatedAt
-                        ? new Date(task.updatedAt).toLocaleString("ru-RU")
+                        ? new Date(task.updatedAt).toLocaleString()
                         : "—"}
                     </p>
                   </div>

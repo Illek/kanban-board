@@ -1,0 +1,7 @@
+{
+  "time_progress_label": "Time progress",
+  "deadline_expired": "Deadline expired",
+  "little_time_remaining": "Little time remaining until deadline",
+  "more_than_half_passed": "More than half of the time until deadline has passed",
+  "some_time_passed": "Some time until deadline has already passed"
+}

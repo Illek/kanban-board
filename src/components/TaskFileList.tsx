@@ -8,6 +8,7 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface TaskFileListProps {
   materials: Material[];
@@ -15,6 +16,7 @@ interface TaskFileListProps {
 }
 
 export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
+  const { t } = useTranslation("taskFileList");
   const [imageModal, setImageModal] = useState<{
     isOpen: boolean;
     src: string;
@@ -108,7 +110,7 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
 
             <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
               <div className="text-xs text-gray-400">
-                {new Date(material.createdAt).toLocaleDateString("ru-RU")}
+                {new Date(material.createdAt).toLocaleDateString()}
               </div>
 
               {onDelete && (
@@ -116,7 +118,7 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
                   type="button"
                   onClick={e => handleDelete(e, material.id)}
                   className="p-1 text-gray-400 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
-                  title="Удалить файл"
+                  title={t("delete_file_tooltip")}
                 >
                   <TrashIcon className="w-4 h-4" />
                 </button>

@@ -1,0 +1,7 @@
+{
+  "time_progress_label": "Прогресс времени",
+  "deadline_expired": "Дедлайн истёк",
+  "little_time_remaining": "Осталось мало времени до дедлайна",
+  "more_than_half_passed": "Прошло более половины времени до дедлайна",
+  "some_time_passed": "Часть времени до дедлайна уже прошла"
+}

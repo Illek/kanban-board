@@ -10,6 +10,7 @@ import {
   getProgressColor,
   getDeadlineStatus,
 } from "@/lib/timeUtils";
+import { useTranslation } from "react-i18next";
 
 interface TimeProgressBarProps {
   createdAt: Date | string;
@@ -24,6 +25,7 @@ export function TimeProgressBar({
   variant = "full",
   showLabel = true,
 }: TimeProgressBarProps) {
+  const { t } = useTranslation("timeProgressBar");
   const [progress, setProgress] = useState(0);
   const [timeRemaining, setTimeRemaining] = useState("");
   const [status, setStatus] = useState({
@@ -87,7 +89,7 @@ export function TimeProgressBar({
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-medium text-gray-600 flex items-center gap-1">
             <ClockIcon className="w-4 h-4" />
-            Прогресс времени
+            {t("time_progress_label")}
           </span>
           <span
             className={`text-xs font-bold px-2 py-1 rounded-full ${status.color}`}
@@ -114,12 +116,12 @@ export function TimeProgressBar({
 
       <p className="text-xs text-gray-500 mt-2">
         {progress >= 100
-          ? "Дедлайн истёк"
+          ? t("deadline_expired")
           : progress >= 80
-          ? "Осталось мало времени до дедлайна"
+          ? t("little_time_remaining")
           : progress >= 50
-          ? "Прошло более половины времени до дедлайна"
-          : "Часть времени до дедлайна уже прошла"}
+          ? t("more_than_half_passed")
+          : t("some_time_passed")}
       </p>
     </div>
   );

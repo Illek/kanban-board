@@ -46,6 +46,9 @@ i18n
       "richTextEditor",
       "taskCard",
       "taskCreateModal",
+      "taskMaterials",
+      "taskFileList",
+      "taskEditModal",
     ],
 
     // Настройки React

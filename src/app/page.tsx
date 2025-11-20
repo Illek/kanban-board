@@ -13,6 +13,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { logoutUser } from "@/lib/authHelpers";
 import { PermissionsDebug } from "@/components/PermissionsDebug";
 import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export default function Home() {
   const { t, i18n } = useTranslation();
@@ -140,13 +141,6 @@ export default function Home() {
   const handleUserSelect = (user: User) => {
     setCurrentUser(user);
     localStorage.setItem("currentUser", JSON.stringify(user));
-  };
-
-  // 💡 Функция смены языка:
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-    // Опционально: можно сохранить lng в localStorage
-    localStorage.setItem("i18nextLng", lng);
   };
 
   const handleBoardCreated = async (board: Board) => {
@@ -448,7 +442,13 @@ export default function Home() {
   } = usePermissions(currentUser?.id ?? null);
 
   // === Отображение ===
-  if (!isAuthenticated) return <AuthForm onSuccess={handleAuthSuccess} />;
+  if (!isAuthenticated)
+    return (
+      <>
+        <AuthForm onSuccess={handleAuthSuccess} />
+        <LanguageSwitcher />
+      </>
+    );
   if (isLoading)
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -545,7 +545,7 @@ export default function Home() {
                 />
               )}
               {/* 💡 Добавим селектор языка */}
-              <select
+              {/* <select
                 onChange={e => changeLanguage(e.target.value)}
                 value={i18n.language}
                 className="px-2 py-1 text-sm text-gray-600 border rounded-lg"
@@ -553,7 +553,7 @@ export default function Home() {
                 <option value="en">English</option>
                 <option value="ru">Русский</option>
                 <option value="uk">Українська</option>
-              </select>
+              </select> */}
 
               <button
                 onClick={handleLogout}
@@ -627,6 +627,7 @@ export default function Home() {
           <p>Недостаточно прав</p>
         )}
       </main>
+      <LanguageSwitcher />
     </div>
   );
 }

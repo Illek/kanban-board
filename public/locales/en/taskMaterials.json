@@ -1,0 +1,7 @@
+{
+  "load_materials_error": "Error loading materials:",
+  "delete_file_confirmation": "Delete file?",
+  "delete_material_error": "Error deleting material:",
+  "loading_files": "Loading files...",
+  "no_files": "No files"
+}

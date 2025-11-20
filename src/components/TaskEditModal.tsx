@@ -19,6 +19,7 @@ import { toast } from "react-hot-toast";
 import { TimeProgressBar } from "./TimeProgressBar";
 import { FileUpload } from "./FileUpload";
 import { TaskMaterials } from "./TaskMaterials";
+import { useTranslation } from "react-i18next";
 
 interface CustomField {
   id: string;
@@ -36,12 +37,12 @@ interface TaskEditModalProps {
 }
 
 const FIELD_TYPES = [
-  { value: "text", label: "Текст", icon: DocumentTextIcon },
-  { value: "textarea", label: "Многострочный текст", icon: DocumentTextIcon },
-  { value: "number", label: "Число", icon: HashtagIcon },
-  { value: "date", label: "Дата", icon: CalendarIcon },
-  { value: "user", label: "Пользователь", icon: UserIcon },
-  { value: "stars", label: "Сложность (звезды)", icon: StarIcon },
+  { value: "text", label: "text_field", icon: DocumentTextIcon },
+  { value: "textarea", label: "textarea_field", icon: DocumentTextIcon },
+  { value: "number", label: "number_field", icon: HashtagIcon },
+  { value: "date", label: "date_field", icon: CalendarIcon },
+  { value: "user", label: "user_field", icon: UserIcon },
+  { value: "stars", label: "stars_field", icon: StarIcon },
 ];
 
 export function TaskEditModal({
@@ -51,6 +52,7 @@ export function TaskEditModal({
   onUpdated,
   onDeleted,
 }: TaskEditModalProps) {
+  const { t } = useTranslation("taskEditModal");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [task, setTask] = useState<any>(null);
@@ -164,13 +166,13 @@ export function TaskEditModal({
           setUsers(usersJson.data);
         }
       } catch (error) {
-        console.error("Ошибка загрузки:", error);
-        toast.error("Не удалось загрузить данные задачи");
+        console.error(t("load_data_error"), error);
+        toast.error(t("load_data_error_message"));
       } finally {
         setLoading(false);
       }
     })();
-  }, [taskId, currentUser.id]);
+  }, [taskId, currentUser.id, t]);
 
   // === ИСПРАВЛЕННАЯ ПРОВЕРКА ПРАВ ===
   const canFullAccess =
@@ -195,10 +197,13 @@ export function TaskEditModal({
     permissions.canEditTaskTags || permissions.canEdit || false;
 
   const addCustomField = (type: string) => {
+    const fieldType = FIELD_TYPES.find(f => f.value === type);
     const newField: CustomField = {
       id: `custom_${Date.now()}`,
       type,
-      label: `Новое поле (${FIELD_TYPES.find(f => f.value === type)?.label})`,
+      label: t("new_field_label", {
+        fieldType: t(fieldType?.label || "text_field"),
+      }),
       value: type === "stars" ? 0 : "",
     };
     setCustomFields([...customFields, newField]);
@@ -231,7 +236,7 @@ export function TaskEditModal({
                 updateCustomField(field.id, "label", e.target.value)
               }
               className="flex-1 text-sm font-medium text-gray-700 bg-transparent border-b border-dashed border-gray-300 focus:border-blue-500 focus:outline-none px-1"
-              placeholder="Название поля"
+              placeholder={t("field_name_placeholder")}
             />
           </div>
           <button
@@ -249,7 +254,7 @@ export function TaskEditModal({
             value={field.value}
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
             className="task-form-input"
-            placeholder="Введите значение"
+            placeholder={t("enter_value_placeholder")}
           />
         )}
 
@@ -259,7 +264,7 @@ export function TaskEditModal({
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
             rows={3}
             className="task-form-textarea"
-            placeholder="Введите текст"
+            placeholder={t("enter_text_placeholder")}
           />
         )}
 
@@ -288,7 +293,7 @@ export function TaskEditModal({
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
             className="task-form-select"
           >
-            <option value="">Не назначен</option>
+            <option value="">{t("not_assigned")}</option>
             {users.map(user => (
               <option key={user.id} value={user.id}>
                 {user.name}
@@ -323,13 +328,11 @@ export function TaskEditModal({
 
   async function handleDelete() {
     if (!canDelete) {
-      toast.error("У вас нет прав на удаление задач.");
+      toast.error(t("no_delete_permission"));
       return;
     }
 
-    const ok = confirm(
-      "Вы уверены, что хотите удалить эту задачу? Это действие необратимо."
-    );
+    const ok = confirm(t("delete_confirmation"));
     if (!ok) return;
 
     setIsDeleting(true);
@@ -347,14 +350,14 @@ export function TaskEditModal({
 
       if (json.success) {
         if (onDeleted) onDeleted(taskId);
-        toast.success("Задача удалена");
+        toast.success(t("delete_success"));
         onClose();
       } else {
-        toast.error(json.message || "Не удалось удалить задачу");
+        toast.error(json.message || t("delete_error"));
       }
     } catch (err) {
       console.error(err);
-      toast.error("Ошибка при удалении");
+      toast.error(t("delete_error_message"));
     } finally {
       setIsDeleting(false);
     }
@@ -396,14 +399,14 @@ export function TaskEditModal({
 
       if (json.success) {
         if (onUpdated) onUpdated(json.data);
-        toast.success("Задача успешно обновлена!");
+        toast.success(t("save_success"));
         onClose();
       } else {
-        toast.error(json.message || "Не удалось сохранить задачу");
+        toast.error(json.message || t("save_error"));
       }
     } catch (error) {
-      console.error("Ошибка сохранения:", error);
-      toast.error("Произошла ошибка при сохранении");
+      console.error(t("save_error_detail"), error);
+      toast.error(t("save_error_message"));
     } finally {
       setSaving(false);
     }
@@ -414,32 +417,32 @@ export function TaskEditModal({
       <div className="task-modal-backdrop">
         <div className="task-modal-card task-modal-loading">
           <div className="task-modal-spinner"></div>
-          <p className="task-modal-loading-text">Загрузка...</p>
+          <p className="task-modal-loading-text">{t("loading")}</p>
         </div>
       </div>
     );
   }
 
-  const creatorName = task?.creator?.name || "Неизвестно";
+  const creatorName = task?.creator?.name || t("unknown");
   const creatorRole = task?.creator?.role || "";
   const createdAt = task?.createdAt
-    ? new Date(task.createdAt).toLocaleString("ru-RU")
+    ? new Date(task.createdAt).toLocaleString()
     : "—";
   const updatedAt = task?.updatedAt
-    ? new Date(task.updatedAt).toLocaleString("ru-RU")
+    ? new Date(task.updatedAt).toLocaleString()
     : "—";
   const lastEditor = task?.lastEditor?.name || "—";
 
   const getPriorityLabel = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return "Срочный";
+        return t("priority_urgent");
       case TaskPriority.HIGH:
-        return "Высокий";
+        return t("priority_high");
       case TaskPriority.MEDIUM:
-        return "Средний";
+        return t("priority_medium");
       case TaskPriority.LOW:
-        return "Низкий";
+        return t("priority_low");
       default:
         return priority;
     }
@@ -450,9 +453,9 @@ export function TaskEditModal({
       <div className="task-modal-card">
         {/* Шапка */}
         <div className="task-modal-header">
-          <h3 className="task-modal-title">Редактирование задачи</h3>
+          <h3 className="task-modal-title">{t("edit_task_title")}</h3>
           <button
-            aria-label="Закрыть"
+            aria-label={t("close_aria_label")}
             onClick={onClose}
             className="task-modal-close btn-danger"
           >
@@ -467,7 +470,9 @@ export function TaskEditModal({
             <div className="task-form-section">
               <div className="task-form-group">
                 <label className="task-form-label">
-                  <span className="task-form-label-text">Название задачи</span>
+                  <span className="task-form-label-text">
+                    {t("task_title_label")}
+                  </span>
                   <span className="task-form-required">*</span>
                 </label>
                 <input
@@ -475,44 +480,29 @@ export function TaskEditModal({
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   required
-                  placeholder="Введите название задачи"
+                  placeholder={t("task_title_placeholder")}
                   disabled={!canEditTitle}
                 />
               </div>
 
               <div className="task-form-group">
                 <label className="task-form-label">
-                  <span className="task-form-label-text">Описание</span>
+                  <span className="task-form-label-text">
+                    {t("description_label")}
+                  </span>
                 </label>
                 <RichTextEditor
                   value={description}
                   onChange={setDescription}
-                  placeholder="Подробное описание задачи..."
+                  placeholder={t("description_placeholder")}
                   readOnly={!canEditDescription}
                 />
               </div>
             </div>
 
-            {/* <div className="mt-3">
-              <label className="text-sm font-medium">Файлы</label>
-              <div className="flex items-center gap-2 mt-2">
-                <FileUpload
-                  taskId={task.id}
-                  currentUserId={currentUser?.id}
-                  onUploadSuccess={m => {
-                    // опционально обновить локальный стейт списка материалов
-                    // например вызвать refetchMaterials()
-                  }}
-                />
-              </div>
-              <div className="mt-2">
-                <TaskMaterials taskId={task.id} />
-              </div>
-            </div> */}
-
             {/* ===== Файлы ===== */}
             <div className="mt-4">
-              <label className="text-sm font-medium">Файлы</label>
+              <label className="text-sm font-medium">{t("files_label")}</label>
               <div className="mt-2 flex items-center gap-2">
                 <FileUpload
                   taskId={task.id}
@@ -530,13 +520,16 @@ export function TaskEditModal({
                 />
               </div>
             </div>
+
             {/* Параметры задачи */}
             <div className="task-form-section">
               <div className="task-form-grid">
                 <div className="task-form-group">
                   <label className="task-form-label">
                     <FlagIcon className="task-form-icon" />
-                    <span className="task-form-label-text">Приоритет</span>
+                    <span className="task-form-label-text">
+                      {t("priority_label")}
+                    </span>
                   </label>
                   <select
                     className="task-form-select"
@@ -562,7 +555,9 @@ export function TaskEditModal({
                 <div className="task-form-group">
                   <label className="task-form-label">
                     <UserIcon className="task-form-icon" />
-                    <span className="task-form-label-text">Исполнитель</span>
+                    <span className="task-form-label-text">
+                      {t("assignee_label")}
+                    </span>
                   </label>
                   <select
                     className="task-form-select"
@@ -570,7 +565,7 @@ export function TaskEditModal({
                     onChange={e => setAssigneeId(e.target.value)}
                     disabled={!canEditAssignee}
                   >
-                    <option value="">Не назначен</option>
+                    <option value="">{t("not_assigned")}</option>
                     {users.map(user => (
                       <option key={user.id} value={user.id}>
                         {user.name} ({user.role})
@@ -583,7 +578,7 @@ export function TaskEditModal({
                   <label className="task-form-label">
                     <CalendarIcon className="task-form-icon" />
                     <span className="task-form-label-text">
-                      Срок выполнения
+                      {t("due_date_label")}
                     </span>
                   </label>
                   <input
@@ -598,7 +593,9 @@ export function TaskEditModal({
                 <div className="task-form-group">
                   <label className="task-form-label">
                     <ClockIcon className="task-form-icon" />
-                    <span className="task-form-label-text">Оценка (часы)</span>
+                    <span className="task-form-label-text">
+                      {t("estimated_hours_label")}
+                    </span>
                   </label>
                   <input
                     className="task-form-input"
@@ -616,26 +613,27 @@ export function TaskEditModal({
               <div className="task-form-group">
                 <label className="task-form-label">
                   <TagIcon className="task-form-icon" />
-                  <span className="task-form-label-text">Теги</span>
+                  <span className="task-form-label-text">
+                    {t("tags_label")}
+                  </span>
                 </label>
                 <input
                   className="task-form-input"
                   value={tagsInput}
                   onChange={handleTagsChange}
-                  placeholder="ui, тест, bug, фича"
+                  placeholder={t("tags_placeholder")}
                   disabled={!canEditTags}
                 />
-                <p className="task-form-hint">
-                  Разрешены только буквы, цифры и дефис. Теги разделяются
-                  запятыми.
-                </p>
+                <p className="task-form-hint">{t("tags_hint")}</p>
               </div>
 
               {/* Сложность */}
               <div className="task-form-group">
                 <label className="task-form-label">
                   <StarIcon className="task-form-icon" />
-                  <span className="task-form-label-text">Сложность задачи</span>
+                  <span className="task-form-label-text">
+                    {t("complexity_label")}
+                  </span>
                 </label>
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map(star => (
@@ -664,7 +662,7 @@ export function TaskEditModal({
                   <label className="task-form-label">
                     <ClockIcon className="task-form-icon" />
                     <span className="task-form-label-text">
-                      Прогресс времени до дедлайна
+                      {t("time_progress_label")}
                     </span>
                   </label>
                   <TimeProgressBar
@@ -681,7 +679,7 @@ export function TaskEditModal({
                 <div className="task-form-group">
                   <label className="task-form-label">
                     <span className="task-form-label-text">
-                      Дополнительные поля
+                      {t("additional_fields_label")}
                     </span>
                   </label>
                   <div className="space-y-3">
@@ -698,7 +696,7 @@ export function TaskEditModal({
                   className="w-full px-3 py-2 border-2 border-dashed border-gray-300 rounded-md text-gray-600 hover:border-blue-400 hover:text-blue-600 transition-colors flex items-center justify-center gap-2"
                 >
                   <PlusIcon className="w-4 h-4" />
-                  <span className="text-sm">Добавить поле</span>
+                  <span className="text-sm">{t("add_field_button")}</span>
                 </button>
 
                 {showAddFieldMenu && (
@@ -713,7 +711,7 @@ export function TaskEditModal({
                           className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                         >
                           <Icon className="w-4 h-4 text-gray-400" />
-                          {type.label}
+                          {t(type.label)}
                         </button>
                       );
                     })}
@@ -726,13 +724,13 @@ export function TaskEditModal({
             <div className="task-meta-section">
               <h4 className="task-meta-title">
                 <ClockIcon className="task-meta-title-icon" />
-                История задачи
+                {t("task_history_title")}
               </h4>
               <dl className="task-meta-list">
                 <div className="task-meta-pair">
                   <dt className="task-meta-label">
                     <UserIcon className="task-meta-inline-icon" />
-                    Создал:
+                    {t("created_by_label")}
                   </dt>
                   <dd className="task-meta-value">
                     {creatorName}
@@ -745,7 +743,7 @@ export function TaskEditModal({
                 <div className="task-meta-pair">
                   <dt className="task-meta-label">
                     <CalendarIcon className="task-meta-inline-icon" />
-                    Дата создания:
+                    {t("creation_date_label")}
                   </dt>
                   <dd className="task-meta-value">{createdAt}</dd>
                 </div>
@@ -753,7 +751,7 @@ export function TaskEditModal({
                 <div className="task-meta-pair">
                   <dt className="task-meta-label">
                     <UserIcon className="task-meta-inline-icon" />
-                    Последний редактор:
+                    {t("last_editor_label")}
                   </dt>
                   <dd className="task-meta-value">{lastEditor}</dd>
                 </div>
@@ -761,7 +759,7 @@ export function TaskEditModal({
                 <div className="task-meta-pair">
                   <dt className="task-meta-label">
                     <ClockIcon className="task-meta-inline-icon" />
-                    Последнее изменение:
+                    {t("last_modified_label")}
                   </dt>
                   <dd className="task-meta-value">{updatedAt}</dd>
                 </div>
@@ -776,7 +774,9 @@ export function TaskEditModal({
                 className="task-btn task-btn-danger"
                 disabled={saving || isDeleting || !canDelete}
               >
-                {isDeleting ? "Удаление..." : "Удалить задачу"}
+                {isDeleting
+                  ? t("deleting_in_progress")
+                  : t("delete_task_button")}
               </button>
               <div className="flex justify-between items-center gap-4">
                 <button
@@ -785,7 +785,7 @@ export function TaskEditModal({
                   className="task-btn task-btn-secondary"
                   disabled={saving || isDeleting}
                 >
-                  Отмена
+                  {t("cancel_button")}
                 </button>
                 <button
                   type="submit"
@@ -813,10 +813,10 @@ export function TaskEditModal({
                           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                         />
                       </svg>
-                      <span>Сохранение...</span>
+                      <span>{t("saving_in_progress")}</span>
                     </>
                   ) : (
-                    <span>Сохранить</span>
+                    <span>{t("save_button")}</span>
                   )}
                 </button>
               </div>

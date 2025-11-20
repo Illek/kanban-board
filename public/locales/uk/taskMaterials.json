@@ -1,0 +1,7 @@
+{
+  "load_materials_error": "Помилка завантаження матеріалів:",
+  "delete_file_confirmation": "Видалити файл?",
+  "delete_material_error": "Помилка при видаленні матеріалу:",
+  "loading_files": "Завантаження файлів...",
+  "no_files": "Файлів немає"
+}
