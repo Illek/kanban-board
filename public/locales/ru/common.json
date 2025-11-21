@@ -1,13 +1,24 @@
 {
-  "app_title": "Мини-СРМ | Канбан",
-  "app_description": "Система управления проектами с канбан-доской, материалами и пользователями",
-  "kanban_tab": "Канбан",
-  "materials_tab": "Материалы",
-  "roles_and_permissions_tab": "Роли и права",
-  "users_tab": "Пользователи",
-  "loading": "Загрузка...",
-  "logout": "Выйти",
-  "no_boards_title": "Нет доступных досок",
-  "no_boards_text": "Создайте новую доску для начала работы",
-  "not_enough_permissions": "Недостаточно прав"
+  "errors": {
+    "ERR_AUTH_REQUIRED": "Требуется авторизация",
+    "ERR_USER_REQUIRED": "Требуется ID пользователя",
+    "ERR_SERVER_ERROR": "Произошла внутренняя ошибка сервера",
+    "ERR_COLUMN_FETCH_FAILED": "Ошибка при получении колонок",
+    "ERR_COLUMN_NAME_BOARD_REQUIRED": "Название и ID доски обязательны",
+    "ERR_COLUMN_CREATE_NO_PERMISSION": "Недостаточно прав для создания колонки",
+    "ERR_COLUMN_UPDATE_ARRAY_REQUIRED": "Ожидается массив обновлений",
+    "ERR_COLUMN_USER_BOARD_REQUIRED": "Не указан пользователь или доска",
+    "ERR_COLUMN_REORDER_NO_PERMISSION": "Недостаточно прав для изменения порядка колонок",
+    "ERR_COLUMN_FETCH_ID_FAILED": "Не удалось получить колонку",
+    "ERR_COLUMN_NOT_FOUND": "Колонка не найдена",
+    "ERR_COLUMN_RENAME_NO_PERMISSION": "Недостаточно прав для переименования колонки",
+    "ERR_COLUMN_UPDATE_FAILED": "Ошибка обновления колонки",
+    "ERR_COLUMN_DELETE_NO_PERMISSION": "Нет прав на удаление колонки",
+    "ERR_COLUMN_DELETE_FAILED": "Ошибка при удалении колонки"
+  },
+  "messages": {
+    "MSG_COLUMNS_FETCHED": "Колонки получены успешно",
+    "MSG_COLUMNS_REORDERED": "Позиции колонок обновлены успешно",
+    "MSG_COLUMN_DELETED": "Колонка удалена"
+  }
 }

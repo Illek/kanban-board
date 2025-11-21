@@ -1,0 +1,13 @@
+{
+  "app_title": "Mini-CRM | Kanban",
+  "app_description": "Project management system with a kanban board, materials, and users",
+  "kanban_tab": "Kanban",
+  "materials_tab": "Materials",
+  "roles_and_permissions_tab": "Roles and Permissions",
+  "users_tab": "Users",
+  "loading": "Loading...",
+  "logout": "Logout",
+  "no_boards_title": "No boards available",
+  "no_boards_text": "Create a new board to start working",
+  "not_enough_permissions": "Insufficient permissions"
+}

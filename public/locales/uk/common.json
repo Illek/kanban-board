@@ -1,13 +1,24 @@
 {
-  "app_title": "Міні-СРМ | Канбан",
-  "app_description": "Система управління проєктами з канбан-дошкою, матеріалами та користувачами",
-  "kanban_tab": "Канбан",
-  "materials_tab": "Матеріали",
-  "roles_and_permissions_tab": "Ролі та права",
-  "users_tab": "Користувачі",
-  "loading": "Завантаження...",
-  "logout": "Вийти",
-  "no_boards_title": "Немає доступних дощок",
-  "no_boards_text": "Створіть нову дошку, щоб почати роботу",
-  "not_enough_permissions": "Недостатньо прав"
+  "errors": {
+    "ERR_AUTH_REQUIRED": "Потрібна авторизація",
+    "ERR_USER_REQUIRED": "Потрібен ID користувача",
+    "ERR_SERVER_ERROR": "Сталася внутрішня помилка сервера",
+    "ERR_COLUMN_FETCH_FAILED": "Помилка при отриманні колонок",
+    "ERR_COLUMN_NAME_BOARD_REQUIRED": "Назва та ID дошки обов'язкові",
+    "ERR_COLUMN_CREATE_NO_PERMISSION": "Недостатньо прав для створення колонки",
+    "ERR_COLUMN_UPDATE_ARRAY_REQUIRED": "Очікується масив оновлень",
+    "ERR_COLUMN_USER_BOARD_REQUIRED": "Не вказано користувача або дошку",
+    "ERR_COLUMN_REORDER_NO_PERMISSION": "Недостатньо прав для зміни порядку колонок",
+    "ERR_COLUMN_FETCH_ID_FAILED": "Не вдалося отримати колонку",
+    "ERR_COLUMN_NOT_FOUND": "Колонку не знайдено",
+    "ERR_COLUMN_RENAME_NO_PERMISSION": "Недостатньо прав для перейменування колонки",
+    "ERR_COLUMN_UPDATE_FAILED": "Помилка оновлення колонки",
+    "ERR_COLUMN_DELETE_NO_PERMISSION": "Немає прав на видалення колонки",
+    "ERR_COLUMN_DELETE_FAILED": "Помилка при видаленні колонки"
+  },
+  "messages": {
+    "MSG_COLUMNS_FETCHED": "Колонки отримано успішно",
+    "MSG_COLUMNS_REORDERED": "Позиції колонок оновлено успішно",
+    "MSG_COLUMN_DELETED": "Колонку видалено"
+  }
 }

@@ -35,6 +35,7 @@ i18n
     // Пространства имен для загрузки при инициализации (можно пусто)
     ns: [
       defaultNS,
+      "page",
       "adminRolePanel",
       "adminUsersPanel",
       "authForm",

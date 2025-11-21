@@ -1,13 +1,24 @@
 {
-  "app_title": "Mini-CRM | Kanban",
-  "app_description": "Project management system with a kanban board, materials, and users",
-  "kanban_tab": "Kanban",
-  "materials_tab": "Materials",
-  "roles_and_permissions_tab": "Roles and Permissions",
-  "users_tab": "Users",
-  "loading": "Loading...",
-  "logout": "Logout",
-  "no_boards_title": "No boards available",
-  "no_boards_text": "Create a new board to start working",
-  "not_enough_permissions": "Insufficient permissions"
+  "errors": {
+    "ERR_AUTH_REQUIRED": "Authorization required",
+    "ERR_USER_REQUIRED": "User ID is required",
+    "ERR_SERVER_ERROR": "An internal server error occurred",
+    "ERR_COLUMN_FETCH_FAILED": "Failed to fetch columns",
+    "ERR_COLUMN_NAME_BOARD_REQUIRED": "Name and Board ID are required",
+    "ERR_COLUMN_CREATE_NO_PERMISSION": "Insufficient permissions to create column",
+    "ERR_COLUMN_UPDATE_ARRAY_REQUIRED": "Array of updates is expected",
+    "ERR_COLUMN_USER_BOARD_REQUIRED": "User ID or Board ID is missing",
+    "ERR_COLUMN_REORDER_NO_PERMISSION": "Insufficient permissions to reorder columns",
+    "ERR_COLUMN_FETCH_ID_FAILED": "Failed to fetch column",
+    "ERR_COLUMN_NOT_FOUND": "Column not found",
+    "ERR_COLUMN_RENAME_NO_PERMISSION": "Insufficient permissions to rename column",
+    "ERR_COLUMN_UPDATE_FAILED": "Failed to update column",
+    "ERR_COLUMN_DELETE_NO_PERMISSION": "No permission to delete column",
+    "ERR_COLUMN_DELETE_FAILED": "Failed to delete column"
+  },
+  "messages": {
+    "MSG_COLUMNS_FETCHED": "Columns fetched successfully",
+    "MSG_COLUMNS_REORDERED": "Column positions updated successfully",
+    "MSG_COLUMN_DELETED": "Column deleted"
+  }
 }

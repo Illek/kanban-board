@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export default function Home() {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation("page");
   const [boards, setBoards] = useState<Board[]>([]);
   const [selectedBoard, setSelectedBoard] = useState<Board | null>(null);
   const [columns, setColumns] = useState<Column[]>([]);
@@ -106,7 +106,7 @@ export default function Home() {
         if (boardsData.data.length > 0) setSelectedBoard(boardsData.data[0]);
       }
     } catch (error) {
-      console.error("Ошибка при загрузке данных:", error);
+      console.error(t("load_data_error"), error);
     } finally {
       setIsLoading(false);
     }
@@ -132,7 +132,7 @@ export default function Home() {
       if (columnsData.success) setColumns(columnsData.data);
       if (tasksData.success) setTasks(tasksData.data);
     } catch (error) {
-      console.error("Ошибка при загрузке данных доски:", error);
+      console.error(t("load_board_error"), error);
     }
   };
 
@@ -184,7 +184,7 @@ export default function Home() {
       const data = await res.json();
 
       if (!data.success) {
-        console.error("Ошибка при создании задачи:", data);
+        console.error(t("create_task_error"), data);
         return;
       }
 
@@ -215,20 +215,20 @@ export default function Home() {
 
             const upJson = await upRes.json();
             if (!upJson.success) {
-              console.error("Ошибка загрузки файла:", upJson);
+              console.error(t("file_upload_error"), upJson);
             } else {
               // при желании — можно обновить состояние материалов, или добавить ссылку в задачу
               // но TaskMaterials/TaskView подтянет материалы по taskId при следующем рендере
               // опционально: если нужно сразу увидеть файлы в UI, можно добавить поле task.materials или bump version
-              console.log("Файл загружен:", upJson.material);
+              console.log(t("file_upload_success"), upJson.material);
             }
           } catch (err) {
-            console.error("Ошибка при загрузке одного из файлов:", err);
+            console.error(t("file_upload_error_detail"), err);
           }
         } // end for
       } // end if pendingFiles
     } catch (error) {
-      console.error("Ошибка при создании задачи:", error);
+      console.error(t("create_task_error_detail"), error);
     }
   };
 
@@ -366,14 +366,14 @@ export default function Home() {
         }
 
         console.error(
-          "API Error during task move:",
+          t("api_move_error"),
           (errorData as any).message || response.statusText
         );
 
         setTasks(originalTasks);
         alert(
-          `Ошибка при переносе задачи: ${
-            (errorData as any).message || "Сбой на сервере"
+          `${t("move_task_error")}: ${
+            (errorData as any).message || t("server_error")
           }`
         );
         return;
@@ -385,9 +385,9 @@ export default function Home() {
       // задач из API, чтобы синхронизировать position.
       // Пока оставим оптимистичный вариант, но при сбоях нужна полная перезагрузка.
     } catch (error) {
-      console.error("Network or parsing error during task move:", error);
+      console.error(t("network_move_error"), error);
       setTasks(originalTasks); // Откат при сетевой ошибке
-      alert("Ошибка сети. Не удалось перенести задачу.");
+      alert(t("network_move_alert"));
     }
   };
 
@@ -544,22 +544,11 @@ export default function Home() {
                   onUserSelect={handleUserSelect}
                 />
               )}
-              {/* 💡 Добавим селектор языка */}
-              {/* <select
-                onChange={e => changeLanguage(e.target.value)}
-                value={i18n.language}
-                className="px-2 py-1 text-sm text-gray-600 border rounded-lg"
-              >
-                <option value="en">English</option>
-                <option value="ru">Русский</option>
-                <option value="uk">Українська</option>
-              </select> */}
 
               <button
                 onClick={handleLogout}
                 className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                {/* ⬅️ ПЕРЕВОД */}
                 {t("logout")}
               </button>
             </div>
@@ -588,11 +577,9 @@ export default function Home() {
           ) : (
             <div className="text-center py-12">
               <h3 className="text-lg font-medium text-gray-900 mb-2">
-                Нет доступных досок
+                {t("no_boards_title")}
               </h3>
-              <p className="text-gray-500">
-                Создайте новую доску для начала работы
-              </p>
+              <p className="text-gray-500">{t("no_boards_text")}</p>
             </div>
           )
         ) : activeTab === "materials" ? (
@@ -610,7 +597,7 @@ export default function Home() {
               }}
             />
           ) : (
-            <p>Недостаточно прав</p>
+            <p>{t("not_enough_permissions")}</p>
           )
         ) : activeTab === "users" &&
           (isAdmin || canManageUsers) &&
@@ -624,7 +611,7 @@ export default function Home() {
             }}
           />
         ) : (
-          <p>Недостаточно прав</p>
+          <p>{t("not_enough_permissions")}</p>
         )}
       </main>
       <LanguageSwitcher />
