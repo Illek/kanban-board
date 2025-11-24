@@ -73,13 +73,13 @@ export function MaterialCard({
     switch (type) {
       case MaterialType.FILE:
         if (isImageFile(getFileName())) {
-          return <PhotoIcon className="w-5 h-5" />;
+          return <PhotoIcon className="w-4 h-4" />;
         }
-        return <DocumentIcon className="w-5 h-5" />;
+        return <DocumentIcon className="w-4 h-4" />;
       case MaterialType.LINK:
-        return <LinkIcon className="w-5 h-5" />;
+        return <LinkIcon className="w-4 h-4" />;
       case MaterialType.TEXT:
-        return <DocumentTextIcon className="w-5 h-5" />;
+        return <DocumentTextIcon className="w-4 h-4" />;
     }
   };
 
@@ -164,7 +164,7 @@ export function MaterialCard({
 
       return (
         <div className="w-full h-full flex items-center justify-center">
-          <DocumentIcon className="w-8 h-8 text-gray-500" />
+          <DocumentIcon className="w-7 h-7 text-gray-500" />
         </div>
       );
     }
@@ -172,7 +172,7 @@ export function MaterialCard({
     if (material.type === MaterialType.LINK) {
       return (
         <div className="w-full h-full flex items-center justify-center">
-          <LinkIcon className="w-8 h-8 text-purple-400" />
+          <LinkIcon className="w-7 h-7 text-purple-400" />
         </div>
       );
     }
@@ -180,7 +180,7 @@ export function MaterialCard({
     if (material.type === MaterialType.TEXT) {
       return (
         <div className="w-full h-full flex items-center justify-center">
-          <DocumentTextIcon className="w-8 h-8 text-green-400" />
+          <DocumentTextIcon className="w-7 h-7 text-green-400" />
         </div>
       );
     }
@@ -189,78 +189,76 @@ export function MaterialCard({
   };
 
   return (
-    <div className="relative bg-gray-700 rounded-xl border border-gray-600 hover:border-gray-500 transition-all duration-200 p-4">
-      {/* Основной контейнер с превью и информацией */}
-      <div className="flex gap-4">
-        {/* Превью 65x65 */}
+    <div className="relative bg-gray-700 rounded-xl border border-gray-600 hover:border-gray-500 transition-all duration-200 p-3">
+      {/* Grid layout: превью слева, контент справа и снизу */}
+      <div className="grid grid-cols-[60px_1fr] gap-3">
+        {/* Превью в левом верхнем углу */}
         <div
           onClick={handleContentClick}
-          className="w-[65px] h-[65px] flex-shrink-0 bg-gray-600/50 rounded-lg border border-gray-500 overflow-hidden cursor-pointer hover:border-gray-400 transition-colors"
+          className="w-[60px] h-[60px] bg-gray-600/50 rounded-lg border border-gray-500 overflow-hidden cursor-pointer hover:border-gray-400 transition-colors row-span-2"
         >
           {renderPreview()}
         </div>
 
-        {/* Правая часть с информацией */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          {/* Верхняя строка: иконка типа, название и кнопка удаления */}
-          <div className="flex items-start gap-2 mb-2">
-            <div
-              className={`p-1.5 rounded-lg ${getTypeColor(
-                material.type
-              )} flex-shrink-0`}
-            >
-              {getTypeIcon(material.type)}
-            </div>
-
-            <div className="flex-1 min-w-0">
-              {material._linkedTasksTitle && (
-                <div className="text-xs text-blue-400 font-medium truncate mb-0.5">
-                  {t("task_label")}: {material._linkedTasksTitle}
-                </div>
-              )}
-              <h3 className="font-semibold text-gray-100 text-sm truncate">
-                {material.name}
-              </h3>
-            </div>
-
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <div className="flex items-center gap-1 text-xs text-gray-400">
-                <CalendarIcon className="w-3.5 h-3.5" />
-                <span>
-                  {new Date(material.createdAt).toLocaleDateString("ru-RU", {
-                    day: "2-digit",
-                    month: "2-digit",
-                  })}
-                </span>
-              </div>
-              {canDelete && (
-                <button
-                  onClick={onDelete}
-                  className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                  title={t("delete_material_title")}
-                >
-                  <TrashIcon className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+        {/* Верхняя правая область: иконка типа, название, дата и удаление */}
+        <div className="flex items-start gap-2 min-w-0">
+          <div
+            className={`p-1 rounded-lg ${getTypeColor(
+              material.type
+            )} flex-shrink-0`}
+          >
+            {getTypeIcon(material.type)}
           </div>
 
-          {/* Описание */}
+          <div className="flex-1 min-w-0">
+            {material._linkedTasksTitle && (
+              <div className="text-[10px] text-blue-400 font-medium truncate leading-tight">
+                {t("task_label")}: {material._linkedTasksTitle}
+              </div>
+            )}
+            <h3 className="font-semibold text-gray-100 text-xs truncate leading-tight">
+              {material.name}
+            </h3>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <div className="flex items-center gap-0.5 text-[10px] text-gray-400">
+              <CalendarIcon className="w-3 h-3" />
+              <span>
+                {new Date(material.createdAt).toLocaleDateString("ru-RU", {
+                  day: "2-digit",
+                  month: "2-digit",
+                })}
+              </span>
+            </div>
+            {canDelete && (
+              <button
+                onClick={onDelete}
+                className="p-1 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
+                title={t("delete_material_title")}
+              >
+                <TrashIcon className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Нижняя правая область: описание и теги */}
+        <div className="flex flex-col gap-1.5 min-w-0">
           {material.description && (
-            <p className="text-xs text-gray-400 line-clamp-2 mb-2">
+            <p className="text-[10px] text-gray-400 line-clamp-2 leading-tight">
               {material.description}
             </p>
           )}
 
-          {/* Теги */}
           {materialTags.length > 0 && (
-            <div className="flex items-center gap-1.5 mb-2">
-              <TagIcon className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
-              <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1">
+              <TagIcon className="w-3 h-3 text-gray-500 flex-shrink-0" />
+              <div className="flex flex-wrap gap-1">
                 {materialTags.map(tag => (
                   <span
                     key={tag}
-                    className="px-2 py-0.5 bg-gray-600 text-gray-300 text-xs rounded-full truncate max-w-[100px] border border-gray-500"
+                    className="px-1.5 py-0.5 bg-gray-600 text-gray-300 text-[10px] rounded-full truncate max-w-[80px] border border-gray-500"
                     title={tag}
                   >
                     {tag}
@@ -269,34 +267,34 @@ export function MaterialCard({
               </div>
             </div>
           )}
-
-          {/* Кнопки действий */}
-          <div className="flex items-center gap-2 mt-auto">
-            <button
-              onClick={handleCopyContent}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-600 hover:bg-gray-500 rounded-lg transition-colors text-xs text-gray-300 border border-gray-500"
-              title={t("copy_content_title")}
-            >
-              <ClipboardDocumentIcon className="w-3.5 h-3.5" />
-              <span>{t("copy_button")}</span>
-            </button>
-
-            <button
-              onClick={handleDownload}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors text-xs text-gray-300 border border-gray-600"
-              title={t("download_material_title")}
-            >
-              <ArrowDownTrayIcon className="w-3.5 h-3.5" />
-              <span>{t("download_button")}</span>
-            </button>
-          </div>
         </div>
+      </div>
+
+      {/* Кнопки действий внизу на всю ширину */}
+      <div className="flex items-center gap-2 mt-3 pt-2 border-t border-gray-600">
+        <button
+          onClick={handleCopyContent}
+          className="flex-1 flex items-center justify-center gap-1 px-2 py-1 bg-gray-600 hover:bg-gray-500 rounded transition-colors text-[10px] text-gray-300 border border-gray-500"
+          title={t("copy_content_title")}
+        >
+          <ClipboardDocumentIcon className="w-3 h-3" />
+          <span>{t("copy_button")}</span>
+        </button>
+
+        <button
+          onClick={handleDownload}
+          className="flex-1 flex items-center justify-center gap-1 px-2 py-1 bg-gray-600 hover:bg-gray-500 rounded transition-colors text-[10px] text-gray-300 border border-gray-500"
+          title={t("download_material_title")}
+        >
+          <ArrowDownTrayIcon className="w-3 h-3" />
+          <span>{t("download_button")}</span>
+        </button>
       </div>
 
       {/* Бейдж шаблона */}
       {material.isTemplate && (
-        <div className="absolute top-3 right-3">
-          <span className="px-2 py-1 bg-yellow-500/20 text-yellow-400 text-xs font-medium rounded-lg border border-yellow-500/30">
+        <div className="absolute top-2 right-2">
+          <span className="px-1.5 py-0.5 bg-yellow-500/20 text-yellow-400 text-[10px] font-medium rounded border border-yellow-500/30">
             {t("template_badge")}
           </span>
         </div>

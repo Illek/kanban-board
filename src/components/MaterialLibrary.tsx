@@ -11,11 +11,21 @@ import {
   DocumentIcon,
   LinkIcon,
   DocumentTextIcon,
+  XMarkIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 
 interface MaterialLibraryProps {
   currentUser: User | null;
+}
+
+// 🔄 ОПРЕДЕЛЯЕМ НОВЫЕ ТИПЫ ДЛЯ ФИЛЬТРАЦИИ
+enum CustomMaterialType {
+  ALL = "all",
+  SPECIFICATION = "SPECIFICATION",
+  RESULT = "RESULT",
 }
 
 export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
@@ -27,9 +37,9 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
 
   // Фильтры
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<MaterialType | "all">("all");
-  const [showTemplatesOnly, setShowTemplatesOnly] = useState(false);
+  const [selectedType, setSelectedType] = useState<CustomMaterialType>(CustomMaterialType.ALL);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [isTagsExpanded, setIsTagsExpanded] = useState(false);
 
   // Все доступные теги
   const [allTags, setAllTags] = useState<string[]>([]);
@@ -64,7 +74,7 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
 
   useEffect(() => {
     filterMaterials();
-  }, [materials, searchQuery, selectedType, showTemplatesOnly, selectedTags]);
+  }, [materials, searchQuery, selectedType, selectedTags]);
 
   const loadMaterials = async () => {
     try {
@@ -79,7 +89,6 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
         data.data.forEach((material: Material) => {
           const materialTags = parseTags(material.tags);
 
-          // ДОБАВЬТЕ ЭТУ ПРОВЕРКУ:
           if (Array.isArray(materialTags)) {
             materialTags.forEach(tag => {
               if (typeof tag === "string" && tag.trim().length > 0) {
@@ -117,13 +126,16 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
     }
 
     // Фильтр по типу
-    if (selectedType !== "all") {
-      filtered = filtered.filter(material => material.type === selectedType);
-    }
-
-    // Фильтр по шаблонам
-    if (showTemplatesOnly) {
-      filtered = filtered.filter(material => material.isTemplate);
+    if (selectedType !== CustomMaterialType.ALL) {
+      filtered = filtered.filter(material => {
+        // Определяем тип материала для фильтрации
+        if (selectedType === CustomMaterialType.SPECIFICATION) {
+          return material.type === MaterialType.TEXT;
+        } else if (selectedType === CustomMaterialType.RESULT) {
+          return material.type === MaterialType.FILE || material.type === MaterialType.LINK;
+        }
+        return true;
+      });
     }
 
     // Фильтр по тегам
@@ -193,27 +205,31 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
     );
   };
 
-  const getTypeIcon = (type: MaterialType) => {
+  const resetFilters = () => {
+    setSelectedType(CustomMaterialType.ALL);
+    setSelectedTags([]);
+    setIsTagsExpanded(false);
+    // searchQuery не сбрасываем, как просили
+  };
+
+  const getTypeLabel = (type: CustomMaterialType) => {
     switch (type) {
-      case MaterialType.FILE:
-        return <DocumentIcon className="w-4 h-4" />;
-      case MaterialType.LINK:
-        return <LinkIcon className="w-4 h-4" />;
-      case MaterialType.TEXT:
-        return <DocumentTextIcon className="w-4 h-4" />;
+      case CustomMaterialType.ALL:
+        return "Все типы";
+      case CustomMaterialType.SPECIFICATION:
+        return "ТЗ";
+      case CustomMaterialType.RESULT:
+        return "Результат";
+      default:
+        return type;
     }
   };
 
-  const getTypeLabel = (type: MaterialType) => {
-    switch (type) {
-      case MaterialType.FILE:
-        return t("type_files");
-      case MaterialType.LINK:
-        return t("type_links");
-      case MaterialType.TEXT:
-        return t("type_text");
-    }
-  };
+  // Статистика для компактного отображения
+  const totalMaterials = materials.length;
+  const specificationsCount = materials.filter(m => m.type === MaterialType.TEXT).length;
+  const resultsCount = materials.filter(m => m.type === MaterialType.FILE || m.type === MaterialType.LINK).length;
+  const foundCount = filteredMaterials.length;
 
   if (isLoading) {
     return (
@@ -243,129 +259,110 @@ export function MaterialLibrary({ currentUser }: MaterialLibraryProps) {
         </button>
       </div>
 
-      {/* Фильтры и поиск */}
+      {/* Компактная область фильтров и статистики */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
-        {/* Поиск */}
-        <div className="relative mb-4">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            placeholder={t("search_placeholder")}
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
-
-        {/* Фильтры */}
-        <div className="flex flex-wrap items-center gap-4">
-          <FunnelIcon className="w-5 h-5 text-gray-500" />
-
-          {/* Тип материала */}
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-700">
-              {t("type_label")}:
-            </span>
-            <select
-              value={selectedType}
-              onChange={e =>
-                setSelectedType(e.target.value as MaterialType | "all")
-              }
-              className="border border-gray-300 rounded px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="all">{t("all_types")}</option>
-              {Object.values(MaterialType).map(type => (
-                <option key={type} value={type}>
-                  {getTypeLabel(type)}
-                </option>
-              ))}
-            </select>
+        {/* Первый ряд: Поиск + Типы материалов + Статистика */}
+        <div className="flex items-start justify-between mb-4">
+          {/* Поиск - уменьшенная ширина */}
+          <div className="flex-1 max-w-md">
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder={t("search_placeholder")}
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
           </div>
 
-          {/* Только шаблоны */}
-          <label className="flex items-center space-x-2">
-            <input
-              type="checkbox"
-              checked={showTemplatesOnly}
-              onChange={e => setShowTemplatesOnly(e.target.checked)}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-            />
-            <span className="text-sm text-gray-700">{t("templates_only")}</span>
-          </label>
-
-          {/* Теги */}
-          {allTags.length > 0 && (
-            <div className="flex items-center space-x-2">
-              <span className="text-sm font-medium text-gray-700">
-                {t("tags_label")}:
+          {/* Типы материалов */}
+          <div className="flex-1 max-w-md">
+            <div className="flex items-center gap-2">
+              <FunnelIcon className="w-5 h-5 text-gray-500 flex-shrink-0" />
+              <span className="text-sm font-medium text-gray-700 flex-shrink-0">
+                Тип:
               </span>
-              <div className="flex flex-wrap gap-1">
-                {allTags.map(tag => (
+              <div className="flex flex-wrap gap-2">
+                {Object.values(CustomMaterialType).map(type => (
                   <button
-                    key={tag}
-                    onClick={() => toggleTag(tag)}
-                    className={`px-2 py-1 text-xs rounded-full transition-colors ${
-                      selectedTags.includes(tag)
-                        ? "bg-blue-100 text-blue-800 border-blue-200"
-                        : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
-                    } border`}
+                    key={type}
+                    onClick={() => setSelectedType(type)}
+                    className={`px-3 py-1.5 text-sm rounded-lg transition-colors border ${
+                      selectedType === type
+                        ? "bg-blue-100 text-blue-800 border-blue-300"
+                        : "bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200"
+                    }`}
                   >
-                    {tag}
+                    {getTypeLabel(type)}
                   </button>
                 ))}
               </div>
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Статистика */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center space-x-2">
-            <DocumentIcon className="w-5 h-5 text-blue-500" />
-            <span className="text-sm font-medium text-gray-600">
-              {t("total_materials")}
-            </span>
           </div>
-          <p className="text-2xl font-bold text-gray-900 mt-1">
-            {materials.length}
-          </p>
-        </div>
 
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center space-x-2">
-            <DocumentTextIcon className="w-5 h-5 text-green-500" />
-            <span className="text-sm font-medium text-gray-600">
-              {t("templates")}
-            </span>
+          {/* Компактная статистика - два столбца */}
+          <div className="flex-1 max-w-xs">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+              <div className="text-gray-600">{t("total_materials")}:</div>
+              <div className="font-bold text-gray-900 text-right">{totalMaterials}</div>
+              
+              <div className="text-gray-600">{t("found")}:</div>
+              <div className="font-bold text-gray-900 text-right">{foundCount}</div>
+              
+              <div className="text-gray-600">{t("specification")}:</div>
+              <div className="font-bold text-gray-900 text-right">{specificationsCount}</div>
+              
+              <div className="text-gray-600">{t("")}:</div>
+              <div className="font-bold text-gray-900 text-right">{resultsCount}</div>
+            </div>
           </div>
-          <p className="text-2xl font-bold text-gray-900 mt-1">
-            {materials.filter(m => m.isTemplate).length}
-          </p>
         </div>
 
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center space-x-2">
-            <LinkIcon className="w-5 h-5 text-purple-500" />
-            <span className="text-sm font-medium text-gray-600">
-              {t("links")}
+        {/* Второй ряд: Теги с возможностью развернуть */}
+        <div className="flex items-start gap-4 pt-4 border-t border-gray-200">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-sm font-medium text-gray-700">
+              {t("tags_label")}:
             </span>
+            <button
+              onClick={() => setIsTagsExpanded(!isTagsExpanded)}
+              className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+            >
+              {isTagsExpanded ? "Свернуть" : "Все теги"}
+              <ChevronDownIcon 
+                className={`w-4 h-4 transition-transform ${isTagsExpanded ? "rotate-180" : ""}`} 
+              />
+            </button>
           </div>
-          <p className="text-2xl font-bold text-gray-900 mt-1">
-            {materials.filter(m => m.type === MaterialType.LINK).length}
-          </p>
-        </div>
+          
+          <div className={`flex-1 transition-all duration-300 ${isTagsExpanded ? '' : 'max-h-20 overflow-hidden'}`}>
+            <div className="flex flex-wrap gap-1">
+              {allTags.map(tag => (
+                <button
+                  key={tag}
+                  onClick={() => toggleTag(tag)}
+                  className={`px-2 py-1 text-xs rounded-full transition-colors ${
+                    selectedTags.includes(tag)
+                      ? "bg-blue-100 text-blue-800 border-blue-200"
+                      : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+                  } border`}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-600">
-              {t("found")}
-            </span>
-          </div>
-          <p className="text-2xl font-bold text-gray-900 mt-1">
-            {filteredMaterials.length}
-          </p>
+          {/* Кнопка сброса фильтров */}
+          <button
+            onClick={resetFilters}
+            className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-300 transition-colors flex-shrink-0"
+          >
+            <XMarkIcon className="w-4 h-4" />
+            Сбросить фильтры
+          </button>
         </div>
       </div>
 
