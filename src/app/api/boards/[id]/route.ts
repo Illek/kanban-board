@@ -15,7 +15,7 @@ export async function GET(
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      { success: false, error: "Не удалось получить доску" },
+      { success: false, error: "Failed to get board" },
       { status: 500 }
     );
   }
@@ -53,7 +53,7 @@ export async function PATCH(
     const canEdit = await hasPermission(userId, board.id, "board.edit");
     if (!canEdit) {
       return NextResponse.json(
-        { success: false, error: "Нет прав на редактирование доски" },
+        { success: false, error: "No permission to edit board" },
         { status: 403 }
       );
     }
@@ -70,7 +70,7 @@ export async function PATCH(
   } catch (error) {
     console.error("PATCH /api/boards/[id] error:", error);
     return NextResponse.json(
-      { success: false, error: "Ошибка обновления доски" },
+      { success: false, error: "Board update error" },
       { status: 500 }
     );
   }

@@ -31,14 +31,14 @@ export async function GET(
     return NextResponse.json({
       success: true,
       data: columns,
-      message: "Колонки получены успешно",
+      message: "Columns retrieved successfully",
     });
   } catch (error) {
     console.error("Ошибка при получении колонок:", error);
     return NextResponse.json(
       {
         success: false,
-        error: "Ошибка при получении колонок",
+        error: "Error getting columns",
       },
       { status: 500 }
     );
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
 
     if (!name || !boardId) {
       return NextResponse.json(
-        { success: false, error: "Название и ID доски обязательны" },
+        { success: false, error: "Name and board ID are required" },
         { status: 400 }
       );
     }
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
 
     if (!canCreateColumn) {
       return NextResponse.json(
-        { success: false, error: "Недостаточно прав для создания колонки" },
+        { success: false, error: "Insufficient permissions to create column" },
         { status: 403 }
       );
     }
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Ошибка при создании колонки:", error);
     return NextResponse.json(
-      { success: false, error: "Ошибка сервера" },
+      { success: false, error: "Server error" },
       { status: 500 }
     );
   }
@@ -130,7 +130,7 @@ export async function PUT(
       return NextResponse.json(
         {
           success: false,
-          error: "Ожидается массив обновлений",
+          error: "Array of updates expected",
         },
         { status: 400 }
       );
@@ -141,7 +141,7 @@ export async function PUT(
       return NextResponse.json(
         {
           success: false,
-          error: "Не указан пользователь или доска",
+          error: "User or board not specified",
         },
         { status: 400 }
       );
@@ -157,7 +157,7 @@ export async function PUT(
       return NextResponse.json(
         {
           success: false,
-          error: "Недостаточно прав для изменения порядка колонок",
+          error: "Insufficient permissions to change column order",
         },
         { status: 403 }
       );
@@ -196,14 +196,14 @@ export async function PUT(
     return NextResponse.json({
       success: true,
       data: updatedColumns,
-      message: "Позиции колонок обновлены успешно",
+      message: "Column positions updated successfully",
     });
   } catch (error) {
     console.error("Ошибка при обновлении позиций колонок:", error);
     return NextResponse.json(
       {
         success: false,
-        error: "Ошибка при обновлении позиций колонок",
+        error: "Error updating column positions",
       },
       { status: 500 }
     );

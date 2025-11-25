@@ -61,14 +61,14 @@ export async function GET(
     return NextResponse.json({
       success: true,
       data: boards,
-      message: "Доски получены успешно",
+      message: "Boards retrieved successfully",
     });
   } catch (error) {
-    console.error("Ошибка при получении досок:", error);
+    console.error("Error retrieving list of boards:", error);
     return NextResponse.json(
       {
         success: false,
-        error: "Ошибка при получении досок",
+        error: "Error getting boards",
       },
       { status: 500 }
     );
@@ -86,7 +86,7 @@ export async function POST(
     // Проверяем, есть ли у *вызывающего* пользователя право на создание доски
     if (!callerId || !(await hasPermission(callerId, null, "board.create"))) {
       return NextResponse.json(
-        { success: false, error: "Недостаточно прав: board.create" },
+        { success: false, error: "Insufficient permissions: board.create" },
         { status: 403 }
       );
     }
@@ -99,7 +99,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error: "Обязательные поля: name, ownerId",
+          error: "Required fields: name, ownerId",
         },
         { status: 400 }
       );
@@ -114,7 +114,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error: "Пользователь-владелец не найден",
+          error: "Owner user not found",
         },
         { status: 404 }
       );
@@ -165,7 +165,7 @@ export async function POST(
           } catch (error) {
             // Игнорируем ошибки дублирования
             console.log(
-              `Участник ${memberId} уже добавлен в доску ${newBoard.id}`
+              `Member ${memberId} already added to board ${newBoard.id}`
             );
           }
         }
@@ -176,16 +176,16 @@ export async function POST(
       {
         success: true,
         data: newBoard,
-        message: "Доска создана успешно",
+        message: "Board created successfully",
       },
       { status: 201 }
     );
   } catch (error) {
-    console.error("Ошибка при создании доски:", error);
+    console.error("Error creating board:", error);
     return NextResponse.json(
       {
         success: false,
-        error: "Ошибка при создании доски",
+        error: "Error creating board",
       },
       { status: 500 }
     );

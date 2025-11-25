@@ -11,7 +11,7 @@ export async function POST(request: Request) {
 
     if (!email || !password) {
       return NextResponse.json(
-        { success: false, error: "Email и пароль обязательны" },
+        { success: false, error: "Email and password are required" },
         { status: 400 }
       );
     }
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
-        { success: false, error: "Пользователь не найден" },
+        { success: false, error: "User not found" },
         { status: 401 }
       );
     }
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
 
     if (!isPasswordValid) {
       return NextResponse.json(
-        { success: false, error: "Неверный логин/пароль" },
+        { success: false, error: "Invalid email or password" },
         { status: 401 }
       );
     }
@@ -57,12 +57,12 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       user: userWithoutPassword,
-      message: "Вход выполнен успешно",
+      message: "Login successful",
     });
   } catch (error) {
     console.error("Login error:", error);
     return NextResponse.json(
-      { success: false, error: "Ошибка при входе" },
+      { success: false, error: "Login error" },
       { status: 500 }
     );
   }

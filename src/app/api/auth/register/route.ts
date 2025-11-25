@@ -11,7 +11,7 @@ export async function POST(request: Request) {
 
     if (!email || !password) {
       return NextResponse.json(
-        { success: false, error: "Email и пароль обязательны" },
+        { success: false, error: "Email and password are required" },
         { status: 400 }
       );
     }
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
       return NextResponse.json(
-        { success: false, error: "Пользователь с таким email уже существует" },
+        { success: false, error: "User with this email already exists" },
         { status: 409 }
       );
     }
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     // минимальная валидация пароля
     if (typeof password !== "string" || password.length < 6) {
       return NextResponse.json(
-        { success: false, error: "Пароль должен быть не меньше 6 символов" },
+        { success: false, error: "Password must be at least 6 characters long" },
         { status: 400 }
       );
     }
@@ -55,12 +55,12 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       user,
-      message: "Пользователь успешно зарегистрирован",
+      message: "User registered successfully",
     });
   } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json(
-      { success: false, error: "Ошибка при регистрации" },
+      { success: false, error: "Registration error" },
       { status: 500 }
     );
   }

@@ -14,7 +14,7 @@ export async function GET(
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      { success: false, error: "Не удалось получить колонку" },
+      { success: false, error: "Failed to get column" },
       { status: 500 }
     );
   }
@@ -48,7 +48,7 @@ export async function PATCH(
     // Проверка hasPermission(userId, column.boardId, "column.rename")
     if (!(await hasPermission(userId, column.boardId, "column.rename"))) {
       return NextResponse.json(
-        { success: false, error: "Недостаточно прав для переименования" },
+        { success: false, error: "Insufficient permissions for renaming" },
         { status: 403 }
       );
     }
@@ -62,7 +62,7 @@ export async function PATCH(
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      { success: false, error: "Ошибка обновления колонки" },
+      { success: false, error: "Column update error" },
       { status: 500 }
     );
   }
@@ -113,7 +113,7 @@ export async function DELETE(
 
     if (!canDelete) {
       return NextResponse.json(
-        { success: false, error: "Нет прав на удаление колонки" },
+        { success: false, error: "No permission to delete column" },
         { status: 403 }
       );
     }
@@ -125,13 +125,13 @@ export async function DELETE(
 
     return NextResponse.json({
       success: true,
-      message: "Колонка удалена",
+      message: "Column deleted",
       data: { id },
     });
   } catch (error) {
     console.error("DELETE column error:", error);
     return NextResponse.json(
-      { success: false, error: "Ошибка при удалении колонки" },
+      { success: false, error: "Error deleting column" },
       { status: 500 }
     );
   }
