@@ -57,7 +57,7 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         const json = await res.json();
         const msg: Message = json?.data;
         // append message if returned
-        if (msg) setMessages((s) => [...s, msg]);
+        if (msg) setMessages(s => [...s, msg]);
       }
       setValue("");
     } catch (e) {
@@ -77,16 +77,16 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
           <div className="text-xs text-gray-400">Пока нет сообщений</div>
         )}
 
-        {messages.map((m) => (
+        {messages.map(m => (
           <div
             key={m.id}
             className={`max-w-[85%] p-2 rounded ${
               m.userId
                 ? "bg-gray-100 text-gray-900"
-                : "bg-blue-500 text-white"
+                : "bg-blue-100 text-gray-600"
             } `}
           >
-            <div className="text-[12px] text-gray-500 mb-1">
+            <div className="text-[12px] text-gray-900 mb-1">
               {m.userId ? m.userId : "Система"}
             </div>
             <div className="text-sm whitespace-pre-wrap">{m.content}</div>
@@ -100,10 +100,10 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
 
       <div className="flex items-center gap-2">
         <input
-          className="flex-1 border rounded px-2 py-1 text-sm"
+          className="flex-1 border rounded px-2 py-1 text-sm focus-visible-custom"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
+          onChange={e => setValue(e.target.value)}
+          onKeyDown={e => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               send();

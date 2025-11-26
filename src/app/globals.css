@@ -766,6 +766,18 @@
   font-family: inherit;
 }
 
+.focus-visible-custom {
+  border: 1.5px solid #e5e7eb;
+  transition: all 185ms;
+}
+
+.focus-visible-custom:focus-visible {
+  outline: none;
+  /* border: 1.5px solid #769ce7; */
+  transition: all 0.18s ease-in-out;
+  box-shadow: 0 0 0 1.5px rgba(59, 130, 246, 0.2);
+}
+
 .task-form-input,
 .task-form-select {
   transition: all 180ms ease-in-out;

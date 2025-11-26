@@ -25,10 +25,10 @@ export const ChatInput: React.FC<{
   return (
     <div className="flex items-center gap-2">
       <input
-        className="flex-1 border rounded px-2 py-1"
+        className="task-form-input flex-1 border rounded px-2 py-1 focus-visible:outline-none focus-visible:border-[1.5px] focus-visible:border-gray-200"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
+        onChange={e => setValue(e.target.value)}
+        onKeyDown={e => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             submit();
