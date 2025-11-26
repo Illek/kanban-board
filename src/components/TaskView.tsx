@@ -21,6 +21,7 @@ import {
 import { TimeProgressBar } from "./TimeProgressBar";
 import { TaskMaterials } from "./TaskMaterials";
 import { useTranslation } from "react-i18next";
+import { TaskChat } from "@/components/chat/TaskChat";
 
 interface CustomField {
   id: string;
@@ -380,6 +381,19 @@ export function TaskView({
                     )}
                   </div>
                 )}
+
+                {/* ========== Чат (новый блок) ========== */}
+                <div className="mt-5 pt-5 border-t border-gray-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs font-semibold text-gray-600 uppercase">
+                      {t("chat_title") || "Чат"}
+                    </span>
+                  </div>
+                  <div className="h-64">
+                    <TaskChat taskId={task.id} />
+                  </div>
+                </div>
+                {/* ====================================== */}
               </div>
             </div>
 
