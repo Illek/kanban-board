@@ -15,7 +15,11 @@ export async function GET(request: Request, context: { params: any }) {
       );
     }
 
-    if (!prisma || !(prisma as any).message || typeof (prisma as any).message.findMany !== "function") {
+    if (
+      !prisma ||
+      !(prisma as any).message ||
+      typeof (prisma as any).message.findMany !== "function"
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -34,7 +38,10 @@ export async function GET(request: Request, context: { params: any }) {
     return NextResponse.json({ success: true, data: messages });
   } catch (e: any) {
     console.error("GET /api/chat/[taskId] error:", e);
-    return NextResponse.json({ success: false, error: e?.message || "Failed to load messages" }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: e?.message || "Failed to load messages" },
+      { status: 500 }
+    );
   }
 }
 
@@ -59,7 +66,11 @@ export async function POST(request: Request, context: { params: any }) {
       );
     }
 
-    if (!prisma || !(prisma as any).message || typeof (prisma as any).message.create !== "function") {
+    if (
+      !prisma ||
+      !(prisma as any).message ||
+      typeof (prisma as any).message.create !== "function"
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -79,10 +90,15 @@ export async function POST(request: Request, context: { params: any }) {
     });
 
     try {
-      const rooms = (global as any).__wsRooms as Map<string, Set<any>> | undefined;
+      const rooms = (global as any).__wsRooms as
+        | Map<string, Set<any>>
+        | undefined;
       if (rooms) {
         const clients = rooms.get(taskId) || new Set();
-        const payload = JSON.stringify({ type: "new_message", payload: message });
+        const payload = JSON.stringify({
+          type: "new_message",
+          payload: message,
+        });
         for (const ws of clients) {
           if (ws.readyState === ws.OPEN) {
             ws.send(payload);
@@ -96,6 +112,9 @@ export async function POST(request: Request, context: { params: any }) {
     return NextResponse.json({ success: true, data: message });
   } catch (e: any) {
     console.error("POST /api/chat/[taskId] error:", e);
-    return NextResponse.json({ success: false, error: e?.message || "Failed to post message" }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: e?.message || "Failed to post message" },
+      { status: 500 }
+    );
   }
 }
