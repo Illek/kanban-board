@@ -168,15 +168,16 @@ model User {
   updatedAt DateTime @updatedAt
   password String
 
-  ownedBoards   Board[]       @relation("BoardOwner")
-  boardMembers  BoardMember[] @relation("UserToBoardMember")
-  createdTasks  Task[]        @relation("TaskCreator")
-  assignedTasks Task[]        @relation("TaskAssignee")
-  lastEditedTasks Task[]      @relation("TaskLastEditor")
-  materials     Material[]    @relation("UserMaterials")
-  comments      Comment[]     @relation("UserComments")
-  permissions   Permission[]
-  roles UserRoleAssignment[]
+  ownedBoards     Board[]       @relation("BoardOwner")
+  boardMembers    BoardMember[] @relation("UserToBoardMember")
+  createdTasks    Task[]        @relation("TaskCreator")
+  assignedTasks   Task[]        @relation("TaskAssignee")
+  lastEditedTasks Task[]        @relation("TaskLastEditor")
+  materials       Material[]    @relation("UserMaterials")
+  comments        Comment[]     @relation("UserComments")
+  permissions     Permission[]
+  roles           UserRoleAssignment[]
+  messages        Message[]
 
   @@map("users")
 }
@@ -254,7 +255,10 @@ model Message {
   taskId    String
   userId    String? 
   content   String
+  role      String   @default("user") 
   createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id])  // <-- связь с User
 
   @@index([taskId])
   @@index([createdAt])

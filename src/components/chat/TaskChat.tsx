@@ -1,6 +1,7 @@
 // src/components/chat/TaskChat.tsx
 "use client";
 import React, { useEffect, useRef, useState } from "react";
+import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/outline";
 
 type Message = {
   id: string;
@@ -8,6 +9,13 @@ type Message = {
   userId?: string | null;
   content: string;
   createdAt: string;
+  role?: string;
+  user?: {
+    id: string;
+    name?: string;
+    email?: string;
+    avatar?: string;
+  } | null;
 };
 
 export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
@@ -45,7 +53,7 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
     if (!value.trim() || sending) return;
     setSending(true);
     try {
-      const payload = { userId: null, content: value.trim() };
+      const payload = { userId: null, role: "user", content: value.trim() };
       const res = await fetch(`/api/chat/${encodeURIComponent(taskId)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -87,8 +95,11 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
             } `}
           >
             <div className="text-[12px] text-gray-900 mb-1">
-              {m.userId ? m.userId : "Система"}
+              {m.role === "assistant"
+                ? "System"
+                : m.user?.name || m.user?.email || "Unknown"}
             </div>
+
             <div className="text-sm whitespace-pre-wrap">{m.content}</div>
             <div className="text-[10px] text-gray-400 mt-1 text-right">
               {new Date(m.createdAt).toLocaleString()}
@@ -100,7 +111,7 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
 
       <div className="flex items-center gap-2">
         <input
-          className="flex-1 border rounded px-2 py-1 text-sm focus-visible-custom"
+          className="flex-1 border rounded-lg px-2 py-1 text-sm focus-visible-custom"
           value={value}
           onChange={e => setValue(e.target.value)}
           onKeyDown={e => {
@@ -113,11 +124,11 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
           disabled={sending}
         />
         <button
-          className="px-3 py-1 bg-blue-600 text-white rounded disabled:opacity-50 text-sm"
+          className="px-3 py-1 bg-blue-600 text-white rounded-lg w-25 h-15 disabled:opacity-50 text-sm"
           onClick={send}
           disabled={sending || !value.trim()}
         >
-          {sending ? "..." : "Отправить"}
+          {sending ? "..." : <ChatBubbleLeftEllipsisIcon className="w-5 h-5" />}
         </button>
       </div>
     </div>
