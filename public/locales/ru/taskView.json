@@ -34,5 +34,6 @@
   "overdue": "Просрочено",
   "change_history_title": "История изменений",
   "created_by": "Создал",
-  "updated_by": "Обновлено"
+  "updated_by": "Обновлено",
+  "task_information": "Информация задачи"
 }
