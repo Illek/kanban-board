@@ -675,7 +675,7 @@
 }
 
 .task-modal-title {
-  color: rgb(54, 58, 70);
+  color: rgb(235, 0, 121);
   font-size: 1.25rem;
   font-weight: 700;
   margin: 0;
@@ -2006,6 +2006,17 @@
   justify-content: space-between;
   border-radius: 12px;
   margin: 8px;
+  flex-shrink: 0;
+}
+
+.task-modal-lable {
+  background: linear-gradient(135deg, #357ae93f 0%, #093ba53b 100%);
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-radius: 12px;
+  margin: 0 2px 8px 0;
   flex-shrink: 0;
 }
 
