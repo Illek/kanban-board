@@ -22,7 +22,6 @@ export async function GET(request: Request, context: { params: any }) {
           select: {
             id: true,
             name: true,
-            // email: true,
           },
         },
       },

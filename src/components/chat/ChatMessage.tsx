@@ -1,3 +1,5 @@
+// src\components\chat\ChatMessage.tsx
+
 "use client";
 import React from "react";
 export const ChatMessage: React.FC<{ m: any; mine?: boolean }> = ({

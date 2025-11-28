@@ -1,7 +1,7 @@
 // src/hooks/useTaskChat.ts
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { fetchChatHistory, postChatMessage } from "@/lib/api/chat";
+import { fetchChatHistory, postChatMessage } from "@/lib/chat"; // Обновленный импорт
 
 export type ChatMessageType = {
   id: string;
@@ -15,17 +15,19 @@ export function useTaskChat(taskId: string) {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
     let mounted = true;
     setLoading(true);
+
     fetchChatHistory(taskId)
-      .then((data) => {
+      .then(data => {
         if (!mounted) return;
         setMessages(data || []);
       })
-      .catch((e) => {
+      .catch(e => {
         console.error("Failed to load chat history", e);
       })
       .finally(() => {
@@ -33,36 +35,38 @@ export function useTaskChat(taskId: string) {
       });
 
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    const wsUrl = `${protocol}://${window.location.host}/api/socket?taskId=${encodeURIComponent(
-      taskId
-    )}`;
+    const wsUrl = `${protocol}://${
+      window.location.host
+    }/api/chat/socket?taskId=${encodeURIComponent(taskId)}`; // Обновленный URL
+
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
     ws.addEventListener("open", () => {
-      // optionally notify server with a join event
-      // ws.send(JSON.stringify({ type: "join", payload: { taskId } }));
+      console.log("WebSocket connected");
+      setIsConnected(true);
     });
 
-    ws.addEventListener("message", (ev) => {
+    ws.addEventListener("message", ev => {
       try {
         const data = JSON.parse(ev.data);
-        // server sends { type: 'new_message', payload: message } or raw message payload
         if (data?.type === "new_message" && data.payload) {
-          setMessages((s) => [...s, data.payload]);
-        } else if (data?.type === "message" && data.payload) {
-          setMessages((s) => [...s, data.payload]);
-        } else if (data?.id) {
-          // maybe server sent raw message
-          setMessages((s) => [...s, data]);
+          setMessages(s => [...s, data.payload]);
         }
       } catch (e) {
-        // ignore
+        console.error("WebSocket message parse error:", e);
       }
     });
 
     ws.addEventListener("close", () => {
+      console.log("WebSocket disconnected");
+      setIsConnected(false);
       wsRef.current = null;
+    });
+
+    ws.addEventListener("error", error => {
+      console.error("WebSocket error:", error);
+      setIsConnected(false);
     });
 
     return () => {
@@ -75,15 +79,12 @@ export function useTaskChat(taskId: string) {
   const sendMessage = async (payload: { userId: string; content: string }) => {
     setSending(true);
     try {
-      // POST to server (server will persist and broadcast)
       const msg = await postChatMessage(taskId, payload);
-      // optimistic UI already will get real message via WS broadcast; to keep UX snappy append once:
-      setMessages((s) => [...s, msg]);
       return msg;
     } finally {
       setSending(false);
     }
   };
 
-  return { messages, loading, sending, sendMessage };
+  return { messages, loading, sending, sendMessage, isConnected };
 }

@@ -1,4 +1,5 @@
 // src/components/chat/TaskChat.tsx
+
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/outline";
@@ -24,6 +25,7 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
   const [sending, setSending] = useState(false);
   const [value, setValue] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [ws, setWs] = useState<WebSocket | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const [animatedMessages, setAnimatedMessages] = useState<Set<string>>(
     new Set()
@@ -42,9 +44,65 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
     }
   }, []);
 
+  // WebSocket подключение
+  useEffect(() => {
+    if (!taskId) return;
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${
+      window.location.host
+    }/api/socket?taskId=${encodeURIComponent(taskId)}`;
+    const websocket = new WebSocket(wsUrl);
+
+    websocket.onopen = () => {
+      console.log("WebSocket connected");
+      setWs(websocket);
+    };
+
+    websocket.onmessage = event => {
+      try {
+        const data = JSON.parse(event.data);
+
+        if (data.type === "new_message" && data.payload) {
+          const newMessage = data.payload;
+          setMessages(prev => {
+            // Проверяем, нет ли уже такого сообщения
+            if (prev.some(m => m.id === newMessage.id)) {
+              return prev;
+            }
+            return [...prev, newMessage];
+          });
+          // Анимируем новое сообщение
+          setTimeout(() => animateMessage(newMessage.id), 10);
+        }
+      } catch (error) {
+        console.error("WebSocket message error:", error);
+      }
+    };
+
+    websocket.onclose = () => {
+      console.log("WebSocket disconnected");
+      setWs(null);
+      // Пытаемся переподключиться через 3 секунды
+      setTimeout(() => {
+        setWs(new WebSocket(wsUrl));
+      }, 3000);
+    };
+
+    websocket.onerror = error => {
+      console.error("WebSocket error:", error);
+    };
+
+    return () => {
+      websocket.close();
+    };
+  }, [taskId]);
+
+  // Загрузка истории сообщений
   useEffect(() => {
     let mounted = true;
     setLoading(true);
+
     (async () => {
       try {
         const res = await fetch(`/api/chat/${encodeURIComponent(taskId)}`);
@@ -66,11 +124,13 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         if (mounted) setLoading(false);
       }
     })();
+
     return () => {
       mounted = false;
     };
   }, [taskId]);
 
+  // Автоскролл к новым сообщениям
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
@@ -81,11 +141,12 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
   };
 
   const send = async () => {
-    if (!value.trim() || sending) return;
+    if (!value.trim() || sending || !currentUser) return;
     setSending(true);
+
     try {
       const payload = {
-        userId: currentUser?.id || null,
+        userId: currentUser.id,
         content: value.trim(),
       };
 
@@ -101,8 +162,9 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         const json = await res.json();
         const msg: Message = json?.data;
         if (msg) {
-          setMessages(s => [...s, msg]);
-          // Добавляем анимацию для нового сообщения
+          // Сообщение автоматически добавится через WebSocket
+          // Но на всякий случай добавляем локально для мгновенного отображения
+          setMessages(prev => [...prev, msg]);
           setTimeout(() => animateMessage(msg.id), 10);
         }
       }
@@ -129,21 +191,29 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
 
   return (
     <div className="flex flex-col h-full border rounded-lg p-3 bg-white shadow-sm">
-      <div className="text-sm font-semibold mb-3 text-gray-700">Чат задачи</div>
+      <div className="text-sm font-semibold mb-3 text-gray-700 flex items-center gap-2">
+        Чат задачи
+        <div
+          className={`w-2 h-2 rounded-full ${
+            ws ? "bg-green-500" : "bg-red-500"
+          }`}
+          title={ws ? "Подключено" : "Не подключено"}
+        />
+      </div>
 
       <div className="flex-1 overflow-auto space-y-2 mb-3 px-1 chat-container">
-        {" "}
-        {/* Уменьшил space-y-3 до space-y-2 */}
         {loading && (
           <div className="text-xs text-gray-400 text-center py-4">
             Загрузка...
           </div>
         )}
+
         {!loading && messages.length === 0 && (
           <div className="text-xs text-gray-400 text-center py-8">
             Пока нет сообщений. Начните обсуждение!
           </div>
         )}
+
         {messages.map(m => {
           const ownMessage = isOwnMessage(m);
           const authorName = getAuthorName(m);
@@ -156,16 +226,15 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
               } ${animatedMessages.has(m.id) ? "message-appear" : ""}`}
             >
               <div
-                className={`min-w-[230px] max-w-[80%] p-2 rounded-2xl ${
+                className={`min-w-[235px] max-w-[90%] p-2 rounded-2xl ${
                   ownMessage
-                    ? "bg-blue-500 text-white rounded-br-none"
-                    : "bg-gray-100 text-gray-800 rounded-bl-none"
+                    ? "bg-green-300 text-gray-800 rounded-br-none"
+                    : "bg-gray-200 text-gray-800 rounded-bl-none"
                 } shadow-sm`}
               >
-                {/* Имя отправителя для всех сообщений */}
                 <div
                   className={`text-xs font-medium mb-1 ${
-                    ownMessage ? "text-blue-100" : "text-gray-500"
+                    ownMessage ? "text-gray-600" : "text-gray-500"
                   }`}
                 >
                   {authorName}
@@ -178,7 +247,7 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
 
                 <div
                   className={`text-xs mt-2 ${
-                    ownMessage ? "text-blue-100" : "text-gray-400"
+                    ownMessage ? "text-gray-800" : "text-gray-600"
                   } text-right`}
                 >
                   {new Date(m.createdAt).toLocaleTimeString("ru-RU", {

@@ -1,4 +1,5 @@
 // src/components/chat/ChatInput.tsx
+
 "use client";
 import React, { useState } from "react";
 

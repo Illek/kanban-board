@@ -1,4 +1,4 @@
-// src/lib/api/chat.ts
+// src/lib/chat.ts
 
 export async function fetchChatHistory(taskId: string) {
   const res = await fetch(`/api/chat/${encodeURIComponent(taskId)}`);
