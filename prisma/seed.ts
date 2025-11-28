@@ -49,22 +49,7 @@ async function main() {
       email: "admin@example.com",
       name: "Администратор",
       role: UserRole.ADMIN,
-    },
-  });
-
-  const manager = await prisma.user.create({
-    data: {
-      email: "manager@example.com",
-      name: "Менеджер Проектов",
-      role: UserRole.MANAGER,
-    },
-  });
-
-  const executor = await prisma.user.create({
-    data: {
-      email: "executor@example.com",
-      name: "Исполнитель",
-      role: UserRole.EXECUTOR,
+      password: '111qqq',
     },
   });
 

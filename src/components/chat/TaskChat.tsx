@@ -25,11 +25,22 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
   const [sending, setSending] = useState(false);
   const [value, setValue] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [ws, setWs] = useState<WebSocket | null>(null);
+  
+  // POLLING: Состояние соединения (true = polling активен)
+  const [isConnected, setIsConnected] = useState(false);
+  
   const endRef = useRef<HTMLDivElement | null>(null);
+  
+  // POLLING: Set для отслеживания анимированных сообщений (явная типизация для TypeScript)
   const [animatedMessages, setAnimatedMessages] = useState<Set<string>>(
-    new Set()
+    new Set<string>()
   );
+  
+  // POLLING: Ref для хранения ID интервала polling
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // POLLING: Ref для хранения ID последнего полученного сообщения (оптимизация проверки новых сообщений)
+  const lastMessageIdRef = useRef<string | null>(null);
 
   // Получаем текущего пользователя из localStorage
   useEffect(() => {
@@ -44,57 +55,63 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
     }
   }, []);
 
-  // WebSocket подключение
+  // POLLING: Функция для загрузки новых сообщений с сервера
+  // Вызывается периодически через setInterval и при отправке нового сообщения
+  const fetchNewMessages = async () => {
+    try {
+      // Запрашиваем все сообщения для текущей задачи
+      const res = await fetch(`/api/chat/${encodeURIComponent(taskId)}`);
+      if (!res.ok) return;
+      const json = await res.json();
+      const newMessages = json?.data || [];
+      
+      if (newMessages.length > 0) {
+        const lastId = lastMessageIdRef.current;
+        // Проверяем, есть ли действительно новые сообщения (по ID последнего)
+        const hasNewMessages = !lastId || newMessages[newMessages.length - 1].id !== lastId;
+        
+        if (hasNewMessages) {
+          setMessages(prev => {
+            // Находим только новые сообщения, которых еще нет в локальном состоянии
+            const existingIds = new Set(prev.map(m => m.id));
+            const reallyNew = newMessages.filter((m: Message) => !existingIds.has(m.id));
+            
+            // Анимируем новые сообщения с небольшой задержкой
+            reallyNew.forEach((m: Message) => {
+              setTimeout(() => animateMessage(m.id), 10);
+            });
+            
+            // Заменяем все сообщения на актуальные с сервера
+            return newMessages;
+          });
+          // Обновляем ссылку на последнее сообщение для следующей проверки
+          lastMessageIdRef.current = newMessages[newMessages.length - 1].id;
+        }
+      }
+      
+      // Успешный запрос = соединение активно
+      setIsConnected(true);
+    } catch (e) {
+      console.warn("Polling error", e);
+      // Ошибка запроса = соединение неактивно
+      setIsConnected(false);
+    }
+  };
+
+  // POLLING: Запуск периодического опроса сервера каждые 2 секунды
   useEffect(() => {
     if (!taskId) return;
 
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${
-      window.location.host
-    }/api/socket?taskId=${encodeURIComponent(taskId)}`;
-    const websocket = new WebSocket(wsUrl);
+    // Создаем интервал для регулярного опроса
+    pollingIntervalRef.current = setInterval(fetchNewMessages, 2000);
+    setIsConnected(true);
 
-    websocket.onopen = () => {
-      console.log("WebSocket connected");
-      setWs(websocket);
-    };
-
-    websocket.onmessage = event => {
-      try {
-        const data = JSON.parse(event.data);
-
-        if (data.type === "new_message" && data.payload) {
-          const newMessage = data.payload;
-          setMessages(prev => {
-            // Проверяем, нет ли уже такого сообщения
-            if (prev.some(m => m.id === newMessage.id)) {
-              return prev;
-            }
-            return [...prev, newMessage];
-          });
-          // Анимируем новое сообщение
-          setTimeout(() => animateMessage(newMessage.id), 10);
-        }
-      } catch (error) {
-        console.error("WebSocket message error:", error);
-      }
-    };
-
-    websocket.onclose = () => {
-      console.log("WebSocket disconnected");
-      setWs(null);
-      // Пытаемся переподключиться через 3 секунды
-      setTimeout(() => {
-        setWs(new WebSocket(wsUrl));
-      }, 3000);
-    };
-
-    websocket.onerror = error => {
-      console.error("WebSocket error:", error);
-    };
-
+    // Cleanup: останавливаем интервал при размонтировании компонента
     return () => {
-      websocket.close();
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+      setIsConnected(false);
     };
   }, [taskId]);
 
@@ -110,9 +127,9 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         const json = await res.json();
         if (mounted) {
           setMessages(json?.data || []);
-          // Добавляем анимацию для загруженных сообщений
+          // POLLING: Добавляем анимацию для первоначально загруженных сообщений
           setTimeout(() => {
-            const initialIds = new Set(
+            const initialIds = new Set<string>(
               (json?.data || []).map((m: Message) => m.id)
             );
             setAnimatedMessages(initialIds);
@@ -162,10 +179,13 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         const json = await res.json();
         const msg: Message = json?.data;
         if (msg) {
-          // Сообщение автоматически добавится через WebSocket
-          // Но на всякий случай добавляем локально для мгновенного отображения
+          // POLLING: Добавляем сообщение немедленно для мгновенного отображения
           setMessages(prev => [...prev, msg]);
           setTimeout(() => animateMessage(msg.id), 10);
+          lastMessageIdRef.current = msg.id;
+          
+          // POLLING: Немедленно обновляем сообщения после отправки (вместо ожидания следующего интервала)
+          setTimeout(fetchNewMessages, 100);
         }
       }
       setValue("");
@@ -193,11 +213,12 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
     <div className="flex flex-col h-full border rounded-lg p-3 bg-white shadow-sm">
       <div className="text-sm font-semibold mb-3 text-gray-700 flex items-center gap-2">
         Чат задачи
+        {/* POLLING: Индикатор соединения (зеленый = polling активен, красный = ошибка) */}
         <div
           className={`w-2 h-2 rounded-full ${
-            ws ? "bg-green-500" : "bg-red-500"
+            isConnected ? "bg-green-500" : "bg-red-500"
           }`}
-          title={ws ? "Подключено" : "Не подключено"}
+          title={isConnected ? "Подключено" : "Не подключено"}
         />
       </div>
 
