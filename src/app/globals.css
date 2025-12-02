@@ -769,13 +769,16 @@
 .focus-visible-custom {
   border: 1.5px solid #e5e7eb;
   transition: all 185ms;
+  outline: transparent;
+  stroke: transparent;
 }
 
 .focus-visible-custom:focus-visible {
-  outline: none;
+  outline: transparent;
   /* border: 1.5px solid #769ce7; */
   transition: all 0.18s ease-in-out;
-  box-shadow: 0 0 0 1.5px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 0 1.5px rgba(103, 161, 255, 0.496);
+  stroke: transparent;
 }
 
 .task-form-input,
@@ -2776,4 +2779,122 @@
 .chat-container::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 2px;
+}
+
+/* GLOBAL STYLES */
+
+.global-modal-common-input {
+  border: 1.5px solid #e5e7eb;
+  transition: all 185ms;
+  outline: transparent;
+  stroke: transparent;
+}
+
+.global-modal-common-input:focus {
+  outline: transparent;
+  border: 1.5px solid #8aa1c9;
+  transition: all 0.18s ease-in-out;
+  box-shadow: 0 0 0 1.5px #8aa6d4;
+  stroke: transparent;
+}
+
+/*  Кнопки CreateTask */
+.tabs-btn-active {
+  outline: transparent;
+  stroke: transparent;
+  border: #3c110b solid 1px;
+  background-color: #3c110b;
+  border-radius: 8px;
+}
+
+.tabs-btn {
+  outline: transparent;
+  stroke: transparent;
+  border: #3c110b40 solid 1px;
+}
+
+.tabs-btn:hover {
+  border-color: #3c110bb0;
+}
+
+/* Кнопка для отмены действия */
+.btn-cancel {
+  background-color: #4a85e0;
+  color: #ffffff;
+  border: none;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.185s ease;
+  box-shadow: 0 4px 6px rgba(40, 107, 215, 0.2);
+  position: relative;
+  overflow: hidden;
+  outline: none;
+}
+
+.btn-cancel:hover {
+  background-color: #3772c9;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 12px rgba(40, 107, 215, 0.3);
+}
+
+.btn-cancel:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(40, 107, 215, 0.2);
+  background-color: #2d65b5;
+  outline: none;
+}
+
+.btn-cancel:focus {
+  outline: none;
+}
+
+/* Кнопка для подтверждения */
+.btn-confirm {
+  background-color: #4a7f2f;
+  color: #ffffff;
+  border: none;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.185s ease;
+  box-shadow: 0 4px 6px rgba(49, 99, 18, 0.2);
+  position: relative;
+  overflow: hidden;
+  outline: none;
+}
+
+.btn-confirm:hover {
+  background-color: #3e6a27;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 12px rgba(49, 99, 18, 0.3);
+}
+
+.btn-confirm:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(49, 99, 18, 0.2);
+  background-color: #35581f;
+  outline: none;
+}
+
+.btn-confirm:focus {
+  outline: none;
+}
+
+/* Состояние disabled (опционально) */
+.btn-cancel:disabled,
+.btn-confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-cancel:disabled:hover,
+.btn-confirm:disabled:hover {
+  transform: none;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }

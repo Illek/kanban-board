@@ -173,7 +173,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
+            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
             placeholder={t("text_value_placeholder")}
           />
         )}
@@ -185,7 +185,7 @@ export function TaskCreateModal({
               updateCustomField(section, field.id, "value", e.target.value)
             }
             rows={3}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400 resize-none"
+            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
             placeholder={t("textarea_placeholder")}
           />
         )}
@@ -197,7 +197,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
+            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
             placeholder="0"
           />
         )}
@@ -209,7 +209,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
+            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
           />
         )}
 
@@ -312,420 +312,423 @@ export function TaskCreateModal({
       draggable={false}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh]"
         draggable={false}
       >
-        <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
-          <h3 className="text-lg font-semibold text-gray-900">
-            {t("modal_title", { column_name: column.name })}
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors p-1.5 rounded-xl hover:bg-gray-50"
-            type="button"
-          >
-            <XMarkIcon className="w-5 h-5" />
-          </button>
+        <div className="lable-bg">
+          <div className="task-modal-header sticky top-3 z-10 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+            <h3 className="text-lg font-semibold text-gray-900">
+              {t("modal_title", { column_name: column.name })}
+            </h3>
+            <button
+              onClick={onClose}
+              className="task-modal-close btn-danger"
+              type="button"
+            >
+              <XMarkIcon className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={handleTaskSubmit} className="p-6 space-y-5">
-          {/* Переключатели Extended полей */}
-          <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-            <h4 className="text-xs font-semibold text-gray-600 mb-3 uppercase">
-              {t("additional_fields_title")}
-            </h4>
-            <div className="flex flex-wrap gap-2">
-              {EXTENDED_FIELDS.map(field => {
-                const Icon = field.icon;
-                const isEnabled =
-                  enabledFields[field.id as keyof typeof enabledFields];
-                return (
+        <div className="overflow-y-auto max-h-[80vh]">
+          <form onSubmit={handleTaskSubmit} className="p-6 space-y-5">
+            {/* Переключатели Extended полей */}
+            <div className="bg-[#F5F8FD] rounded-xl p-4 border global-modal-common-input">
+              <h4 className="text-xs font-semibold text-gray-600 mb-3 uppercase">
+                {t("additional_fields_title")}
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {EXTENDED_FIELDS.map(field => {
+                  const Icon = field.icon;
+                  const isEnabled =
+                    enabledFields[field.id as keyof typeof enabledFields];
+                  return (
+                    <button
+                      key={field.id}
+                      type="button"
+                      onClick={() => toggleField(field.id)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                        isEnabled
+                          ? "text-white tabs-btn-active"
+                          : "bg-white text-gray-600 tabs-btn"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{t(`extended_fields.${field.label}`)}</span>
+                      {isEnabled}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {/* BASIC: Основная информация */}
+            <div className="space-y-4 bg-[#F5F8FD] rounded-xl p-5 border global-modal-common-input">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                  {t("basic_info_title")}
+                </h4>
+                <div className="relative">
                   <button
-                    key={field.id}
                     type="button"
-                    onClick={() => toggleField(field.id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                      isEnabled
-                        ? "bg-gray-800 text-white"
-                        : "bg-white text-gray-600 border border-gray-200 hover:border-gray-300"
-                    }`}
+                    onClick={() =>
+                      setShowAddFieldMenu(
+                        showAddFieldMenu === "basic" ? null : "basic"
+                      )
+                    }
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border global-modal-common-input"
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{t(`extended_fields.${field.label}`)}</span>
-                    {isEnabled && <CheckIcon className="w-3.5 h-3.5 ml-0.5" />}
+                    <PlusIcon className="w-3 h-3" />
+                    {t("add_field_button")}
                   </button>
-                );
-              })}
-            </div>
-          </div>
-          {/* BASIC: Основная информация */}
-          <div className="space-y-4 bg-gray-50 rounded-xl p-5 border border-gray-200">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                {t("basic_info_title")}
-              </h4>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowAddFieldMenu(
-                      showAddFieldMenu === "basic" ? null : "basic"
-                    )
-                  }
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
-                >
-                  <PlusIcon className="w-3 h-3" />
-                  {t("add_field_button")}
-                </button>
 
-                {showAddFieldMenu === "basic" && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-20">
-                    {FIELD_TYPES.map(type => {
-                      const Icon = type.icon;
-                      return (
-                        <button
-                          key={type.value}
-                          type="button"
-                          onClick={() => addCustomField("basic", type.value)}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                        >
-                          <Icon className="w-4 h-4 text-gray-400" />
-                          {t(`field_types.${type.label}`)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                  {showAddFieldMenu === "basic" && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border global-modal-common-input py-2 z-20">
+                      {FIELD_TYPES.map(type => {
+                        const Icon = type.icon;
+                        return (
+                          <button
+                            key={type.value}
+                            type="button"
+                            onClick={() => addCustomField("basic", type.value)}
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#F5F8FD] flex items-center gap-2"
+                          >
+                            <Icon className="w-4 h-4 text-gray-400" />
+                            {t(`field_types.${type.label}`)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                {t("task_title_label")} *
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                placeholder={t("task_title_placeholder")}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                {t("description_label")}
-              </label>
-              <textarea
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-                rows={4}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400 resize-none"
-                placeholder={t("description_placeholder")}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                {t("attach_files_label")}
-              </label>
-              <input
-                type="file"
-                multiple
-                onChange={e => {
-                  if (e.target.files)
-                    setPendingFiles(Array.from(e.target.files));
-                  if (e.target) (e.target as HTMLInputElement).value = "";
-                }}
-                className="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
-              />
-              {pendingFiles.length > 0 && (
-                <ul className="mt-2 text-xs text-gray-600 space-y-1">
-                  {pendingFiles.map((f, i) => (
-                    <li key={i} className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 bg-gray-400 rounded-full"></span>
-                      {f.name}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {customFieldsBasic.map(field => renderCustomField(field, "basic"))}
-          </div>
-          {/* EXTENDED: Расширенные параметры */}
-          <div className="space-y-4 bg-gray-50 rounded-xl p-5 border border-gray-200">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                {t("extended_params_title")}
-              </h4>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowAddFieldMenu(
-                      showAddFieldMenu === "extended" ? null : "extended"
-                    )
-                  }
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
-                >
-                  <PlusIcon className="w-3 h-3" />
-                  {t("add_field_button")}
-                </button>
-
-                {showAddFieldMenu === "extended" && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-20">
-                    {FIELD_TYPES.map(type => {
-                      const Icon = type.icon;
-                      return (
-                        <button
-                          key={type.value}
-                          type="button"
-                          onClick={() => addCustomField("extended", type.value)}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                        >
-                          <Icon className="w-4 h-4 text-gray-400" />
-                          {t(`field_types.${type.label}`)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              {enabledFields.priority && (
-                <div>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                    <FlagIcon className="w-3.5 h-3.5" />
-                    {t("priority_label")}
-                  </label>
-                  <select
-                    value={priority}
-                    onChange={e => setPriority(e.target.value as TaskPriority)}
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                  >
-                    <option value={TaskPriority.LOW}>
-                      {getPriorityLabel(TaskPriority.LOW)}
-                    </option>
-                    <option value={TaskPriority.MEDIUM}>
-                      {getPriorityLabel(TaskPriority.MEDIUM)}
-                    </option>
-                    <option value={TaskPriority.HIGH}>
-                      {getPriorityLabel(TaskPriority.HIGH)}
-                    </option>
-                    <option value={TaskPriority.URGENT}>
-                      {getPriorityLabel(TaskPriority.URGENT)}
-                    </option>
-                  </select>
-                </div>
-              )}
-
-              {enabledFields.assignee && (
-                <div>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                    <UserIcon className="w-3.5 h-3.5" />
-                    {t("assignee_label")}
-                  </label>
-                  <select
-                    value={assigneeId}
-                    onChange={e => setAssigneeId(e.target.value)}
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                  >
-                    <option value="">{t("not_assigned")}</option>
-                    {users.map(user => (
-                      <option key={user.id} value={user.id}>
-                        {user.name} ({user.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {enabledFields.dueDate && (
-                <div>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                    <CalendarIcon className="w-3.5 h-3.5" />
-                    {t("due_date_label")}
-                  </label>
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={e => setDueDate(e.target.value)}
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                  />
-                </div>
-              )}
-
-              {enabledFields.estimatedHours && (
-                <div>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                    <ClockIcon className="w-3.5 h-3.5" />
-                    {t("estimated_hours_label")}
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={estimatedHours}
-                    onChange={e => setEstimatedHours(e.target.value)}
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                    placeholder="8"
-                  />
-                </div>
-              )}
-            </div>
-
-            {enabledFields.tags && (
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
-                  <TagIcon className="w-3.5 h-3.5" />
-                  {t("tags_label")}
+                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                  {t("task_title_label")} *
                 </label>
                 <input
                   type="text"
-                  value={tags}
-                  onChange={handleTagsChange}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                  placeholder={t("tags_placeholder")}
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                  placeholder={t("task_title_placeholder")}
+                  required
                 />
-                <p className="text-xs text-gray-500 mt-1.5">
-                  {t("tags_description")}
-                </p>
               </div>
-            )}
 
-            <div>
-              <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2 uppercase">
-                <StarIcon className="w-3.5 h-3.5" />
-                {t("complexity_label")}
-              </label>
-              <div className="flex gap-1">
-                {[1, 2, 3, 4, 5].map(star => (
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                  {t("description_label")}
+                </label>
+                <textarea
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  rows={4}
+                  className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
+                  placeholder={t("description_placeholder")}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                  {t("attach_files_label")}
+                </label>
+                <input
+                  type="file"
+                  multiple
+                  onChange={e => {
+                    if (e.target.files)
+                      setPendingFiles(Array.from(e.target.files));
+                    if (e.target) (e.target as HTMLInputElement).value = "";
+                  }}
+                  className="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                />
+                {pendingFiles.length > 0 && (
+                  <ul className="mt-2 text-xs text-gray-600 space-y-1">
+                    {pendingFiles.map((f, i) => (
+                      <li key={i} className="flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 bg-gray-400 rounded-full"></span>
+                        {f.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {customFieldsBasic.map(field =>
+                renderCustomField(field, "basic")
+              )}
+            </div>
+            {/* EXTENDED: Расширенные параметры */}
+            <div className="space-y-4 bg-[#F5F8FD] rounded-xl p-5 border global-modal-common-input">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                  {t("extended_params_title")}
+                </h4>
+                <div className="relative">
                   <button
-                    key={star}
                     type="button"
-                    onClick={() => setComplexity(star)}
-                    className="p-1 transition-transform hover:scale-110"
+                    onClick={() =>
+                      setShowAddFieldMenu(
+                        showAddFieldMenu === "extended" ? null : "extended"
+                      )
+                    }
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border global-modal-common-input"
                   >
-                    <StarIcon
-                      className={`w-6 h-6 ${
-                        star <= complexity
-                          ? "fill-amber-400 text-amber-400"
-                          : "text-gray-300 hover:text-amber-200"
-                      }`}
-                    />
+                    <PlusIcon className="w-3 h-3" />
+                    {t("add_field_button")}
                   </button>
-                ))}
-              </div>
-            </div>
 
-            {customFieldsExtended.map(field =>
-              renderCustomField(field, "extended")
-            )}
-          </div>
-          {/* STATS: Статистика и метрики */}
-          <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
-            <h4 className="flex items-center gap-2 text-xs font-semibold text-gray-700 uppercase tracking-wide mb-4">
-              <ChartBarIcon className="w-4 h-4" />
-              {t("stats_title")}
-            </h4>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-white rounded-lg p-3 border border-gray-200">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
-                  <UserIcon className="w-3.5 h-3.5" />
-                  {t("executors_label")}
-                </div>
-                <div className="text-xl font-bold text-gray-900">
-                  {totalExecutors}
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg p-3 border border-gray-200">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
-                  <CalendarIcon className="w-3.5 h-3.5" />
-                  {t("until_deadline_label")}
-                </div>
-                <div className="text-xl font-bold text-gray-900">
-                  {daysUntilDeadline !== null ? (
-                    <>
-                      {daysUntilDeadline > 0 ? (
-                        <span className="text-emerald-600">
-                          {t("days_left", { count: daysUntilDeadline })}
-                        </span>
-                      ) : daysUntilDeadline === 0 ? (
-                        <span className="text-amber-600">{t("today")}</span>
-                      ) : (
-                        <span className="text-red-600">{t("overdue")}</span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-gray-400">—</span>
+                  {showAddFieldMenu === "extended" && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border global-modal-common-input py-2 z-20">
+                      {FIELD_TYPES.map(type => {
+                        const Icon = type.icon;
+                        return (
+                          <button
+                            key={type.value}
+                            type="button"
+                            onClick={() =>
+                              addCustomField("extended", type.value)
+                            }
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#F5F8FD] flex items-center gap-2"
+                          >
+                            <Icon className="w-4 h-4 text-gray-400" />
+                            {t(`field_types.${type.label}`)}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg p-3 border border-gray-200">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
-                  <ClockIcon className="w-3.5 h-3.5" />
-                  {t("estimate_label")}
-                </div>
-                <div className="text-xl font-bold text-gray-900">
-                  {estimatedHours || "—"}{" "}
-                  {estimatedHours && (
-                    <span className="text-sm">{t("hours_short")}</span>
-                  )}
-                </div>
-              </div>
-            </div>
+              <div className="grid grid-cols-2 gap-3">
+                {enabledFields.priority && (
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                      <FlagIcon className="w-3.5 h-3.5" />
+                      {t("priority_label")}
+                    </label>
+                    <select
+                      value={priority}
+                      onChange={e =>
+                        setPriority(e.target.value as TaskPriority)
+                      }
+                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                    >
+                      <option value={TaskPriority.LOW}>
+                        {getPriorityLabel(TaskPriority.LOW)}
+                      </option>
+                      <option value={TaskPriority.MEDIUM}>
+                        {getPriorityLabel(TaskPriority.MEDIUM)}
+                      </option>
+                      <option value={TaskPriority.HIGH}>
+                        {getPriorityLabel(TaskPriority.HIGH)}
+                      </option>
+                      <option value={TaskPriority.URGENT}>
+                        {getPriorityLabel(TaskPriority.URGENT)}
+                      </option>
+                    </select>
+                  </div>
+                )}
 
-            {/* Прогресс времени только для ОТОБРАЖЕНИЯ */}
-            {dueDate && (
-              <div className="mt-4">
-                <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
-                  <span>{t("time_progress_label")}</span>
-                  <span className="font-medium">
-                    {Math.round(timeProgress)}%
-                  </span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      timeProgress < 50
-                        ? "bg-emerald-500"
-                        : timeProgress < 80
-                        ? "bg-amber-500"
-                        : "bg-red-500"
-                    }`}
-                    style={{ width: `${timeProgress}%` }}
+                {enabledFields.assignee && (
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                      <UserIcon className="w-3.5 h-3.5" />
+                      {t("assignee_label")}
+                    </label>
+                    <select
+                      value={assigneeId}
+                      onChange={e => setAssigneeId(e.target.value)}
+                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                    >
+                      <option value="">{t("not_assigned")}</option>
+                      {users.map(user => (
+                        <option key={user.id} value={user.id}>
+                          {user.name} ({user.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {enabledFields.dueDate && (
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                      <CalendarIcon className="w-3.5 h-3.5" />
+                      {t("due_date_label")}
+                    </label>
+                    <input
+                      type="date"
+                      value={dueDate}
+                      onChange={e => setDueDate(e.target.value)}
+                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                    />
+                  </div>
+                )}
+
+                {enabledFields.estimatedHours && (
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                      <ClockIcon className="w-3.5 h-3.5" />
+                      {t("estimated_hours_label")}
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={estimatedHours}
+                      onChange={e => setEstimatedHours(e.target.value)}
+                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      placeholder="8"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {enabledFields.tags && (
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <TagIcon className="w-3.5 h-3.5" />
+                    {t("tags_label")}
+                  </label>
+                  <input
+                    type="text"
+                    value={tags}
+                    onChange={handleTagsChange}
+                    className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                    placeholder={t("tags_placeholder")}
                   />
+                  <p className="text-xs text-gray-500 mt-1.5">
+                    {t("tags_description")}
+                  </p>
                 </div>
-                <p className="text-xs text-gray-500 mt-1.5">
-                  {t("time_progress_description")}
-                </p>
-              </div>
-            )}
-          </div>
+              )}
 
-          {/* Кнопки действий */}
-          <div className="flex space-x-3 pt-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-            >
-              {t("cancel_button")}
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition-colors shadow-sm"
-            >
-              {t("create_task_button")}
-            </button>
-          </div>
-        </form>
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2 uppercase">
+                  <StarIcon className="w-3.5 h-3.5" />
+                  {t("complexity_label")}
+                </label>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map(star => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setComplexity(star)}
+                      className="p-1 transition-transform hover:scale-110"
+                    >
+                      <StarIcon
+                        className={`w-6 h-6 ${
+                          star <= complexity
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-gray-300 hover:text-amber-200"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {customFieldsExtended.map(field =>
+                renderCustomField(field, "extended")
+              )}
+            </div>
+            {/* STATS: Статистика и метрики */}
+            <div className="bg-[#F5F8FD] rounded-xl p-5 border global-modal-common-input">
+              <h4 className="flex items-center gap-2 text-xs font-semibold text-gray-700 uppercase tracking-wide mb-4">
+                <ChartBarIcon className="w-4 h-4" />
+                {t("stats_title")}
+              </h4>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="bg-white rounded-lg p-3 border global-modal-common-input">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
+                    <UserIcon className="w-3.5 h-3.5" />
+                    {t("executors_label")}
+                  </div>
+                  <div className="text-xl font-bold text-gray-900">
+                    {totalExecutors}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg p-3 border global-modal-common-input">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
+                    <CalendarIcon className="w-3.5 h-3.5" />
+                    {t("until_deadline_label")}
+                  </div>
+                  <div className="text-xl font-bold text-gray-900">
+                    {daysUntilDeadline !== null ? (
+                      <>
+                        {daysUntilDeadline > 0 ? (
+                          <span className="text-emerald-600">
+                            {t("days_left", { count: daysUntilDeadline })}
+                          </span>
+                        ) : daysUntilDeadline === 0 ? (
+                          <span className="text-amber-600">{t("today")}</span>
+                        ) : (
+                          <span className="text-red-600">{t("overdue")}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-gray-400">—</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg p-3 border global-modal-common-input">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
+                    <ClockIcon className="w-3.5 h-3.5" />
+                    {t("estimate_label")}
+                  </div>
+                  <div className="text-xl font-bold text-gray-900">
+                    {estimatedHours || "—"}{" "}
+                    {estimatedHours && (
+                      <span className="text-sm">{t("hours_short")}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Прогресс времени только для ОТОБРАЖЕНИЯ */}
+              {dueDate && (
+                <div className="mt-4">
+                  <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
+                    <span>{t("time_progress_label")}</span>
+                    <span className="font-medium">
+                      {Math.round(timeProgress)}%
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        timeProgress < 50
+                          ? "bg-emerald-500"
+                          : timeProgress < 80
+                          ? "bg-amber-500"
+                          : "bg-red-500"
+                      }`}
+                      style={{ width: `${timeProgress}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1.5">
+                    {t("time_progress_description")}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Кнопки действий */}
+            <div className="flex space-x-3 pt-4 border-t justify-between">
+              <button type="button" onClick={onClose} className="btn-cancel">
+                {t("cancel_button")}
+              </button>
+              <button type="submit" className="btn-confirm">
+                {t("create_task_button")}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );
