@@ -470,58 +470,60 @@ export default function Home() {
                 {t("app_title")}
               </h1>
 
-              {/* Навигация */}
-              <nav className="flex space-x-4">
-                <button
-                  onClick={() => setActiveTab("kanban")}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    activeTab === "kanban"
-                      ? "bg-blue-100 text-blue-700"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                  }`}
-                >
-                  {t("kanban_tab")}
-                </button>
-                <button
-                  onClick={() => setActiveTab("materials")}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    activeTab === "materials"
-                      ? "bg-blue-100 text-blue-700"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                  }`}
-                >
-                  {t("materials_tab")}
-                </button>
-
-                <PermissionsDebug />
-
-                {/* Показ кнопки "Роли и права" — если админ или имеет право role.manage */}
-                {(isAdmin || !!canManageRoles) && (
+              {/* Обновленная навигация с новыми стилями */}
+              <nav className="flex bg-[#F5F8FD] rounded-xl p-2 border border-gray-200 global-modal-common-input">
+                <div className="flex flex-wrap gap-1">
                   <button
-                    onClick={() => setActiveTab("roles")}
-                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                      activeTab === "roles"
-                        ? "bg-blue-100 text-blue-700"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    onClick={() => setActiveTab("kanban")}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                      activeTab === "kanban"
+                        ? "text-white tabs-btn-active"
+                        : "bg-white text-gray-600 tabs-btn"
                     }`}
                   >
-                    {t("roles_and_permissions_tab")}
+                    <span>{t("kanban_tab")}</span>
                   </button>
-                )}
-
-                {/* Показ кнопки "Пользователи" — если админ или имеет право user.manage */}
-                {(isAdmin || !!canManageUsers) && (
                   <button
-                    onClick={() => setActiveTab("users")}
-                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                      activeTab === "users"
-                        ? "bg-blue-100 text-blue-700"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    onClick={() => setActiveTab("materials")}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                      activeTab === "materials"
+                        ? "text-white tabs-btn-active"
+                        : "bg-white text-gray-600 tabs-btn"
                     }`}
                   >
-                    {t("users_tab")}
+                    <span>{t("materials_tab")}</span>
                   </button>
-                )}
+
+                  <PermissionsDebug />
+
+                  {/* Показ кнопки "Роли и права" — если админ или имеет право role.manage */}
+                  {(isAdmin || !!canManageRoles) && (
+                    <button
+                      onClick={() => setActiveTab("roles")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                        activeTab === "roles"
+                          ? "text-white tabs-btn-active"
+                          : "bg-white text-gray-600 tabs-btn"
+                      }`}
+                    >
+                      <span>{t("roles_and_permissions_tab")}</span>
+                    </button>
+                  )}
+
+                  {/* Показ кнопки "Пользователи" — если админ или имеет право user.manage */}
+                  {(isAdmin || !!canManageUsers) && (
+                    <button
+                      onClick={() => setActiveTab("users")}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                        activeTab === "users"
+                          ? "text-white tabs-btn-active"
+                          : "bg-white text-gray-600 tabs-btn"
+                      }`}
+                    >
+                      <span>{t("users_tab")}</span>
+                    </button>
+                  )}
+                </div>
               </nav>
 
               {activeTab === "kanban" && selectedBoard && (
