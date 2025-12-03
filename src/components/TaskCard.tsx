@@ -95,13 +95,13 @@ export function TaskCard({
   const getPriorityColor = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return "bg-red-500";
+        return "bg-[#FF000D]";
       case TaskPriority.HIGH:
-        return "bg-orange-500";
+        return "bg-[#FF7300]";
       case TaskPriority.MEDIUM:
-        return "bg-yellow-500";
+        return "bg-[#FFED59]";
       case TaskPriority.LOW:
-        return "bg-green-500";
+        return "bg-[#69D751]";
       default:
         return "bg-gray-500";
     }
@@ -122,18 +122,18 @@ export function TaskCard({
     }
   };
 
-  const getCardBackgroundColor = (priority: TaskPriority) => {
+  const getPriorityLabelColor = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return "bg-red-50";
+        return "bg-red-100 text-gray-700";
       case TaskPriority.HIGH:
-        return "bg-orange-50";
+        return "bg-orange-100 text-gray-700";
       case TaskPriority.MEDIUM:
-        return "bg-yellow-50";
+        return "bg-yellow-100 text-gray-700";
       case TaskPriority.LOW:
-        return "bg-green-50";
+        return "bg-green-100 text-gray-700";
       default:
-        return "bg-gray-50";
+        return "bg-gray-100 text-gray-700";
     }
   };
 
@@ -186,21 +186,21 @@ export function TaskCard({
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onClick={handleCardClick}
-        className={`transition-all duration-300 ease-in-out bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow relative ${getCardBackgroundColor(
-          localTask.priority
-        )} cursor-pointer ${isDragging ? "opacity-50" : "opacity-100"}`}
+        className={`transition-all duration-250 ease-in-out bg-white rounded-lg shadow-sm p-2.5 hover:shadow-md transition-shadow relative cursor-pointer ${
+          isDragging ? "opacity-50" : "opacity-100"
+        }`}
       >
         {/* Маркер приоритета */}
         <div
-          className={`absolute left-0 top-2 bottom-2 w-3 rounded-lg ${getPriorityColor(
+          className={`absolute opacity-85 left-0 top-2 bottom-2 w-2 rounded-lg ${getPriorityColor(
             localTask.priority
           )}`}
         />
 
         {/* Контент */}
-        <div className="ml-5">
-          <div className="flex items-start justify-between mb-2">
-            <h4 className="font-medium text-gray-900 line-clamp-2 flex-1 pr-2">
+        <div className="ml-2.5">
+          <div className="flex items-start justify-between mb-2 w-[96%]">
+            <h4 className="font-medium text-gray-900 text-semibold line-clamp-2 flex-1 pr-2">
               {localTask.title}
             </h4>
 
@@ -212,7 +212,7 @@ export function TaskCard({
                   setIsEditing(true);
                   setIsViewing(false);
                 }}
-                className="flex-shrink-0 p-1.5 hover:bg-gray-100 rounded-md transition-colors group"
+                className="absolute right-1 top-1 p-1 hover:bg-gray-100 rounded-md transition-colors group z-10"
                 title={t("edit_task_title")}
               >
                 <PencilSquareIcon className="w-5 h-5 text-gray-600 group-hover:text-blue-700" />
@@ -237,17 +237,17 @@ export function TaskCard({
 
           {localTask.description && (
             <div
-              className="text-sm text-gray-800 break-words line-clamp-2 mb-2"
+              className="text-sm text-gray-500 bg-gray-50 rounded-md break-words line-clamp-3 mb-2"
               dangerouslySetInnerHTML={{ __html: localTask.description }}
             />
           )}
 
           {taskTags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-3">
+            <div className="flex flex-wrap gap-1 mb-2">
               {taskTags.map((tag, idx) => (
                 <span
                   key={`${tag}-${idx}`}
-                  className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
+                  className="px-1.5 py-0.5 bg-[#ededed] text-gray-600 text-xs rounded-md"
                 >
                   {tag}
                 </span>
@@ -257,68 +257,89 @@ export function TaskCard({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-500">
-                {getPriorityLabel(localTask.priority)}
-              </span>
-
               {assignee && (
                 <div className="flex items-center space-x-1">
                   <UserIcon className="w-3 h-3 text-gray-400" />
                   <span className="text-xs text-gray-600">{assignee.name}</span>
                 </div>
               )}
-            </div>
 
-            <div className="flex items-center justify-between text-xs text-gray-500">
-              {localTask.estimatedHours && (
-                <div className="flex items-center space-x-1">
-                  <ClockIcon className="w-3 h-3" />
-                  <span>
-                    {localTask.actualHours
-                      ? t("hours_format_with_actual", {
-                          actual: localTask.actualHours,
-                          estimated: localTask.estimatedHours,
-                        })
-                      : t("hours_format", { hours: localTask.estimatedHours })}
-                  </span>
+              <div className="flex items-center space-x-2">
+                <div className="flex items-center justify-between text-xs text-gray-500">
+                  {localTask.estimatedHours && (
+                    <div className="flex items-center space-x-1">
+                      <ClockIcon className="w-3 h-3" />
+                      <span>
+                        {localTask.actualHours
+                          ? t("hours_format_with_actual", {
+                              actual: localTask.actualHours,
+                              estimated: localTask.estimatedHours,
+                            })
+                          : t("hours_format", {
+                              hours: localTask.estimatedHours,
+                            })}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              )}
 
-              {localTask.dueDate && (
-                <div
-                  className={`flex items-center space-x-1 ${
-                    isOverdue ? "text-red-500" : ""
-                  }`}
+                <span
+                  className={`text-xs font-medium px-2 py-1 rounded-full ${getPriorityLabelColor(
+                    localTask.priority
+                  )}`}
                 >
-                  <CalendarIcon className="w-3 h-3" />
-                  <span>
-                    {new Date(localTask.dueDate).toLocaleDateString("ru-RU", {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
-                  </span>
-                </div>
-              )}
+                  {getPriorityLabel(localTask.priority)}
+                </span>
+              </div>
             </div>
 
-            {/* ✅ ИСПРАВЛЕНО: Используем localTask для прогресс-бара с уникальным key */}
-            {localTask.dueDate && localTask.createdAt && (
-              <TimeProgressBar
-                key={`progress-${localTask.id}-${new Date(
-                  localTask.dueDate
-                ).getTime()}`}
-                createdAt={localTask.createdAt}
-                dueDate={localTask.dueDate}
-                variant="compact"
-                showLabel={true}
-              />
-            )}
-
-            {isOverdue && (
-              <div className="text-xs text-red-500 font-medium">
-                {t("overdue")}
+            {/* Используем localTask для прогресс-бара с уникальным key */}
+            <div className="flex items-center justify-between">
+              {/* Прогресс-бар - 80% ширины */}
+              <div className="w-[80%]">
+                {localTask.dueDate && localTask.createdAt && (
+                  <TimeProgressBar
+                    key={`progress-${localTask.id}-${new Date(
+                      localTask.dueDate
+                    ).getTime()}`}
+                    createdAt={localTask.createdAt}
+                    dueDate={localTask.dueDate}
+                    variant="compact"
+                    showLabel={true}
+                  />
+                )}
               </div>
-            )}
+
+              {/* Блок даты и статуса просрочки - 20% ширины */}
+              <div className="w-[20%] pl-2 m-1">
+                {localTask.dueDate && (
+                  <div className="flex flex-col items-end">
+                    <div
+                      className={`flex items-center space-x-1 ${
+                        isOverdue ? "text-red-500" : "text-gray-500"
+                      }`}
+                    >
+                      <CalendarIcon className="w-3 h-3" />
+                      <span className="text-xs">
+                        {new Date(localTask.dueDate).toLocaleDateString(
+                          "ru-RU",
+                          {
+                            day: "2-digit",
+                            month: "2-digit",
+                          }
+                        )}
+                      </span>
+                    </div>
+
+                    {isOverdue && (
+                      <div className="text-xs text-red-500 font-medium mt-1">
+                        {t("overdue")}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
