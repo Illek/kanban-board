@@ -220,21 +220,6 @@ export function TaskCard({
             )}
           </div>
 
-          {isViewing && (
-            <TaskView
-              taskId={localTask.id}
-              currentUserId={currentUser.id}
-              currentColumnName={currentColumnName}
-              boardName={boardName}
-              onClose={() => setIsViewing(false)}
-              onTaskUpdated={handleTaskUpdated}
-              onEdit={() => {
-                setIsViewing(false);
-                setIsEditing(true);
-              }}
-            />
-          )}
-
           {localTask.description && (
             <div
               className="text-sm text-gray-500 bg-gray-50 rounded-md break-words line-clamp-3 mb-2"
@@ -343,6 +328,21 @@ export function TaskCard({
           </div>
         </div>
       </div>
+
+      {isViewing && (
+        <TaskView
+          taskId={localTask.id}
+          currentUserId={currentUser.id}
+          currentColumnName={currentColumnName}
+          boardName={boardName}
+          onClose={() => setIsViewing(false)}
+          onTaskUpdated={handleTaskUpdated}
+          onEdit={() => {
+            setIsViewing(false);
+            setIsEditing(true);
+          }}
+        />
+      )}
 
       {isEditing && (
         <TaskEditModal
