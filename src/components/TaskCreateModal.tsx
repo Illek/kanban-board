@@ -173,7 +173,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
             placeholder={t("text_value_placeholder")}
           />
         )}
@@ -185,7 +185,7 @@ export function TaskCreateModal({
               updateCustomField(section, field.id, "value", e.target.value)
             }
             rows={3}
-            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
             placeholder={t("textarea_placeholder")}
           />
         )}
@@ -197,7 +197,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
             placeholder="0"
           />
         )}
@@ -209,7 +209,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
           />
         )}
 
@@ -316,16 +316,17 @@ export function TaskCreateModal({
         draggable={false}
       >
         <div className="lable-bg">
-          <div className="task-modal-header sticky top-3 z-10 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+          <div className=" sticky top-3 z-10 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
             <h3 className="text-lg font-semibold text-gray-900">
               {t("modal_title", { column_name: column.name })}
             </h3>
             <button
               onClick={onClose}
-              className="task-modal-close btn-danger"
+              // className="task-modal-close btn-danger"
+              className="btn-danger"
               type="button"
             >
-              <XMarkIcon className="w-5 h-5" />
+              <XMarkIcon className="w-5 h-5 " />
             </button>
           </div>
         </div>
@@ -333,7 +334,7 @@ export function TaskCreateModal({
         <div className="overflow-y-auto max-h-[80vh]">
           <form onSubmit={handleTaskSubmit} className="p-6 space-y-5">
             {/* Переключатели Extended полей */}
-            <div className="bg-[#F5F8FD] rounded-xl p-4 border global-modal-common-input">
+            <div className="bg-[#FCFCFC] rounded-xl p-4 border-gray-100 border-[1.5px]">
               <h4 className="text-xs font-semibold text-gray-600 mb-3 uppercase">
                 {t("additional_fields_title")}
               </h4>
@@ -362,7 +363,7 @@ export function TaskCreateModal({
               </div>
             </div>
             {/* BASIC: Основная информация */}
-            <div className="space-y-4 bg-[#F5F8FD] rounded-xl p-5 border global-modal-common-input">
+            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
                   {t("basic_info_title")}
@@ -375,14 +376,14 @@ export function TaskCreateModal({
                         showAddFieldMenu === "basic" ? null : "basic"
                       )
                     }
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border global-modal-common-input"
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border-gray-100 border-[1.5px]"
                   >
                     <PlusIcon className="w-3 h-3" />
                     {t("add_field_button")}
                   </button>
 
                   {showAddFieldMenu === "basic" && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border global-modal-common-input py-2 z-20">
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border-gray-100 border-[1.5px] py-2 z-20">
                       {FIELD_TYPES.map(type => {
                         const Icon = type.icon;
                         return (
@@ -390,7 +391,7 @@ export function TaskCreateModal({
                             key={type.value}
                             type="button"
                             onClick={() => addCustomField("basic", type.value)}
-                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#F5F8FD] flex items-center gap-2"
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#FCFCFC] flex items-center gap-2"
                           >
                             <Icon className="w-4 h-4 text-gray-400" />
                             {t(`field_types.${type.label}`)}
@@ -410,7 +411,7 @@ export function TaskCreateModal({
                   type="text"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
-                  className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                  className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                   placeholder={t("task_title_placeholder")}
                   required
                 />
@@ -424,7 +425,7 @@ export function TaskCreateModal({
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   rows={4}
-                  className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
+                  className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
                   placeholder={t("description_placeholder")}
                 />
               </div>
@@ -460,7 +461,7 @@ export function TaskCreateModal({
               )}
             </div>
             {/* EXTENDED: Расширенные параметры */}
-            <div className="space-y-4 bg-[#F5F8FD] rounded-xl p-5 border global-modal-common-input">
+            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
                   {t("extended_params_title")}
@@ -473,14 +474,14 @@ export function TaskCreateModal({
                         showAddFieldMenu === "extended" ? null : "extended"
                       )
                     }
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border global-modal-common-input"
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border-gray-100 border-[1.5px]"
                   >
                     <PlusIcon className="w-3 h-3" />
                     {t("add_field_button")}
                   </button>
 
                   {showAddFieldMenu === "extended" && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border global-modal-common-input py-2 z-20">
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border-gray-100 border-[1.5px] py-2 z-20">
                       {FIELD_TYPES.map(type => {
                         const Icon = type.icon;
                         return (
@@ -490,7 +491,7 @@ export function TaskCreateModal({
                             onClick={() =>
                               addCustomField("extended", type.value)
                             }
-                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#F5F8FD] flex items-center gap-2"
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#FCFCFC] flex items-center gap-2"
                           >
                             <Icon className="w-4 h-4 text-gray-400" />
                             {t(`field_types.${type.label}`)}
@@ -514,7 +515,7 @@ export function TaskCreateModal({
                       onChange={e =>
                         setPriority(e.target.value as TaskPriority)
                       }
-                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                     >
                       <option value={TaskPriority.LOW}>
                         {getPriorityLabel(TaskPriority.LOW)}
@@ -541,7 +542,7 @@ export function TaskCreateModal({
                     <select
                       value={assigneeId}
                       onChange={e => setAssigneeId(e.target.value)}
-                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                     >
                       <option value="">{t("not_assigned")}</option>
                       {users.map(user => (
@@ -563,7 +564,7 @@ export function TaskCreateModal({
                       type="date"
                       value={dueDate}
                       onChange={e => setDueDate(e.target.value)}
-                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                     />
                   </div>
                 )}
@@ -579,7 +580,7 @@ export function TaskCreateModal({
                       min="1"
                       value={estimatedHours}
                       onChange={e => setEstimatedHours(e.target.value)}
-                      className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                       placeholder="8"
                     />
                   </div>
@@ -596,7 +597,7 @@ export function TaskCreateModal({
                     type="text"
                     value={tags}
                     onChange={handleTagsChange}
-                    className="w-full border global-modal-common-input rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                    className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                     placeholder={t("tags_placeholder")}
                   />
                   <p className="text-xs text-gray-500 mt-1.5">
@@ -635,14 +636,14 @@ export function TaskCreateModal({
               )}
             </div>
             {/* STATS: Статистика и метрики */}
-            <div className="bg-[#F5F8FD] rounded-xl p-5 border global-modal-common-input">
+            <div className="bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
               <h4 className="flex items-center gap-2 text-xs font-semibold text-gray-700 uppercase tracking-wide mb-4">
                 <ChartBarIcon className="w-4 h-4" />
                 {t("stats_title")}
               </h4>
 
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-white rounded-lg p-3 border global-modal-common-input">
+                <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px]">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                     <UserIcon className="w-3.5 h-3.5" />
                     {t("executors_label")}
@@ -652,7 +653,7 @@ export function TaskCreateModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border global-modal-common-input">
+                <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px]">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                     <CalendarIcon className="w-3.5 h-3.5" />
                     {t("until_deadline_label")}
@@ -676,7 +677,7 @@ export function TaskCreateModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border global-modal-common-input">
+                <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px]">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                     <ClockIcon className="w-3.5 h-3.5" />
                     {t("estimate_label")}

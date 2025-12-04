@@ -23,6 +23,8 @@ const COLUMN_COLORS = [
   "#ede7f6", // pastel purple
 ];
 
+const DEFAULT_COLUMN_COLOR = "#9eb9d669";
+
 interface KanbanBoardProps {
   board: Board;
   columns: Column[];
@@ -128,8 +130,10 @@ export function KanbanBoard({
     if (!name?.trim()) return;
 
     // Случайный выбор цвета из палитры
-    const color =
-      COLUMN_COLORS[Math.floor(Math.random() * COLUMN_COLORS.length)];
+    // const color =
+    //   COLUMN_COLORS[Math.floor(Math.random() * COLUMN_COLORS.length)];
+
+    const color = DEFAULT_COLUMN_COLOR;
 
     try {
       const response = await fetch(`/api/columns`, {

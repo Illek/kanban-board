@@ -2783,6 +2783,8 @@
 
 /* GLOBAL STYLES */
 
+/* f5f5f7 */
+
 .global-modal-common-input {
   border: 1.5px solid #e5e7eb;
   transition: all 185ms;
@@ -2802,19 +2804,20 @@
 .tabs-btn-active {
   outline: transparent;
   stroke: transparent;
-  border: #3c110b solid 1px;
-  background-color: #3c110b;
+  border: #0b2a3c1f solid 1px;
+  background-color: #bdd2db69;
   border-radius: 8px;
+  color: #05232fdc;
 }
 
 .tabs-btn {
   outline: transparent;
   stroke: transparent;
-  border: #3c110b40 solid 1px;
+  border: #9aa9ae6d solid 1px;
 }
 
 .tabs-btn:hover {
-  border-color: #3c110bb0;
+  border-color: #0b2a3c62;
 }
 
 /* Кнопка для отмены действия */
