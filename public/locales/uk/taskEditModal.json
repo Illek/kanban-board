@@ -54,5 +54,7 @@
   "delete_task_button": "Видалити завдання",
   "cancel_button": "Скасувати",
   "saving_in_progress": "Збереження...",
-  "save_button": "Зберегти"
+  "save_button": "Зберегти",
+  "basic_info_title": "Основна інформація",
+  "extended_params_title": "Розширені параметри"
 }

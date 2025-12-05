@@ -1,4 +1,3 @@
-// src/components/TimeProgressBar.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,7 +6,6 @@ import {
   calculateTimeDifference,
   calculateTimeProgress,
   formatTimeDifference,
-  getProgressColor,
   getDeadlineStatus,
 } from "@/lib/timeUtils";
 import { useTranslation } from "react-i18next";
@@ -15,8 +13,28 @@ import { useTranslation } from "react-i18next";
 interface TimeProgressBarProps {
   createdAt: Date | string;
   dueDate: Date | string;
-  variant?: "compact" | "full"; // compact для карточек, full для модалки
+  variant?: "compact" | "full";
   showLabel?: boolean;
+}
+
+// Функция для получения цвета из прогресса (используем hex цвета)
+function getProgressBarColor(progress: number): string {
+  const p = Math.round(progress);
+  if (p >= 80) return "#ef4444"; // red-500
+  if (p >= 60) return "#f97316"; // orange-500
+  if (p >= 40) return "#eab308"; // yellow-500
+  if (p >= 20) return "#4ade80"; // green-400
+  return "#16a34a"; // green-600
+}
+
+// Функция для получения цвета текста
+function getTextColor(progress: number): string {
+  const p = Math.round(progress);
+  if (p >= 80) return "#dc2626"; // red-600
+  if (p >= 60) return "#ea580c"; // orange-600
+  if (p >= 40) return "#ca8a04"; // yellow-600
+  if (p >= 20) return "#16a34a"; // green-600
+  return "#15803d"; // green-700
 }
 
 export function TimeProgressBar({
@@ -34,7 +52,6 @@ export function TimeProgressBar({
     progress: 0,
   });
 
-  // Обновляем данные каждую минуту
   useEffect(() => {
     const updateTime = () => {
       const created = new Date(createdAt);
@@ -52,12 +69,13 @@ export function TimeProgressBar({
     };
 
     updateTime();
-    const interval = setInterval(updateTime, 60000); // Обновляем каждую минуту
+    const interval = setInterval(updateTime, 60000);
 
     return () => clearInterval(interval);
   }, [createdAt, dueDate, variant]);
 
-  const colors = getProgressColor(progress);
+  const progressBarColor = getProgressBarColor(progress);
+  const textColor = getTextColor(progress);
 
   // Компактный вариант для карточек
   if (variant === "compact") {
@@ -68,14 +86,17 @@ export function TimeProgressBar({
             <ClockIcon className="w-3 h-3" />
             {timeRemaining}
           </span>
-          <span className={`font-medium ${colors.text}`}>
+          <span className="font-medium" style={{ color: textColor }}>
             {Math.round(progress)}%
           </span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${colors.bg}`}
-            style={{ width: `${Math.min(100, progress)}%` }}
+            className="h-full rounded-full transition-all duration-500"
+            style={{
+              width: `${Math.min(100, progress)}%`,
+              backgroundColor: progressBarColor,
+            }}
           />
         </div>
       </div>
@@ -102,14 +123,17 @@ export function TimeProgressBar({
       <div className="mb-2">
         <div className="flex items-center justify-between text-sm mb-1">
           <span className="text-gray-700">{timeRemaining}</span>
-          <span className={`font-bold ${colors.text}`}>
+          <span className="font-bold" style={{ color: textColor }}>
             {Math.round(progress)}%
           </span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${colors.bg}`}
-            style={{ width: `${Math.min(100, progress)}%` }}
+            className="h-full rounded-full transition-all duration-500"
+            style={{
+              width: `${Math.min(100, progress)}%`,
+              backgroundColor: progressBarColor,
+            }}
           />
         </div>
       </div>

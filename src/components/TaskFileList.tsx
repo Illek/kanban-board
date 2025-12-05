@@ -92,7 +92,7 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
           <div
             key={material.id}
             onClick={() => handleFileClick(material)}
-            className="flex items-center justify-between p-3 bg-[#E3F8D5] rounded-lg border border-gray-200 hover:bg-[#D5F4C0] cursor-pointer transition-colors group"
+            className="flex items-center justify-between p-3 bg-gray-100 rounded-lg border border-gray-200 hover:bg-gray-200 cursor-pointer transition-colors group"
           >
             <div className="flex items-center space-x-3 flex-1 min-w-0">
               {getFileIcon(material)}
@@ -117,7 +117,7 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
                 <button
                   type="button"
                   onClick={e => handleDelete(e, material.id)}
-                  className="p-1 text-gray-400 hover:text-red-600 transition-colors opacity-0 group-hover:opacity-100"
+                  className="p-1 text-gray-500 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
                   title={t("delete_file_tooltip")}
                 >
                   <TrashIcon className="w-4 h-4" />

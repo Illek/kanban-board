@@ -54,5 +54,7 @@
   "delete_task_button": "Delete task",
   "cancel_button": "Cancel",
   "saving_in_progress": "Saving...",
-  "save_button": "Save"
+  "save_button": "Save",
+  "basic_info_title": "Basic Information",
+  "extended_params_title": "Extended Parameters"
 }

@@ -13,6 +13,9 @@ import {
   DocumentTextIcon,
   HashtagIcon,
   PlusIcon,
+  PencilIcon,
+  ChartBarIcon,
+  CheckIcon,
 } from "@heroicons/react/24/outline";
 import { RichTextEditor } from "./RichTextEditor";
 import { toast } from "react-hot-toast";
@@ -228,14 +231,14 @@ export function TaskEditModal({
       <div key={field.id} className="space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 flex-1">
-            <FieldIcon className="w-4 h-4 text-gray-400" />
+            <FieldIcon className="w-3.5 h-3.5 text-gray-400" />
             <input
               type="text"
               value={field.label}
               onChange={e =>
                 updateCustomField(field.id, "label", e.target.value)
               }
-              className="flex-1 text-sm font-medium text-gray-700 bg-transparent border-b border-dashed border-gray-300 focus:border-blue-500 focus:outline-none px-1"
+              className="flex-1 text-xs font-medium text-gray-700 bg-transparent border-b border-dashed border-gray-300 focus:border-gray-600 focus:outline-none px-1"
               placeholder={t("field_name_placeholder")}
             />
           </div>
@@ -244,7 +247,7 @@ export function TaskEditModal({
             className="p-1 text-gray-400 hover:text-red-500 transition-colors"
             type="button"
           >
-            <XMarkIcon className="w-4 h-4" />
+            <XMarkIcon className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -253,7 +256,7 @@ export function TaskEditModal({
             type="text"
             value={field.value}
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
-            className="task-form-input"
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
             placeholder={t("enter_value_placeholder")}
           />
         )}
@@ -263,7 +266,7 @@ export function TaskEditModal({
             value={field.value as string}
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
             rows={3}
-            className="task-form-textarea"
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none resize-none"
             placeholder={t("enter_text_placeholder")}
           />
         )}
@@ -273,7 +276,7 @@ export function TaskEditModal({
             type="number"
             value={field.value}
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
-            className="task-form-input"
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
             placeholder="0"
           />
         )}
@@ -283,7 +286,7 @@ export function TaskEditModal({
             type="date"
             value={field.value as string}
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
-            className="task-form-input"
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
           />
         )}
 
@@ -291,7 +294,7 @@ export function TaskEditModal({
           <select
             value={field.value as string}
             onChange={e => updateCustomField(field.id, "value", e.target.value)}
-            className="task-form-select"
+            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
           >
             <option value="">{t("not_assigned")}</option>
             {users.map(user => (
@@ -312,9 +315,9 @@ export function TaskEditModal({
                 className="p-1 transition-colors"
               >
                 <StarIcon
-                  className={`w-6 h-6 ${
+                  className={`w-5 h-5 ${
                     star <= (field.value as number)
-                      ? "fill-yellow-400 text-yellow-400"
+                      ? "fill-amber-400 text-amber-400"
                       : "text-gray-300"
                   }`}
                 />
@@ -414,10 +417,12 @@ export function TaskEditModal({
 
   if (loading) {
     return (
-      <div className="task-modal-backdrop">
-        <div className="task-modal-card task-modal-loading">
-          <div className="task-modal-spinner"></div>
-          <p className="task-modal-loading-text">{t("loading")}</p>
+      <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
+          <div className="flex flex-col items-center space-y-4">
+            <div className="w-10 h-10 border-3 border-gray-800 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-gray-600 text-sm">{t("loading")}</p>
+          </div>
         </div>
       </div>
     );
@@ -448,35 +453,70 @@ export function TaskEditModal({
     }
   };
 
+  const getPriorityColor = (priority: TaskPriority) => {
+    switch (priority) {
+      case TaskPriority.URGENT:
+        return "text-red-700 bg-red-50 border-red-200";
+      case TaskPriority.HIGH:
+        return "text-orange-700 bg-orange-50 border-orange-200";
+      case TaskPriority.MEDIUM:
+        return "text-amber-700 bg-amber-50 border-amber-200";
+      case TaskPriority.LOW:
+        return "text-emerald-700 bg-emerald-50 border-emerald-200";
+      default:
+        return "text-gray-700 bg-[#FCFCFC] border-gray-200";
+    }
+  };
+
+  const daysUntilDeadline = task?.dueDate
+    ? Math.ceil(
+        (new Date(task.dueDate).getTime() - new Date().getTime()) /
+          (1000 * 60 * 60 * 24)
+      )
+    : null;
+
   return (
-    <div className="task-modal-backdrop" role="dialog" aria-modal="true">
-      <div className="task-modal-card">
+    <div
+      className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+      draggable={false}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh]"
+        draggable={false}
+      >
         {/* Шапка */}
-        <div className="task-modal-header">
-          <h3 className="task-modal-title">{t("edit_task_title")}</h3>
-          <button
-            aria-label={t("close_aria_label")}
-            onClick={onClose}
-            className="task-modal-close btn-danger"
-          >
-            <XMarkIcon className="task-icon" />
-          </button>
+        <div className="lable-bg">
+          <div className="sticky top-3 z-10 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+            <h3 className="text-lg font-semibold text-gray-900">
+              {t("edit_task_title")}
+            </h3>
+            <button
+              aria-label={t("close_aria_label")}
+              onClick={onClose}
+              className="btn-danger p-2 text-gray-400 hover:text-white-600 hover:bg-[#FCFCFC] rounded-xl transition-colors"
+            >
+              <XMarkIcon className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Контент */}
-        <div className="task-modal-content">
-          <form onSubmit={handleSave} className="task-form">
+        <div className="overflow-y-auto max-h-[80vh]">
+          <form onSubmit={handleSave} className="p-6 space-y-5">
             {/* Основная информация */}
-            <div className="task-form-section">
-              <div className="task-form-group">
-                <label className="task-form-label">
-                  <span className="task-form-label-text">
-                    {t("task_title_label")}
-                  </span>
-                  <span className="task-form-required">*</span>
+            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
+              <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
+                {t("basic_info_title")}
+              </h4>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                  {t("task_title_label")} *
                 </label>
                 <input
-                  className="task-form-input"
+                  className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   required
@@ -485,11 +525,9 @@ export function TaskEditModal({
                 />
               </div>
 
-              <div className="task-form-group">
-                <label className="task-form-label">
-                  <span className="task-form-label-text">
-                    {t("description_label")}
-                  </span>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                  {t("description_label")}
                 </label>
                 <RichTextEditor
                   value={description}
@@ -501,9 +539,15 @@ export function TaskEditModal({
             </div>
 
             {/* ===== Файлы ===== */}
-            <div className="mt-4">
-              <label className="text-sm font-medium">{t("files_label")}</label>
-              <div className="mt-2 flex items-center gap-2">
+            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
+              <div className="flex items-center gap-2 mb-3">
+                <DocumentTextIcon className="w-5 h-5 text-gray-700" />
+                <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                  {t("files_label")}
+                </h4>
+              </div>
+
+              <div className="flex items-center gap-2">
                 <FileUpload
                   taskId={task.id}
                   currentUserId={currentUser?.id}
@@ -512,7 +556,8 @@ export function TaskEditModal({
                   }}
                 />
               </div>
-              <div className="mt-2">
+
+              <div className="max-h-[260px] overflow-y-auto">
                 <TaskMaterials
                   taskId={task.id}
                   currentUserId={currentUser?.id}
@@ -522,17 +567,50 @@ export function TaskEditModal({
             </div>
 
             {/* Параметры задачи */}
-            <div className="task-form-section">
-              <div className="task-form-grid">
-                <div className="task-form-group">
-                  <label className="task-form-label">
-                    <FlagIcon className="task-form-icon" />
-                    <span className="task-form-label-text">
-                      {t("priority_label")}
-                    </span>
+            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                  {t("extended_params_title")}
+                </h4>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddFieldMenu(!showAddFieldMenu)}
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border-gray-100 border-[1.5px]"
+                  >
+                    <PlusIcon className="w-3 h-3" />
+                    {t("add_field_button")}
+                  </button>
+
+                  {showAddFieldMenu && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border-gray-100 border-[1.5px] py-2 z-20">
+                      {FIELD_TYPES.map(type => {
+                        const Icon = type.icon;
+                        return (
+                          <button
+                            key={type.value}
+                            type="button"
+                            onClick={() => addCustomField(type.value)}
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#FCFCFC] flex items-center gap-2"
+                          >
+                            <Icon className="w-4 h-4 text-gray-400" />
+                            {t(type.label)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <FlagIcon className="w-3.5 h-3.5" />
+                    {t("priority_label")}
                   </label>
                   <select
-                    className="task-form-select"
+                    className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
                     value={priority}
                     onChange={e => setPriority(e.target.value as TaskPriority)}
                     disabled={!canEditPriority}
@@ -552,15 +630,13 @@ export function TaskEditModal({
                   </select>
                 </div>
 
-                <div className="task-form-group">
-                  <label className="task-form-label">
-                    <UserIcon className="task-form-icon" />
-                    <span className="task-form-label-text">
-                      {t("assignee_label")}
-                    </span>
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <UserIcon className="w-3.5 h-3.5" />
+                    {t("assignee_label")}
                   </label>
                   <select
-                    className="task-form-select"
+                    className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
                     value={assigneeId}
                     onChange={e => setAssigneeId(e.target.value)}
                     disabled={!canEditAssignee}
@@ -574,15 +650,13 @@ export function TaskEditModal({
                   </select>
                 </div>
 
-                <div className="task-form-group">
-                  <label className="task-form-label">
-                    <CalendarIcon className="task-form-icon" />
-                    <span className="task-form-label-text">
-                      {t("due_date_label")}
-                    </span>
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <CalendarIcon className="w-3.5 h-3.5" />
+                    {t("due_date_label")}
                   </label>
                   <input
-                    className="task-form-input"
+                    className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
                     type="date"
                     value={dueDate}
                     onChange={e => setDueDate(e.target.value)}
@@ -590,15 +664,13 @@ export function TaskEditModal({
                   />
                 </div>
 
-                <div className="task-form-group">
-                  <label className="task-form-label">
-                    <ClockIcon className="task-form-icon" />
-                    <span className="task-form-label-text">
-                      {t("estimated_hours_label")}
-                    </span>
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <ClockIcon className="w-3.5 h-3.5" />
+                    {t("estimated_hours_label")}
                   </label>
                   <input
-                    className="task-form-input"
+                    className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
                     type="number"
                     min="0"
                     step="0.5"
@@ -610,30 +682,26 @@ export function TaskEditModal({
                 </div>
               </div>
 
-              <div className="task-form-group">
-                <label className="task-form-label">
-                  <TagIcon className="task-form-icon" />
-                  <span className="task-form-label-text">
-                    {t("tags_label")}
-                  </span>
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                  <TagIcon className="w-3.5 h-3.5" />
+                  {t("tags_label")}
                 </label>
                 <input
-                  className="task-form-input"
+                  className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
                   value={tagsInput}
                   onChange={handleTagsChange}
                   placeholder={t("tags_placeholder")}
                   disabled={!canEditTags}
                 />
-                <p className="task-form-hint">{t("tags_hint")}</p>
+                <p className="text-xs text-gray-500 mt-1.5">{t("tags_hint")}</p>
               </div>
 
               {/* Сложность */}
-              <div className="task-form-group">
-                <label className="task-form-label">
-                  <StarIcon className="task-form-icon" />
-                  <span className="task-form-label-text">
-                    {t("complexity_label")}
-                  </span>
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2 uppercase">
+                  <StarIcon className="w-3.5 h-3.5" />
+                  {t("complexity_label")}
                 </label>
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map(star => (
@@ -645,10 +713,10 @@ export function TaskEditModal({
                       disabled={!canEditTitle}
                     >
                       <StarIcon
-                        className={`w-8 h-8 ${
+                        className={`w-6 h-6 ${
                           star <= complexity
-                            ? "fill-yellow-400 text-yellow-400"
-                            : "text-gray-300 hover:text-yellow-200"
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-gray-300 hover:text-amber-200"
                         }`}
                       />
                     </button>
@@ -657,162 +725,123 @@ export function TaskEditModal({
               </div>
 
               {/* Прогресс времени - только для просмотра */}
-              {task?.dueDate && task?.createdAt && (
-                <div className="task-form-group">
-                  <label className="task-form-label">
-                    <ClockIcon className="task-form-icon" />
-                    <span className="task-form-label-text">
-                      {t("time_progress_label")}
-                    </span>
-                  </label>
-                  <TimeProgressBar
-                    createdAt={task.createdAt}
-                    dueDate={task.dueDate}
-                    variant="full"
-                    showLabel={true}
-                  />
-                </div>
-              )}
 
               {/* Кастомные поля */}
               {customFields.length > 0 && (
-                <div className="task-form-group">
-                  <label className="task-form-label">
-                    <span className="task-form-label-text">
-                      {t("additional_fields_label")}
-                    </span>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-3 block">
+                    {t("additional_fields_label")}
                   </label>
                   <div className="space-y-3">
                     {customFields.map(field => renderCustomField(field))}
                   </div>
                 </div>
               )}
-
-              {/* Добавление кастомных полей */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowAddFieldMenu(!showAddFieldMenu)}
-                  className="w-full px-3 py-2 border-2 border-dashed border-gray-300 rounded-md text-gray-600 hover:border-blue-400 hover:text-blue-600 transition-colors flex items-center justify-center gap-2"
-                >
-                  <PlusIcon className="w-4 h-4" />
-                  <span className="text-sm">{t("add_field_button")}</span>
-                </button>
-
-                {showAddFieldMenu && (
-                  <div className="absolute left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-20">
-                    {FIELD_TYPES.map(type => {
-                      const Icon = type.icon;
-                      return (
-                        <button
-                          key={type.value}
-                          type="button"
-                          onClick={() => addCustomField(type.value)}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                        >
-                          <Icon className="w-4 h-4 text-gray-400" />
-                          {t(type.label)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* Информация о задаче */}
-            <div className="task-meta-section">
-              <h4 className="task-meta-title">
-                <ClockIcon className="task-meta-title-icon" />
-                {t("task_history_title")}
-              </h4>
-              <dl className="task-meta-list">
-                <div className="task-meta-pair">
-                  <dt className="task-meta-label">
-                    <UserIcon className="task-meta-inline-icon" />
-                    {t("created_by_label")}
-                  </dt>
-                  <dd className="task-meta-value">
-                    {creatorName}
-                    {creatorRole && (
-                      <span className="task-meta-role"> ({creatorRole})</span>
-                    )}
-                  </dd>
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              {/* Прогресс-бар (если есть дата дедлайна) */}
+              {task?.dueDate && task?.createdAt && (
+                <div>
+                  <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3 h-full">
+                    <div className="pb-1 flex items-center gap-2 mb-3">
+                      <ChartBarIcon className="w-5 h-5 text-gray-900" />
+                      <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                        {t("time_progress_label")}
+                      </h4>
+                    </div>
+                    <TimeProgressBar
+                      createdAt={task.createdAt}
+                      dueDate={task.dueDate}
+                      variant="full"
+                      showLabel={true}
+                    />
+                  </div>
                 </div>
+              )}
 
-                <div className="task-meta-pair">
-                  <dt className="task-meta-label">
-                    <CalendarIcon className="task-meta-inline-icon" />
-                    {t("creation_date_label")}
-                  </dt>
-                  <dd className="task-meta-value">{createdAt}</dd>
+              {/* История изменений */}
+              <div>
+                <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3">
+                  <div className="pb-1 flex items-center gap-2 mb-3">
+                    <ClockIcon className="w-5 h-5 text-gray-900" />
+                    <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                      {t("task_history_title")}
+                    </h4>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center flex-shrink-0 border border-gray-300">
+                        <UserIcon className="w-5 h-5 text-gray-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900">
+                          {t("last_editor_label")}
+                        </p>
+                        <p className="text-sm text-gray-600 truncate">
+                          {creatorName}
+                        </p>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {task?.createdAt
+                            ? new Date(task.createdAt).toLocaleString()
+                            : "—"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center flex-shrink-0 border border-gray-300">
+                        <PencilIcon className="w-4 h-4 text-gray-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900">
+                          {t("last_modified_label")}
+                        </p>
+                        <p className="text-sm text-gray-600 truncate">
+                          {task?.lastEditor?.name || "—"}
+                        </p>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {task?.updatedAt
+                            ? new Date(task.updatedAt).toLocaleString()
+                            : "—"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-
-                <div className="task-meta-pair">
-                  <dt className="task-meta-label">
-                    <UserIcon className="task-meta-inline-icon" />
-                    {t("last_editor_label")}
-                  </dt>
-                  <dd className="task-meta-value">{lastEditor}</dd>
-                </div>
-
-                <div className="task-meta-pair">
-                  <dt className="task-meta-label">
-                    <ClockIcon className="task-meta-inline-icon" />
-                    {t("last_modified_label")}
-                  </dt>
-                  <dd className="task-meta-value">{updatedAt}</dd>
-                </div>
-              </dl>
+              </div>
             </div>
 
             {/* Кнопки действий */}
-            <div className="task-modal-footer">
+            <div className="flex space-x-3 pt-4 border-t justify-between">
               <button
                 type="button"
                 onClick={handleDelete}
-                className="task-btn task-btn-danger"
+                className="px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors border-red-200 border-[1.5px] disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={saving || isDeleting || !canDelete}
               >
                 {isDeleting
                   ? t("deleting_in_progress")
                   : t("delete_task_button")}
               </button>
-              <div className="flex justify-between items-center gap-4">
+
+              <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="task-btn task-btn-secondary"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-[#FCFCFC] rounded-xl hover:bg-white-100 transition-colors border-gray-100 border-[1.5px] disabled:opacity-50"
                   disabled={saving || isDeleting}
                 >
                   {t("cancel_button")}
                 </button>
                 <button
                   type="submit"
-                  className="task-btn task-btn-primary"
+                  className="px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-xl hover:bg-gray-800 transition-colors flex items-center gap-2 disabled:opacity-50"
                   disabled={saving || isDeleting}
                 >
                   {saving ? (
                     <>
-                      <svg
-                        className="task-btn-spinner"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                       <span>{t("saving_in_progress")}</span>
                     </>
                   ) : (

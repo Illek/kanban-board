@@ -190,25 +190,6 @@ export function calculateTimeProgress(createdAt: Date, dueDate: Date): number {
 }
 
 /**
- * Возвращает цвет для прогресс-бара в зависимости от процента
- */
-export function getProgressColor(progress: number): {
-  bg: string;
-  text: string;
-} {
-  if (progress >= 100) {
-    return { bg: "bg-red-500", text: "text-red-600" };
-  }
-  if (progress >= 80) {
-    return { bg: "bg-orange-500", text: "text-orange-600" };
-  }
-  if (progress >= 50) {
-    return { bg: "bg-yellow-500", text: "text-yellow-600" };
-  }
-  return { bg: "bg-green-500", text: "text-green-600" };
-}
-
-/**
  * Вспомогательная функция для правильного склонения существительных
  */
 function pluralize(
@@ -247,6 +228,7 @@ export function getDeadlineStatus(
   progress: number;
 } {
   const progress = calculateTimeProgress(createdAt, dueDate);
+  const p = Math.round(progress);
   const diff = calculateTimeDifference(new Date(), dueDate);
 
   if (diff.isPast) {
@@ -257,7 +239,17 @@ export function getDeadlineStatus(
     };
   }
 
-  if (progress >= 80) {
+  // Красный: 80-100%
+  if (p >= 80) {
+    return {
+      label: "Срочно",
+      color: "text-red-600 bg-red-50",
+      progress,
+    };
+  }
+
+  // Оранжевый: 60-79%
+  if (p >= 60) {
     return {
       label: "Срочно",
       color: "text-orange-600 bg-orange-50",
@@ -265,7 +257,8 @@ export function getDeadlineStatus(
     };
   }
 
-  if (progress >= 50) {
+  // Желтый: 40-59%
+  if (p >= 40) {
     return {
       label: "Скоро",
       color: "text-yellow-600 bg-yellow-50",
@@ -273,6 +266,7 @@ export function getDeadlineStatus(
     };
   }
 
+  // Зеленый: 0-39%
   return {
     label: "В работе",
     color: "text-green-600 bg-green-50",

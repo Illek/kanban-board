@@ -22,8 +22,8 @@
   "board_label": "Дошка",
   "assignee_label": "Виконавець",
   "priority_label": "Пріоритет",
-  "due_date_label": "Термін",
-  "estimate_label": "Оцінка",
+  "due_date_label": "Дедлайн",
+  "estimate_label": "Оцінка часу",
   "hours_short": "год",
   "complexity_label": "Складність",
   "progress_title": "Прогрес",
@@ -35,5 +35,9 @@
   "change_history_title": "Історія змін",
   "created_by": "Створив",
   "updated_by": "Оновлено",
-  "task_information": "Інформація завдання"
+  "task_information": "Інформація завдання",
+  "no_tags_placeholder": "Теги відсутні",
+  "expand_description": "Розгорнути опис",
+  "collapse_description": "Згорнути опис",
+  "description_collapsed": "Опис згорнуто"
 }

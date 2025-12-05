@@ -23,7 +23,7 @@
   "assignee_label": "Исполнитель",
   "priority_label": "Приоритет",
   "due_date_label": "Дедлайн",
-  "estimate_label": "Оценка",
+  "estimate_label": "Оценка времени",
   "hours_short": "ч",
   "complexity_label": "Сложность",
   "progress_title": "Прогресс",
@@ -35,5 +35,9 @@
   "change_history_title": "История изменений",
   "created_by": "Создал",
   "updated_by": "Обновлено",
-  "task_information": "Информация задачи"
+  "task_information": "Информация задачи",
+  "no_tags_placeholder": "Теги отсутствуют",
+  "expand_description": "Развернуть описание",
+  "collapse_description": "Свернуть описание",
+  "description_collapsed": "Описание свернуто"
 }

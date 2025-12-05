@@ -60,7 +60,9 @@ export function TaskMaterials({
 
   if (loading) return <div className="text-sm py-2">{t("loading_files")}</div>;
   if (!materials.length)
-    return <div className="text-sm py-2">{t("no_files")}</div>;
+    return (
+      <div className="text-gray-500 text-sm italic p-2">{t("no_files")}</div>
+    );
 
   return (
     <div className="space-y-4">

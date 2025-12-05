@@ -35,5 +35,9 @@
   "change_history_title": "Change History",
   "created_by": "Created by",
   "updated_by": "Updated",
-  "task_information": "Task information"
+  "task_information": "Task information",
+  "no_tags_placeholder": "No tags",
+  "expand_description": "Expand description",
+  "collapse_description": "Collapse description",
+  "description_collapsed": "Description collapsed"
 }

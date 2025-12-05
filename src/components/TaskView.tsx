@@ -14,6 +14,7 @@ import {
   DocumentTextIcon,
   StarIcon,
   ChartBarIcon,
+  ChevronDownIcon,
 } from "@heroicons/react/24/outline";
 import { TimeProgressBar } from "./TimeProgressBar";
 import { TaskMaterials } from "./TaskMaterials";
@@ -134,6 +135,7 @@ export function TaskView({
   const [task, setTask] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [isDescriptionCollapsed, setIsDescriptionCollapsed] = useState(false);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -241,7 +243,7 @@ export function TaskView({
       case TaskPriority.LOW:
         return "text-emerald-700 bg-emerald-50 border-emerald-200";
       default:
-        return "text-gray-700 bg-[#F5F8FD] border-gray-200";
+        return "text-gray-700 bg-[#FCFCFC] border-gray-200";
     }
   };
 
@@ -284,6 +286,8 @@ export function TaskView({
       )
     : null;
 
+  const hasDescription = task.description && task.description.trim() !== "";
+
   return (
     <div
       className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4"
@@ -294,7 +298,7 @@ export function TaskView({
         draggable={false}
       >
         {/* Заголовок */}
-        <div className="task-modal-header flex justify-between items-center px-6 py-4 border-b border-gray-200 flex-shrink-0">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <h2 className="text-2xl font-bold text-gray-900 truncate">
               {task.title}
@@ -311,14 +315,14 @@ export function TaskView({
           <div className="flex items-center gap-2 flex-shrink-0 ml-4">
             <button
               onClick={onEdit}
-              className="px-4 py-2 flex items-center gap-2 text-sm font-medium text-gray-700 bg-[#F5F8FD] rounded-xl hover:bg-white-100 transition-colors border border-gray-200"
+              className="px-4 py-2 flex items-center gap-2 text-sm font-medium text-gray-700 bg-[#FCFCFC] rounded-xl hover:bg-white-100 transition-colors border-gray-100 border-[1.5px]"
             >
               <PencilIcon className="w-4 h-4" />
               <span>{t("edit_button")}</span>
             </button>
             <button
               onClick={onClose}
-              className="task-modal-close btn-danger p-2 text-gray-400 hover:text-white-600 hover:bg-[#F5F8FD] rounded-xl transition-colors"
+              className="btn-danger p-2 text-gray-400 hover:text-white-600 hover:bg-[#FCFCFC] rounded-xl transition-colors"
             >
               <XMarkIcon className="w-5 h-5" />
             </button>
@@ -328,87 +332,137 @@ export function TaskView({
         {/* Основной контент */}
         <div className="flex-1 overflow-hidden flex">
           {/* Левая часть - контент */}
-          <div className="flex-1 overflow-y-auto p-6 pr-4 ">
+          <div className="flex-1 overflow-y-auto p-6 pr-4">
             {/* Описание */}
             <div className="mb-4">
-              <div className="bg-[#F5F8FD] rounded-xl border border-gray-200 p-3 min-h-[400px]">
-                <div className="pb-1 border-b-2 border-gray-200 flex items-center gap-2 mb-3">
-                  <DocumentTextIcon className="w-5 h-5 text-gray-600" />
-                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
-                    {t("description_title")}
-                  </h3>
+              <div
+                className={`
+                bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3
+                ${
+                  hasDescription
+                    ? isDescriptionCollapsed
+                      ? "h-auto"
+                      : "max-h-[800px]"
+                    : "min-h-[100px]"
+                }
+                ${
+                  hasDescription && !isDescriptionCollapsed
+                    ? "overflow-y-auto"
+                    : "overflow-hidden"
+                }
+              `}
+              >
+                <div className="pb-1 flex items-center gap-2 mb-3">
+                  <button
+                    onClick={() =>
+                      setIsDescriptionCollapsed(!isDescriptionCollapsed)
+                    }
+                    className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                    title={
+                      isDescriptionCollapsed
+                        ? t("expand_description")
+                        : t("collapse_description")
+                    }
+                  >
+                    <DocumentTextIcon className="w-5 h-5 text-gray-700" />
+                    <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                      {t("description_title")}
+                    </h3>
+                    <ChevronDownIcon
+                      className={`w-4 h-4 text-gray-600 transition-transform duration-200 ${
+                        isDescriptionCollapsed ? "rotate-0" : "rotate-180"
+                      }`}
+                    />
+                  </button>
                 </div>
-                <DisplayRichText
-                  content={task.description || t("no_description")}
-                />
+
+                {!hasDescription ? (
+                  <p className="text-gray-500 text-sm italic p-2">
+                    {t("no_description")}
+                  </p>
+                ) : !isDescriptionCollapsed ? (
+                  <DisplayRichText content={task.description} />
+                ) : (
+                  <p className="text-gray-500 text-sm italic p-2">
+                    {t("description_collapsed")}
+                  </p>
+                )}
               </div>
             </div>
 
             {/* Файлы и Теги в одном ряду */}
             <div className="grid grid-cols-3 gap-4 mb-6">
-              {/* Файлы - 3/4 ширины */}
+              {/* Файлы - 2/3 ширины */}
               <div className="col-span-2">
-                <div className="bg-[#F5F8FD] rounded-xl border border-gray-200 p-3">
-                  <div className="pb-1 border-b-2 border-gray-200 flex items-center gap-2 mb-3">
-                    <DocumentTextIcon className="w-5 h-5 text-gray-600" />
+                <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3 h-full">
+                  <div className="flex items-center gap-2 mb-3">
+                    <DocumentTextIcon className="w-5 h-5 text-gray-700" />
                     <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
                       {t("files_title")}
                     </h4>
                   </div>
-                  <TaskMaterials
-                    taskId={task.id}
-                    currentUserId={currentUserId?.id}
-                  />
+                  <div className="max-h-[260px] overflow-y-auto">
+                    <TaskMaterials
+                      taskId={task.id}
+                      currentUserId={currentUserId?.id}
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Теги - 1/4 ширины */}
-              {taskTags.length > 0 && (
-                <div className="col-span-1">
-                  <div className="bg-[#F5F8FD] rounded-xl border border-gray-200 p-3">
-                    <div className="pb-1 border-b-2 border-gray-200 flex items-center gap-2 mb-3">
-                      <TagIcon className="w-5 h-5 text-gray-600" />
-                      <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
-                        {t("tags_title")}
-                      </h4>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {taskTags.map(tag => (
-                        <span
-                          key={tag}
-                          className="px-3 py-1.5 bg-white text-gray-700 text-sm font-medium rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
+              {/* Теги - 1/3 ширины */}
+              <div className="col-span-1">
+                <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3 h-full">
+                  <div className="pb-1 flex items-center gap-2 mb-3">
+                    <TagIcon className="w-5 h-5 text-gray-900" />
+                    <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                      {t("tags_title")}
+                    </h4>
+                  </div>
+                  <div className="max-h-[260px] overflow-y-auto">
+                    {taskTags.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {taskTags.map(tag => (
+                          <span
+                            key={tag}
+                            className="px-2 py-1 bg-gray-200 text-gray-700 text-sm font-medium rounded-md border-gray-100 border-[1.5px] hover:border-gray-300 transition-colors"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-gray-500 text-sm italic p-2">
+                        {t("no_tags_placeholder")}
+                      </p>
+                    )}
                   </div>
                 </div>
-              )}
+              </div>
             </div>
 
             {/* Информация о задаче и История изменений в одном ряду */}
             <div className="grid grid-cols-2 gap-4 mb-6">
               {/* Информация о задаче */}
               <div>
-                <div className="bg-[#F5F8FD] rounded-xl border border-gray-200 p-3">
-                  <div className="pb-1 border-b-2 border-gray-200 flex items-center gap-2 mb-3">
-                    <FlagIcon className="w-5 h-5 text-gray-600" />
+                <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3">
+                  <div className="pb-1 flex items-center gap-2 mb-3">
+                    <FlagIcon className="w-5 h-5 text-gray-900" />
                     <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
                       {t("task_information") || "Информация о задаче"}
                     </h4>
                   </div>
-                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-3 text-sm">
-                    <div className="text-gray-600 text-base font-bold">
+                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-1.5 text-sm">
+                    <div className="text-gray-600 text-base font-semibold">
                       {t("assignee_label")}:
                     </div>
-                    <div className="text-gray-900 font-medium ">
-                      <span className="inline-flex px-2.5 py-1  rounded-lg border border-gray-300">
+                    <div className="text-gray-900 font-medium">
+                      <span className="inline-flex px-2.5 py-1 rounded-lg border border-gray-300">
                         {assignee ? assignee.name : t("not_assigned")}
                       </span>
                     </div>
 
-                    <div className="text-gray-600 text-base font-bold ">
+                    <div className="text-gray-600 text-base font-bold">
                       {t("priority_label")}:
                     </div>
                     <div>
@@ -431,7 +485,7 @@ export function TaskView({
                           : "text-gray-900"
                       }`}
                     >
-                      <span className="inline-flex px-2.5 py-1  rounded-lg border border-gray-300">
+                      <span className="inline-flex px-2.5 py-1 rounded-lg border border-gray-300">
                         {task.dueDate
                           ? new Date(task.dueDate).toLocaleDateString()
                           : "—"}
@@ -442,7 +496,7 @@ export function TaskView({
                       {t("estimate_label")}:
                     </div>
                     <div className="text-gray-900 font-medium">
-                      <span className="nline-flex px-2.5 py-1  rounded-lg border border-gray-300">
+                      <span className="inline-flex px-2.5 py-1 rounded-lg border border-gray-300">
                         {task.estimatedHours
                           ? `${task.estimatedHours} ${t("hours_short")}`
                           : "—"}
@@ -459,9 +513,9 @@ export function TaskView({
 
               {/* История изменений */}
               <div>
-                <div className="bg-[#F5F8FD] rounded-xl border border-gray-200 p-3">
-                  <div className="pb-1 border-b-2 border-gray-200 flex items-center gap-2 mb-3">
-                    <ClockIcon className="w-5 h-5 text-gray-600" />
+                <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3">
+                  <div className="pb-1 flex items-center gap-2 mb-3">
+                    <ClockIcon className="w-5 h-5 text-gray-900" />
                     <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
                       {t("change_history_title")}
                     </h4>
@@ -511,9 +565,9 @@ export function TaskView({
             {/* Прогресс */}
             {task.dueDate && task.createdAt && (
               <div className="mb-4">
-                <div className="bg-[#F5F8FD] rounded-xl border border-gray-200 p-3 ">
-                  <div className="flex items-center gap-2 mb-2 pb-1 border-b-2 border-gray-200">
-                    <ChartBarIcon className="w-5 h-5 text-gray-600" />
+                <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-3">
+                  <div className="flex items-center gap-2 mb-2 pb-1 border-gray-100 border-[1.5px]">
+                    <ChartBarIcon className="w-5 h-5 text-gray-900" />
                     <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
                       {t("progress_title")}
                     </h4>
@@ -526,7 +580,7 @@ export function TaskView({
                   />
 
                   <div className="grid grid-cols-2 gap-3 mt-4">
-                    <div className="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                    <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px] text-center">
                       <div className="text-xs text-gray-500 mb-1 font-medium">
                         {t("assignees_count")}
                       </div>
@@ -534,7 +588,7 @@ export function TaskView({
                         {assignee ? 1 : 0}
                       </div>
                     </div>
-                    <div className="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                    <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px] text-center">
                       <div className="text-xs text-gray-500 mb-1 font-medium">
                         {t("days_until_deadline")}
                       </div>
@@ -568,7 +622,7 @@ export function TaskView({
                     {t("custom_fields_title")}
                   </h4>
                 </div>
-                <div className="bg-[#F5F8FD] rounded-xl border border-gray-200 p-5">
+                <div className="bg-[#FCFCFC] rounded-xl border-gray-100 border-[1.5px] p-5">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {customFields.map(field =>
                       renderCustomField(field, users, t)

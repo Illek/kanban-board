@@ -54,5 +54,7 @@
   "delete_task_button": "Удалить задачу",
   "cancel_button": "Отмена",
   "saving_in_progress": "Сохранение...",
-  "save_button": "Сохранить"
+  "save_button": "Сохранить",
+  "basic_info_title": "Основная информация",
+  "extended_params_title": "Расширенные параметры"
 }
