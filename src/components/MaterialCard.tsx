@@ -6,7 +6,6 @@ import {
   LinkIcon,
   DocumentTextIcon,
   TrashIcon,
-  ClipboardDocumentIcon,
   CalendarIcon,
   TagIcon,
   ArrowDownTrayIcon,
@@ -100,8 +99,6 @@ export function MaterialCard({
   const handleContentClick = () => {
     if (material.type === MaterialType.LINK) {
       window.open(material.content, "_blank");
-    } else if (material.type === MaterialType.TEXT) {
-      navigator.clipboard.writeText(material.content);
     } else if (material.type === MaterialType.FILE) {
       const fileName = getFileName();
       if (isImageFile(fileName)) {
@@ -114,11 +111,6 @@ export function MaterialCard({
         window.open(material.content, "_blank");
       }
     }
-  };
-
-  const handleCopyContent = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(material.content);
   };
 
   const handleDownload = (e: React.MouseEvent) => {
@@ -270,20 +262,11 @@ export function MaterialCard({
         </div>
       </div>
 
-      {/* Кнопки действий внизу на всю ширину */}
-      <div className="flex items-center gap-2 mt-3 pt-2 border-t border-gray-600">
-        <button
-          onClick={handleCopyContent}
-          className="flex-1 flex items-center justify-center gap-1 px-2 py-1 bg-gray-600 hover:bg-gray-500 rounded transition-colors text-[10px] text-gray-300 border border-gray-500"
-          title={t("copy_content_title")}
-        >
-          <ClipboardDocumentIcon className="w-3 h-3" />
-          <span>{t("copy_button")}</span>
-        </button>
-
+      {/* Кнопка загрузки внизу на всю ширину */}
+      <div className="flex items-center justify-center gap-2 mt-3 pt-2 border-t border-gray-600">
         <button
           onClick={handleDownload}
-          className="flex-1 flex items-center justify-center gap-1 px-2 py-1 bg-gray-600 hover:bg-gray-500 rounded transition-colors text-[10px] text-gray-300 border border-gray-500"
+          className="w-[33%] flex items-center justify-center gap-1 px-2 py-1 bg-gray-600 hover:bg-gray-500 rounded transition-colors text-[10px] text-gray-300 border border-gray-500"
           title={t("download_material_title")}
         >
           <ArrowDownTrayIcon className="w-3 h-3" />
