@@ -5,6 +5,8 @@ import { ReactNode, useEffect, useState, Suspense } from "react";
 import { PermissionsProvider } from "@/lib/permissionsClient";
 import i18n from "@/lib/i18n";
 import { I18nextProvider } from "react-i18next";
+import { ThemeProvider } from "@/context/ThemeContext";
+
 /**
  * Клиентский провайдер для системы прав доступа
  * Получает userId из localStorage (где хранится currentUser после авторизации)
@@ -86,9 +88,11 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<Loading />}>
       <I18nextProvider i18n={i18n}>
-        <PermissionsProvider userId={mounted ? userId : null}>
-          {children}
-        </PermissionsProvider>
+        <ThemeProvider>
+          <PermissionsProvider userId={mounted ? userId : null}>
+            {children}
+          </PermissionsProvider>
+        </ThemeProvider>
       </I18nextProvider>
     </Suspense>
   );
