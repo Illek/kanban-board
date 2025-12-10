@@ -181,7 +181,7 @@ export function MaterialCard({
   };
 
   return (
-    <div className="relative bg-gray-700 rounded-xl border border-gray-600 hover:border-gray-500 transition-all duration-200 p-3">
+    <div className="relative bg-gray-800 rounded-xl border border-gray-600 hover:border-gray-500 transition-all duration-200 p-3">
       {/* Grid layout: превью слева, контент справа и снизу */}
       <div className="grid grid-cols-[60px_1fr] gap-3">
         {/* Превью в левом верхнем углу */}

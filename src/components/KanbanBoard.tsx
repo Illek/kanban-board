@@ -260,33 +260,13 @@ export function KanbanBoard({
       {/* Заголовок доски с кнопкой удаления */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-bold text-gray-900">{board.name}</h2>
+          <h2 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+            {board.name}
+          </h2>
           {board.description && (
             <p className="text-gray-600 mt-2">{board.description}</p>
           )}
         </div>
-
-        {/* [PERMISSIONS] Кнопка удаления доски - показывается только если есть право
-        <PermissionGate permission={PERMISSIONS.BOARD_DELETE}>
-          <button
-            onClick={handleDeleteBoard}
-            className="btn-danger flex items-center space-x-2"
-            title={t("delete_board_title")}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-            >
-              <path
-                fill="#efefefff"
-                d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
-              />
-            </svg>
-            <span>{t("delete_board_button")}</span>
-          </button>
-        </PermissionGate> */}
       </div>
 
       {/* Канбан колонки */}

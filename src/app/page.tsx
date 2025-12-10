@@ -14,6 +14,7 @@ import { logoutUser } from "@/lib/authHelpers";
 import { PermissionsDebug } from "@/components/PermissionsDebug";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Home() {
   const { t, i18n } = useTranslation("page");
@@ -460,25 +461,29 @@ export default function Home() {
     );
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-700 transition-colors duration-[230ms]">
       {/* ======= Хедер ======= */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header
+        className="bg-white shadow-sm border-b border-gray-200
+      dark:bg-gray-800 dark:border-gray-900 transition-colors duration-[230ms]"
+      >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 transition-colors duration-[230ms]">
                 {t("app_title")}
               </h1>
 
               {/* Обновленная навигация с новыми стилями */}
-              <nav className="flex bg-[#F5F8FD] rounded-xl p-2 border border-gray-200 global-modal-common-input">
+              <ThemeToggle />
+              <nav className="flex bg-[#F5F8FD] rounded-xl p-2 border border-gray-200 global-modal-common-input dark:border-gray-900 dark:bg-gray-700">
                 <div className="flex flex-wrap gap-1">
                   <button
                     onClick={() => setActiveTab("kanban")}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                       activeTab === "kanban"
-                        ? "text-white tabs-btn-active"
-                        : "bg-white text-gray-600 tabs-btn"
+                        ? " tabs-btn-active dark:dark-btn-active"
+                        : " text-gray-600 tabs-btn dark:dark-btn "
                     }`}
                   >
                     <span>{t("kanban_tab")}</span>
@@ -487,8 +492,8 @@ export default function Home() {
                     onClick={() => setActiveTab("materials")}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                       activeTab === "materials"
-                        ? "text-white tabs-btn-active"
-                        : "bg-white text-gray-600 tabs-btn"
+                        ? "dark:dark-btn-active tabs-btn-active"
+                        : " text-gray-600 tabs-btn dark:dark-btn"
                     }`}
                   >
                     <span>{t("materials_tab")}</span>
@@ -502,8 +507,8 @@ export default function Home() {
                       onClick={() => setActiveTab("roles")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                         activeTab === "roles"
-                          ? "text-white tabs-btn-active"
-                          : "bg-white text-gray-600 tabs-btn"
+                          ? "dark:dark-btn-active tabs-btn-active"
+                          : " text-gray-600 tabs-btn dark:dark-btn"
                       }`}
                     >
                       <span>{t("roles_and_permissions_tab")}</span>
@@ -516,8 +521,8 @@ export default function Home() {
                       onClick={() => setActiveTab("users")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                         activeTab === "users"
-                          ? "text-white tabs-btn-active"
-                          : "bg-white text-gray-600 tabs-btn"
+                          ? "dark:dark-btn-active tabs-btn-active"
+                          : " text-gray-600 tabs-btn dark:dark-btn"
                       }`}
                     >
                       <span>{t("users_tab")}</span>
@@ -549,7 +554,7 @@ export default function Home() {
 
               <button
                 onClick={handleLogout}
-                className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+                className="tabs-btn px-4 py-2 text-sm text-gray-900 hover:text-gray-50 hover:border-red-300 hover:bg-red-500 rounded-lg transition-colors dark:text-gray-100 dark:bg-gray-600 dark:hover:bg-red-600 dark:hover:border-red-800"
               >
                 {t("logout")}
               </button>

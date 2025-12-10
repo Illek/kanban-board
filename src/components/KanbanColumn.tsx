@@ -231,12 +231,12 @@ export function KanbanColumn({
                   onChange={handleNameChange}
                   onBlur={handleBlur}
                   onKeyDown={handleKeyDown}
-                  className="font-semibold text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  className="font-semibold text-gray-900 dark:text-gray-100 bg-white border border-gray-300 rounded px-2 py-1 w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
                   autoFocus
                 />
               ) : (
                 <h3
-                  className="font-semibold text-gray-900 truncate cursor-pointer hover:text-blue-600"
+                  className="font-semibold text-gray-900 dark:text-gray-100 truncate cursor-pointer hover:text-blue-600"
                   onDoubleClick={() => {
                     if (has(PERMISSIONS.COLUMN_RENAME)) {
                       handleDoubleClick();
@@ -252,7 +252,7 @@ export function KanbanColumn({
 
             {/* 🔒 Если прав нет — просто отображаем название без интерактива */}
             {!has(PERMISSIONS.COLUMN_RENAME) && !isEditing && (
-              <h3 className="font-semibold text-gray-900 truncate">
+              <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">
                 {column.name}
               </h3>
             )}
@@ -263,7 +263,7 @@ export function KanbanColumn({
             <PermissionGate permission={PERMISSIONS.COLUMN_DELETE}>
               <button
                 onClick={handleDeleteColumn}
-                className="btn-icon text-red-600 hover:text-red-800 transition-all duration-200 "
+                className="btn-icon text-red-600 hover:text-red-800 transition-all duration-200 dark:dark-btn-icon"
                 title={t("delete_column_title")}
               >
                 <svg
@@ -272,10 +272,7 @@ export function KanbanColumn({
                   height="21"
                   viewBox="0 0 24 24"
                 >
-                  <path
-                    fill="#4b5563ff"
-                    d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z"
-                  />
+                  <path d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h4a1 1 0 1 1 0 2h-1.069l-.867 12.142A2 2 0 0 1 17.069 22H6.93a2 2 0 0 1-1.995-1.858L4.07 8H3a1 1 0 0 1 0-2h4V4zm2 2h6V4H9v2zM6.074 8l.857 12H17.07l.857-12H6.074zM10 10a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1z" />
                 </svg>
               </button>
             </PermissionGate>

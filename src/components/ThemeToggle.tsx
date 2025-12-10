@@ -14,14 +14,18 @@ export default function ThemeToggle() {
     }
   };
 
+  const isDark =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark");
+
   return (
     <button
       onClick={toggle}
-      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm
-                 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600
-                 text-gray-900 dark:text-gray-100"
+      className="theme-toggle"
+      role="switch"
+      aria-checked={isDark}
     >
-      Toggle
+      <span className="theme-toggle-circle" />
     </button>
   );
 }

@@ -2,6 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  height: 2rem;
+  width: 3.5rem;
+  align-items: center;
+  border-radius: 9999px;
+  transition: background-color 0.3s ease-in-out;
+  background-color: #111827bb;
+  border: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.dark .theme-toggle {
+  background-color: #d1d5db;
+}
+
+.theme-toggle-circle {
+  display: inline-block;
+  height: 1.5rem;
+  width: 1.5rem;
+  border-radius: 9999px;
+  background-color: white;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  transform: translateX(0.25rem);
+  transition: transform 230ms ease-in-out;
+}
+
+.dark .theme-toggle-circle {
+  transform: translateX(1.75rem);
+  background-color: #111827d6;
+  transition: transform 230ms ease-in-out;
+}
+
 /* COMMON STYLES */
 .ck-editor__editable {
   min-height: 200px; /* увеличивает высоту рабочей области */
@@ -17,7 +53,7 @@
   /* border: solid 2px red; */
   border-radius: 4;
   background: rgb(255, 255, 255);
-  fill: none;
+  fill: #4b5563ff;
 }
 
 /* Стилизация скроллбара для всего проекта */
@@ -2900,4 +2936,54 @@
 .btn-confirm:disabled:hover {
   transform: none;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.dark-tabs {
+  background-color: red;
+}
+
+/* Кастомные классы для темной темы */
+@layer components {
+  .dark-theme {
+    @apply bg-[#474745] text-[#E3E8EB];
+  }
+
+  .dark .dark-tabs {
+    background-color: #236a25;
+  }
+  .dark .dark-btn-active {
+    outline: transparent;
+    stroke: transparent;
+    border: #9b5920 solid 1px;
+    background-color: #774510;
+    border-radius: 8px;
+    color: #ebecf0;
+  }
+
+  .dark .dark-btn {
+    outline: transparent;
+    stroke: transparent;
+    border: #9aa9ae6d solid 1px;
+    background-color: #374151;
+    color: #ebecf0;
+  }
+
+  .dark .dark-btn:hover {
+    border-color: #9aa9aeec;
+  }
+
+  .dark .custom-border {
+    border-color: #889293;
+  }
+
+  .dark .dark-btn-icon {
+    fill: rgb(182, 206, 238);
+    /* background-color: #0ea5e9; */
+    background-color: #111827da;
+  }
+
+  .dark .dark-btn-icon:hover {
+    background-color: hsl(0, 100%, 64%);
+    border: solid 2px rgba(161, 12, 12, 0.342);
+  }
 }
