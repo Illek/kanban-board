@@ -39,6 +39,7 @@
 }
 
 /* COMMON STYLES */
+
 .ck-editor__editable {
   min-height: 200px; /* увеличивает высоту рабочей области */
   max-height: 500px; /* можно ограничить сверху */
@@ -2954,8 +2955,8 @@
   .dark .dark-btn-active {
     outline: transparent;
     stroke: transparent;
-    border: #9b5920 solid 1px;
-    background-color: #774510;
+    border: #9b204b solid 1px;
+    background-color: #771040;
     border-radius: 8px;
     color: #ebecf0;
   }
@@ -2985,5 +2986,9 @@
   .dark .dark-btn-icon:hover {
     background-color: hsl(0, 100%, 64%);
     border: solid 2px rgba(161, 12, 12, 0.342);
+  }
+
+  .dark-shadow {
+    box-shadow: 1 2px 4px 3 #0000000d;
   }
 }

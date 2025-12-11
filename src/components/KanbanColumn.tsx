@@ -277,7 +277,7 @@ export function KanbanColumn({
               </button>
             </PermissionGate>
 
-            <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600 transition-all duration-200">
+            <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600 dark:text-[#b6ceee] dark:bg-[#111827da] transition-all duration-200">
               {tasks.length}
             </span>
           </div>

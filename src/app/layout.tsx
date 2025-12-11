@@ -5,7 +5,6 @@ import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { Providers } from "./providers"; // ✅ Клиентский провайдер
 import ThemeInit from "./ThemeInit";
-import ThemeToggle from "@/components/ThemeToggle";
 
 const inter = Inter({ subsets: ["latin"] });
 

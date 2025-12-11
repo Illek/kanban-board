@@ -465,7 +465,7 @@ export default function Home() {
       {/* ======= Хедер ======= */}
       <header
         className="bg-white shadow-sm border-b border-gray-200
-      dark:bg-gray-800 dark:border-gray-900 transition-colors duration-[230ms]"
+      dark:bg-gray-800 dark:border-gray-900 transition-colors duration-[230ms] dark:dark-shadow"
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
