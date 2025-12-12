@@ -17,5 +17,7 @@
   "delete_column_error": "Ошибка при удалении колонки",
   "delete_board_title": "Удалить доску",
   "delete_board_button": "Удалить доску",
-  "add_column_button": "Добавить колонку"
+  "add_column_button": "Добавить колонку",
+  "no_permission_edit_column": "У вас нет прав для изменения цвета колонки",
+  "column_color_changed_success": "Цвет колонки успешно изменен"
 }

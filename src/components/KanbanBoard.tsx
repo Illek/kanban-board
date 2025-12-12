@@ -8,9 +8,10 @@ import { PermissionGate } from "./PermissionGate";
 import { usePermissionsClient } from "@/lib/permissionsClient";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useTranslation } from "react-i18next";
+import { ColorPicker } from "./ColorPicker";
 
 // Палитра цветов для колонок
-const COLUMN_COLORS = [
+export const COLUMN_COLORS = [
   "#e3f2fd", // soft blue
   "#fff3e0", // soft peach
   "#f3e5f5", // soft lilac
@@ -23,7 +24,7 @@ const COLUMN_COLORS = [
   "#ede7f6", // pastel purple
 ];
 
-const DEFAULT_COLUMN_COLOR = "#9eb9d669";
+export const DEFAULT_COLUMN_COLOR = "#9eb9d669";
 
 interface KanbanBoardProps {
   board: Board;
@@ -37,6 +38,7 @@ interface KanbanBoardProps {
   onColumnCreated?: (column: Column) => void;
   onColumnEdit?: (column: Column) => void;
   onColumnDeleted?: (columnId: string) => void;
+  onColumnColorChange?: (columnId: string, color: string) => void;
   onBoardDeleted?: (boardId: string) => void;
 }
 
@@ -51,6 +53,7 @@ export function KanbanBoard({
   onTaskDelete,
   onColumnCreated,
   onColumnEdit,
+  onColumnColorChange,
   onColumnDeleted,
   onBoardDeleted,
 }: KanbanBoardProps) {
@@ -81,6 +84,46 @@ export function KanbanBoard({
       // Закрываем модалку только после того как мы проинициализировали создание задачи (загрузка файлов будет выполнена в page.tsx)
       setIsCreateModalOpen(false);
       setSelectedColumn(null);
+    }
+  };
+
+  // Функция изменения цвета колонки
+  const handleColorChange = async (columnId: string, color: string) => {
+    if (!currentUser?.id) {
+      alert(t("login_required_edit_column"));
+      return;
+    }
+
+    // Проверка прав на редактирование колонок
+    if (!has(PERMISSIONS.COLUMN_RENAME)) {
+      alert(t("no_permission_edit_column"));
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/columns/${columnId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser.id,
+        },
+        body: JSON.stringify({ color }),
+      });
+
+      const json = await response.json();
+
+      if (response.ok && json.success) {
+        // Вызываем колбэк для обновления UI
+        if (onColumnColorChange) {
+          onColumnColorChange(columnId, color);
+        }
+        alert(t("column_color_changed_success"));
+      } else {
+        alert(json.message || json.error || t("edit_column_error"));
+      }
+    } catch (error) {
+      console.error("Ошибка:", error);
+      alert(t("edit_column_error"));
     }
   };
 
@@ -272,22 +315,24 @@ export function KanbanBoard({
       {/* Канбан колонки */}
       <div className="flex space-x-6 overflow-x-auto pb-6">
         {columns.map(column => (
-          <KanbanColumn
-            key={column.id}
-            column={column}
-            tasks={getTasksForColumn(column.id)}
-            users={users}
-            currentUser={currentUser}
-            onCreateTask={() => handleCreateTask(column.id)}
-            onTaskMove={onTaskMove}
-            onTaskDelete={onTaskDelete}
-            onColumnUpdated={handleColumnEdit}
-            onColumnDeleted={handleColumnDelete}
-            boardName={board.name}
-          />
+          <div key={column.id} className="relative">
+            <KanbanColumn
+              column={column}
+              tasks={getTasksForColumn(column.id)}
+              users={users}
+              currentUser={currentUser}
+              onCreateTask={() => handleCreateTask(column.id)}
+              onTaskMove={onTaskMove}
+              onTaskDelete={onTaskDelete}
+              onColumnUpdated={handleColumnEdit}
+              onColumnColorChange={color => handleColorChange(column.id, color)} // Передаем в колонку
+              onColumnDeleted={handleColumnDelete}
+              boardName={board.name}
+            />
+          </div>
         ))}
 
-        {/* [PERMISSIONS] Кнопка добавления колонки - показывается только если есть права */}
+        {/* Кнопка добавления колонки */}
         <PermissionGate permission={PERMISSIONS.COLUMN_CREATE}>
           <div className="flex-shrink-0 w-80 mt-2">
             <button

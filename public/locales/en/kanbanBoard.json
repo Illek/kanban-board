@@ -17,5 +17,7 @@
   "delete_column_error": "Error deleting column",
   "delete_board_title": "Delete board",
   "delete_board_button": "Delete board",
-  "add_column_button": "Add column"
+  "add_column_button": "Add column",
+  "no_permission_edit_column": "You don't have permission to change column color",
+  "column_color_changed_success": "Column color changed successfully"
 }

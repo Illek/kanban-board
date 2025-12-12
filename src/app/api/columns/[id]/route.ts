@@ -44,23 +44,59 @@ export async function PATCH(
       );
     }
 
-    // 2. Проверяем права в контексте доски (КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ)
-    // Проверка hasPermission(userId, column.boardId, "column.rename")
-    if (!(await hasPermission(userId, column.boardId, "column.rename"))) {
+    const body = await request.json();
+
+    // 2. Определяем тип операции для проверки прав
+    let permissionKey = "column.rename"; // по умолчанию для переименования
+
+    // Если меняется только цвет, проверяем право на редактирование
+    // (можно использовать то же право, что и для переименования, или создать отдельное)
+    if (
+      body.color !== undefined &&
+      (body.name === undefined || body.name === column.name)
+    ) {
+      permissionKey = "column.rename"; // используем то же право для изменения цвета
+    }
+    // Если меняется только имя или и имя и цвет одновременно
+    else if (body.name !== undefined) {
+      permissionKey = "column.rename";
+    }
+
+    // 3. Проверяем права в контексте доски
+    if (!(await hasPermission(userId, column.boardId, permissionKey))) {
       return NextResponse.json(
-        { success: false, error: "Insufficient permissions for renaming" },
+        { success: false, error: "Insufficient permissions" },
         { status: 403 }
       );
     }
 
-    const body = await request.json();
+    // 4. Проверяем, что переданы только допустимые поля
+    const allowedFields = ["name", "color", "position", "status"];
+    const updateData: any = {};
+
+    for (const [key, value] of Object.entries(body)) {
+      if (allowedFields.includes(key)) {
+        updateData[key] = value;
+      }
+    }
+
+    // Если не передано ни одного допустимого поля
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json(
+        { success: false, error: "No valid fields to update" },
+        { status: 400 }
+      );
+    }
+
+    // 5. Обновляем колонку
     const updated = await prisma.column.update({
       where: { id },
-      data: body,
+      data: updateData,
     });
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
-    console.error(error);
+    console.error("PATCH column error:", error);
     return NextResponse.json(
       { success: false, error: "Column update error" },
       { status: 500 }
@@ -76,7 +112,6 @@ export async function DELETE(
 
   try {
     const body = await request.json().catch(() => ({}));
-    // ИСПРАВЛЕНИЕ: Удалена первая, неиспользуемая декларация userId из оригинального кода.
     const userId = body.userId || request.headers.get("x-user-id") || null;
 
     console.log("DELETE column request:", { id, userId, body });

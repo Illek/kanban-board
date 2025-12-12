@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+* {
+  transition: color 400ms ease-in-out;
+}
+
 .theme-toggle {
   position: relative;
   display: inline-flex;
@@ -618,7 +622,7 @@
 }
 
 /* ================================================
-   TASK EDIT MODAL STYLES
+    TASK EDIT MODAL STYLES
    ================================================ */
 
 /* Backdrop */
@@ -1022,7 +1026,7 @@
 }
 
 /* ================================================
-   RESPONSIVE DESIGN
+    RESPONSIVE DESIGN
    ================================================ */
 
 @media (max-width: 768px) {

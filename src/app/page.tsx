@@ -428,6 +428,14 @@ export default function Home() {
     console.log("✅ handleColumnDeleted completed"); // Отладка
   };
 
+  const handleColumnColorChange = (columnId: string, color: string) => {
+    console.log("handleColumnColorChange called:", { columnId, color });
+    // Обновить состояние колонок с новым цветом
+    setColumns(prev =>
+      prev.map(col => (col.id === columnId ? { ...col, color } : col))
+    );
+  };
+
   // === Проверка ролей и прав ===
   const isAdmin =
     currentUser?.role === "ADMIN" || currentUser?.role === "OWNER";
@@ -579,6 +587,7 @@ export default function Home() {
               onColumnCreated={handleColumnCreated}
               onColumnDeleted={handleColumnDeleted}
               onColumnEdit={handleColumnEdit}
+              onColumnColorChange={handleColumnColorChange}
               onBoardDeleted={handleBoardDeleted}
             />
           ) : (

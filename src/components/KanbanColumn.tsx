@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Column, Task, User } from "@/types";
 import { TaskCard } from "./TaskCard";
-import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { PlusIcon } from "@heroicons/react/24/outline";
 import { usePermissionsClient } from "@/lib/permissionsClient";
 import { PermissionGate } from "./PermissionGate";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useTranslation } from "react-i18next";
+import { ColorPicker } from "./ColorPicker";
+import { getThemeColor } from "@/lib/columnColors";
 
 interface KanbanColumnProps {
   column: Column;
@@ -19,6 +21,7 @@ interface KanbanColumnProps {
   onTaskMove: (taskId: string, columnId: string, position: number) => void;
   onTaskDelete?: (taskId: string) => void;
   onColumnUpdated?: (columnId: string, newName: string) => void;
+  onColumnColorChange?: (color: string) => void;
   onColumnDeleted?: (columnId: string) => void;
 }
 
@@ -31,6 +34,7 @@ export function KanbanColumn({
   onTaskMove,
   onTaskDelete,
   onColumnUpdated,
+  onColumnColorChange,
   onColumnDeleted,
   boardName,
 }: KanbanColumnProps) {
@@ -40,12 +44,19 @@ export function KanbanColumn({
   const [isEditing, setIsEditing] = useState(false);
   const [columnName, setColumnName] = useState(column.name);
   const [newTaskIds, setNewTaskIds] = useState<Set<string>>(new Set());
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const previousTaskIds = React.useRef<Set<string>>(
     new Set(tasks.map(t => t.id))
   );
 
   // ✅ Используем централизованную систему прав
   const { has, loaded } = usePermissionsClient();
+
+  useEffect(() => {
+    const darkMode = document.documentElement.classList.contains("dark");
+    setIsDarkMode(darkMode);
+  }, []);
 
   // Отслеживаем новые задачи для анимации появления
   React.useEffect(() => {
@@ -217,12 +228,13 @@ export function KanbanColumn({
 
       {/* Заголовок колонки */}
       <div
-        className="flex-shrink-0 rounded-lg p-3 mb-4 transition-all duration-200"
-        style={{ backgroundColor: column.color || "#f3f4f6" }}
+        className="flex-shrink-0 rounded-lg p-3 mb-4 transition-all duration-200 group relative"
+        style={{
+          backgroundColor: getThemeColor(column.color || "#f3f4f6", isDarkMode),
+        }}
       >
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
-            {/* ✅ Проверяем право на переименование колонки */}
             <PermissionGate permission={PERMISSIONS.COLUMN_RENAME}>
               {isEditing ? (
                 <input
@@ -250,7 +262,6 @@ export function KanbanColumn({
               )}
             </PermissionGate>
 
-            {/* 🔒 Если прав нет — просто отображаем название без интерактива */}
             {!has(PERMISSIONS.COLUMN_RENAME) && !isEditing && (
               <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">
                 {column.name}
@@ -259,7 +270,37 @@ export function KanbanColumn({
           </div>
 
           <div className="flex items-center gap-2 ml-2">
-            {/* ✅ Кнопка удаления колонки через PermissionGate */}
+            {/* Кнопка выбора цвета */}
+            <PermissionGate permission={PERMISSIONS.COLUMN_RENAME}>
+              <div className="relative">
+                <button
+                  onClick={() => setShowColorPicker(!showColorPicker)}
+                  className="btn-icon dark:dark-btn-icon text-gray-600 hover:text-blue-600 transition-all duration-200 dark:text-gray-300 dark:hover:text-blue-400"
+                  title={t("change_color_title")}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="22"
+                    height="21"
+                    viewBox="0 0 12 12"
+                  >
+                    <path d="M.736 3.322C2.368.426 5.903-.812 8.634.56c1.646.827 2.307 2.72 1.536 4.297l-.089.168l-.58 1.029a.94.94 0 0 0-.104.651a1 1 0 0 0 .54.688c.079.047.18.078.294.103l.118.024l.435.072l.182.037c.513.119 1 .377 1.032 1.23q.005.127-.012.249c-.106.813-.877 1.41-1.66 1.82l-.167.084l-.276.13l-.263.112l-.247.098l-.422.154c-1.737.605-3.798.764-5.609-.146C.272 9.818-.895 6.22.736 3.322M7 4a1 1 0 1 0 0-2a1 1 0 0 0 0 2M4 5a1 1 0 1 0 0-2a1 1 0 0 0 0 2M3 8a1 1 0 1 0 0-2a1 1 0 0 0 0 2" />
+                  </svg>
+                </button>
+
+                {showColorPicker && onColumnColorChange && (
+                  <div className="absolute top-full left-0 mt-1 z-50">
+                    <ColorPicker
+                      currentColor={column.color || "#9eb9d669"}
+                      onColorSelect={onColumnColorChange}
+                      onClose={() => setShowColorPicker(false)}
+                    />
+                  </div>
+                )}
+              </div>
+            </PermissionGate>
+
+            {/* Кнопка удаления колонки */}
             <PermissionGate permission={PERMISSIONS.COLUMN_DELETE}>
               <button
                 onClick={handleDeleteColumn}
@@ -286,7 +327,7 @@ export function KanbanColumn({
 
       {/* Область для задач */}
       <div
-        className={` min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-all duration-300 ease-out
+        className={` min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-all duration-200 ease-out
           ${
             draggedOver
               ? "border-blue-400 bg-blue-50 shadow-inner dark:border-[#dc306ccd] dark:bg-[#7710402c]"
