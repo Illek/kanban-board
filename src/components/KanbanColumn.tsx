@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Column, Task, User } from "@/types";
 import { TaskCard } from "./TaskCard";
 import { PlusIcon } from "@heroicons/react/24/outline";
@@ -9,7 +9,6 @@ import { PermissionGate } from "./PermissionGate";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useTranslation } from "react-i18next";
 import { ColorPicker } from "./ColorPicker";
-import { getThemeColor } from "@/lib/columnColors";
 
 interface KanbanColumnProps {
   column: Column;
@@ -45,18 +44,12 @@ export function KanbanColumn({
   const [columnName, setColumnName] = useState(column.name);
   const [newTaskIds, setNewTaskIds] = useState<Set<string>>(new Set());
   const [showColorPicker, setShowColorPicker] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const previousTaskIds = React.useRef<Set<string>>(
     new Set(tasks.map(t => t.id))
   );
 
   // ✅ Используем централизованную систему прав
   const { has, loaded } = usePermissionsClient();
-
-  useEffect(() => {
-    const darkMode = document.documentElement.classList.contains("dark");
-    setIsDarkMode(darkMode);
-  }, []);
 
   // Отслеживаем новые задачи для анимации появления
   React.useEffect(() => {
@@ -229,9 +222,7 @@ export function KanbanColumn({
       {/* Заголовок колонки */}
       <div
         className="flex-shrink-0 rounded-lg p-3 mb-4 transition-all duration-200 group relative"
-        style={{
-          backgroundColor: getThemeColor(column.color || "#f3f4f6", isDarkMode),
-        }}
+        style={{ backgroundColor: column.color || "#f3f4f6" }}
       >
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
@@ -269,10 +260,10 @@ export function KanbanColumn({
             )}
           </div>
 
-          <div className="flex items-center gap-2 ml-2">
+          <div className="flex items-center align-center gap-2 ml-2">
             {/* Кнопка выбора цвета */}
             <PermissionGate permission={PERMISSIONS.COLUMN_RENAME}>
-              <div className="relative">
+              <div className="relative flex items-center justify-center">
                 <button
                   onClick={() => setShowColorPicker(!showColorPicker)}
                   className="btn-icon dark:dark-btn-icon text-gray-600 hover:text-blue-600 transition-all duration-200 dark:text-gray-300 dark:hover:text-blue-400"
@@ -318,7 +309,7 @@ export function KanbanColumn({
               </button>
             </PermissionGate>
 
-            <span className="bg-white px-2 py-1 rounded-full text-sm font-medium text-gray-600 dark:text-[#b6ceee] dark:bg-[#111827da] transition-all duration-200">
+            <span className="bg-white text-center px-2 py-1 w-[25px] rounded-full text-sm font-medium text-gray-600 dark:text-[#b6ceee] dark:bg-[#111827da] transition-all duration-200">
               {tasks.length}
             </span>
           </div>

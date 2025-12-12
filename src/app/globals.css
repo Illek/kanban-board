@@ -2,6 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Светлая тема */
+  --column-blue: #e3f2fd;
+  --column-peach: #fff3e0;
+  --column-lilac: #f3e5f5;
+  --column-green: #e8f5e8;
+  --column-pink: #ffe0f0;
+  --column-cyan: #e1f5fe;
+  --column-lime: #f0f4c3;
+  --column-lemon: #f9fbe7;
+  --column-rose: #fce4ec;
+  --column-purple: #ede7f6;
+}
+
+.dark {
+  /* Темная тема */
+  --column-blue: #1e3a8a;
+  --column-peach: #92400e;
+  --column-lilac: #581c87;
+  --column-green: #166534;
+  --column-pink: #9d174d;
+  --column-cyan: #0c4a6e;
+  --column-lime: #4d7c0f;
+  --column-lemon: #713f12;
+  --column-rose: #831843;
+  --column-purple: #4c1d95;
+}
+
 * {
   transition: color 400ms ease-in-out;
 }
