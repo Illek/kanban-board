@@ -286,11 +286,11 @@ export function KanbanColumn({
 
       {/* Область для задач */}
       <div
-        className={`min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-all duration-300 ease-out
+        className={` min-h-[500px] rounded-lg border-2 border-dashed p-4 transition-all duration-300 ease-out
           ${
             draggedOver
-              ? "border-blue-400 bg-blue-50 shadow-inner"
-              : "border-gray-200 bg-gray-50"
+              ? "border-blue-400 bg-blue-50 shadow-inner dark:border-[#dc306ccd] dark:bg-[#7710402c]"
+              : "border-gray-200 bg-gray-50 dark:border-gray-500 dark:bg-gray-700"
           }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -300,7 +300,7 @@ export function KanbanColumn({
           {tasks.map((task, index) => (
             <React.Fragment key={task.id}>
               {dropPosition === index && draggedOver && (
-                <div className="drop-indicator h-2 bg-blue-400 rounded-full my-2 shadow-lg opacity-80" />
+                <div className="drop-indicator h-2 bg-blue-400 rounded-full my-2 shadow-lg opacity-80 dark:bg-[#dc306ccd]" />
               )}
               {currentUser && (
                 <div
@@ -322,7 +322,7 @@ export function KanbanColumn({
             </React.Fragment>
           ))}
           {dropPosition === tasks.length && draggedOver && (
-            <div className="drop-indicator h-2 bg-blue-400 rounded-full my-2 shadow-lg opacity-80" />
+            <div className="drop-indicator h-2 bg-blue-400 rounded-full my-2 shadow-lg opacity-80 dark:bg-[#dc306ccd]" />
           )}
         </div>
 
@@ -330,7 +330,7 @@ export function KanbanColumn({
         <PermissionGate permission={PERMISSIONS.TASK_CREATE}>
           <button
             onClick={onCreateTask}
-            className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200 flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-[0.98]"
+            className="w-full mt-4 p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200 flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-[0.98] dark:border-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300 dark:text-gray-400 dark:hover:border-gray-400 "
           >
             <PlusIcon className="w-5 h-5 transition-transform duration-200 group-hover:rotate-90" />
             <span>{t("add_task_button")}</span>

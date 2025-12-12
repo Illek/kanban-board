@@ -95,9 +95,9 @@ export function TaskCard({
   const getPriorityColor = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return "bg-[#FF000D]";
+        return "bg-[#FF000D] dark:bg-[#DC2626]";
       case TaskPriority.HIGH:
-        return "bg-[#FF7300]";
+        return "bg-[#FF7300] dark:bg-[#EA580C]";
       case TaskPriority.MEDIUM:
         return "bg-[#FFED59]";
       case TaskPriority.LOW:
@@ -125,15 +125,15 @@ export function TaskCard({
   const getPriorityLabelColor = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.URGENT:
-        return "bg-red-100 text-gray-700";
+        return "bg-red-100 text-gray-700 dark:bg-red-900 dark:text-gray-300";
       case TaskPriority.HIGH:
-        return "bg-orange-100 text-gray-700";
+        return "bg-orange-100 text-gray-700 dark:bg-orange-900 dark:text-gray-300";
       case TaskPriority.MEDIUM:
-        return "bg-yellow-100 text-gray-700";
+        return "bg-yellow-100 text-gray-700 dark:bg-yellow-900 dark:text-gray-300";
       case TaskPriority.LOW:
-        return "bg-green-100 text-gray-700";
+        return "bg-green-100 text-gray-700 dark:bg-green-700 dark:text-gray-300";
       default:
-        return "bg-gray-100 text-gray-700";
+        return "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300";
     }
   };
 
@@ -186,7 +186,7 @@ export function TaskCard({
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onClick={handleCardClick}
-        className={`transition-all duration-250 ease-in-out bg-white rounded-lg shadow-sm p-2.5 hover:shadow-md transition-shadow relative cursor-pointer ${
+        className={`transition-all duration-250 ease-in-out bg-white dark:bg-[#111827da] rounded-lg shadow-sm p-2.5 hover:shadow-md transition-shadow relative cursor-pointer ${
           isDragging ? "opacity-50" : "opacity-100"
         }`}
       >
@@ -200,7 +200,7 @@ export function TaskCard({
         {/* Контент */}
         <div className="ml-2.5">
           <div className="flex items-start justify-between mb-2 w-[96%]">
-            <h4 className="font-medium text-gray-900 text-semibold line-clamp-2 flex-1 pr-2">
+            <h4 className="font-medium text-gray-900 dark:text-gray-200 text-semibold line-clamp-2 flex-1 pr-2">
               {localTask.title}
             </h4>
 
@@ -212,17 +212,17 @@ export function TaskCard({
                   setIsEditing(true);
                   setIsViewing(false);
                 }}
-                className="absolute right-1 top-1 p-1 hover:bg-gray-100 rounded-md transition-colors group z-10"
+                className="absolute right-1 top-1 p-1 hover:bg-gray-700 rounded-md transition-colors group z-10"
                 title={t("edit_task_title")}
               >
-                <PencilSquareIcon className="w-5 h-5 text-gray-600 group-hover:text-blue-700" />
+                <PencilSquareIcon className="w-5 h-5 text-gray-400 group-hover:text-blue-300" />
               </button>
             )}
           </div>
 
           {localTask.description && (
             <div
-              className="text-sm text-gray-500 bg-gray-50 rounded-md break-words line-clamp-3 mb-2"
+              className="text-sm text-gray-500 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 rounded-md break-words line-clamp-3 mb-2"
               dangerouslySetInnerHTML={{ __html: localTask.description }}
             />
           )}
@@ -232,7 +232,7 @@ export function TaskCard({
               {taskTags.map((tag, idx) => (
                 <span
                   key={`${tag}-${idx}`}
-                  className="px-1.5 py-0.5 bg-[#ededed] text-gray-600 text-xs rounded-md"
+                  className="px-1.5 py-0.5 bg-[#ededed] text-gray-400 dark:text-gray-400 dark:bg-gray-800 text-xs rounded-md"
                 >
                   {tag}
                 </span>
@@ -245,7 +245,7 @@ export function TaskCard({
               {assignee && (
                 <div className="flex items-center space-x-1">
                   <UserIcon className="w-3 h-3 text-gray-400" />
-                  <span className="text-xs text-gray-600">{assignee.name}</span>
+                  <span className="text-xs text-gray-400">{assignee.name}</span>
                 </div>
               )}
 
