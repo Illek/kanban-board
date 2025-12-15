@@ -499,10 +499,10 @@ export function TaskCreateModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 dark:text-gray-200 dark">
+              <div className="grid grid-cols-2 gap-3 dark:text-gray-200">
                 {enabledFields.priority && (
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase ">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase">
                       <FlagIcon className="w-3.5 h-3.5" />
                       {t("priority_label")}
                     </label>
@@ -511,12 +511,7 @@ export function TaskCreateModal({
                       onChange={e =>
                         setPriority(e.target.value as TaskPriority)
                       }
-                      className="priority-select"
-                      style={{
-                        backgroundColor: "var(--select-bg)",
-                        borderColor: "var(--select-border)",
-                        color: "var(--select-text)",
-                      }}
+                      className="w-full border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none bg-white border-gray-100 text-gray-900 dark:bg-[#313947] dark:border-gray-600 dark:text-gray-200"
                     >
                       <option value={TaskPriority.LOW}>
                         {getPriorityLabel(TaskPriority.LOW)}
@@ -543,7 +538,7 @@ export function TaskCreateModal({
                     <select
                       value={assigneeId}
                       onChange={e => setAssigneeId(e.target.value)}
-                      className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="w-full border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none bg-white border-gray-100 text-gray-900 dark:bg-[#313947] dark:border-gray-600 dark:text-gray-200"
                     >
                       <option value="">{t("not_assigned")}</option>
                       {users.map(user => (
@@ -566,13 +561,8 @@ export function TaskCreateModal({
                         type="date"
                         value={dueDate}
                         onChange={e => setDueDate(e.target.value)}
-                        className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
-                        style={{
-                          // CSS для темной темы через style prop
-                          colorScheme: "dark",
-                        }}
+                        className="w-full border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none bg-white border-gray-100 text-gray-900 dark:bg-[#313947] dark:border-gray-600 dark:text-gray-200"
                       />
-                      {/* Добавляем CSS через style tag */}
                       <style jsx>{`
                         .dark
                           input[type="date"]::-webkit-calendar-picker-indicator {
@@ -599,7 +589,7 @@ export function TaskCreateModal({
                       min="1"
                       value={estimatedHours}
                       onChange={e => setEstimatedHours(e.target.value)}
-                      className="dark:border-gray-600 dark:bg-[#313947] dark:text-gray-400 w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="w-full border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none bg-white border-gray-100 text-gray-900 dark:bg-[#313947] dark:border-gray-600 dark:text-gray-200"
                       placeholder="8"
                     />
                   </div>
@@ -616,7 +606,7 @@ export function TaskCreateModal({
                     type="text"
                     value={tags}
                     onChange={handleTagsChange}
-                    className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 dark:border-gray-600 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                    className="w-full border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none bg-white border-gray-100 text-gray-900 dark:bg-[#313947] dark:border-gray-600 dark:text-gray-200"
                     placeholder={t("tags_placeholder")}
                   />
                   <p className="text-xs text-gray-500 mt-1.5">
