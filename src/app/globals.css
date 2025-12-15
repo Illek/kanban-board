@@ -46,6 +46,7 @@
   border: none;
   cursor: pointer;
   outline: none;
+  flex-shrink: 0;
 }
 
 .dark .theme-toggle {

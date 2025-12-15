@@ -92,16 +92,16 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
           <div
             key={material.id}
             onClick={() => handleFileClick(material)}
-            className="flex items-center justify-between p-3 bg-gray-100 rounded-lg border border-gray-200 hover:bg-gray-200 cursor-pointer transition-colors group"
+            className="flex items-center justify-between p-3 bg-gray-100 dark:bg-gray-600 rounded-lg border border-gray-200 dark:border-gray-500 hover:bg-gray-200 dark:hover:bg-gray-500 cursor-pointer transition-colors group"
           >
             <div className="flex items-center space-x-3 flex-1 min-w-0">
               {getFileIcon(material)}
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-gray-900 truncate">
+                <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                   {getDisplayName(material)}
                 </div>
                 {material.name !== getDisplayName(material) && (
-                  <div className="text-xs text-gray-500 truncate">
+                  <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                     {material.name}
                   </div>
                 )}
@@ -109,7 +109,7 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
             </div>
 
             <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
-              <div className="text-xs text-gray-400">
+              <div className="text-xs text-gray-400 dark:text-gray-500">
                 {new Date(material.createdAt).toLocaleDateString()}
               </div>
 
@@ -117,7 +117,7 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
                 <button
                   type="button"
                   onClick={e => handleDelete(e, material.id)}
-                  className="p-1 text-gray-500 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                  className="p-1 text-gray-500 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
                   title={t("delete_file_tooltip")}
                 >
                   <TrashIcon className="w-4 h-4" />
@@ -135,16 +135,16 @@ export function TaskFileList({ materials, onDelete }: TaskFileListProps) {
           onClick={() => setImageModal(null)}
         >
           <div
-            className="max-w-4xl max-h-full bg-white rounded-lg overflow-hidden"
+            className="max-w-4xl max-h-full bg-white dark:bg-[#313947] rounded-lg overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
-            <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-lg font-medium text-gray-900">
+            <div className="p-4 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">
                 {imageModal.name}
               </h3>
               <button
                 onClick={() => setImageModal(null)}
-                className="text-gray-400 hover:text-gray-600 text-2xl"
+                className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 text-2xl transition-colors"
               >
                 ×
               </button>

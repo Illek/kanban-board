@@ -105,7 +105,7 @@ export function TimeProgressBar({
 
   // Полный вариант для модального окна
   return (
-    <div className="w-full bg-white rounded-lg p-4 border border-gray-200">
+    <div className="dark:bg-[#313947] w-full bg-white rounded-lg p-4 border border-gray-200 dark:border-gray-600">
       {showLabel && (
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-medium text-gray-600 flex items-center gap-1">
@@ -122,7 +122,9 @@ export function TimeProgressBar({
 
       <div className="mb-2">
         <div className="flex items-center justify-between text-sm mb-1">
-          <span className="text-gray-700">{timeRemaining}</span>
+          <span className="dark:text-gray-300 text-gray-700">
+            {timeRemaining}
+          </span>
           <span className="font-bold" style={{ color: textColor }}>
             {Math.round(progress)}%
           </span>

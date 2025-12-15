@@ -3,6 +3,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 
 type Message = {
   id: string;
@@ -20,25 +21,26 @@ type Message = {
 };
 
 export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
+  const { t } = useTranslation("chat");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [value, setValue] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
-  
+
   // POLLING: Состояние соединения (true = polling активен)
   const [isConnected, setIsConnected] = useState(false);
-  
+
   const endRef = useRef<HTMLDivElement | null>(null);
-  
+
   // POLLING: Set для отслеживания анимированных сообщений (явная типизация для TypeScript)
   const [animatedMessages, setAnimatedMessages] = useState<Set<string>>(
     new Set<string>()
   );
-  
+
   // POLLING: Ref для хранения ID интервала polling
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   // POLLING: Ref для хранения ID последнего полученного сообщения (оптимизация проверки новых сообщений)
   const lastMessageIdRef = useRef<string | null>(null);
 
@@ -56,44 +58,38 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
   }, []);
 
   // POLLING: Функция для загрузки новых сообщений с сервера
-  // Вызывается периодически через setInterval и при отправке нового сообщения
   const fetchNewMessages = async () => {
     try {
-      // Запрашиваем все сообщения для текущей задачи
       const res = await fetch(`/api/chat/${encodeURIComponent(taskId)}`);
       if (!res.ok) return;
       const json = await res.json();
       const newMessages = json?.data || [];
-      
+
       if (newMessages.length > 0) {
         const lastId = lastMessageIdRef.current;
-        // Проверяем, есть ли действительно новые сообщения (по ID последнего)
-        const hasNewMessages = !lastId || newMessages[newMessages.length - 1].id !== lastId;
-        
+        const hasNewMessages =
+          !lastId || newMessages[newMessages.length - 1].id !== lastId;
+
         if (hasNewMessages) {
           setMessages(prev => {
-            // Находим только новые сообщения, которых еще нет в локальном состоянии
             const existingIds = new Set(prev.map(m => m.id));
-            const reallyNew = newMessages.filter((m: Message) => !existingIds.has(m.id));
-            
-            // Анимируем новые сообщения с небольшой задержкой
+            const reallyNew = newMessages.filter(
+              (m: Message) => !existingIds.has(m.id)
+            );
+
             reallyNew.forEach((m: Message) => {
               setTimeout(() => animateMessage(m.id), 10);
             });
-            
-            // Заменяем все сообщения на актуальные с сервера
+
             return newMessages;
           });
-          // Обновляем ссылку на последнее сообщение для следующей проверки
           lastMessageIdRef.current = newMessages[newMessages.length - 1].id;
         }
       }
-      
-      // Успешный запрос = соединение активно
+
       setIsConnected(true);
     } catch (e) {
       console.warn("Polling error", e);
-      // Ошибка запроса = соединение неактивно
       setIsConnected(false);
     }
   };
@@ -102,11 +98,9 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
   useEffect(() => {
     if (!taskId) return;
 
-    // Создаем интервал для регулярного опроса
     pollingIntervalRef.current = setInterval(fetchNewMessages, 2000);
     setIsConnected(true);
 
-    // Cleanup: останавливаем интервал при размонтировании компонента
     return () => {
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
@@ -127,7 +121,6 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         const json = await res.json();
         if (mounted) {
           setMessages(json?.data || []);
-          // POLLING: Добавляем анимацию для первоначально загруженных сообщений
           setTimeout(() => {
             const initialIds = new Set<string>(
               (json?.data || []).map((m: Message) => m.id)
@@ -179,12 +172,9 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         const json = await res.json();
         const msg: Message = json?.data;
         if (msg) {
-          // POLLING: Добавляем сообщение немедленно для мгновенного отображения
           setMessages(prev => [...prev, msg]);
           setTimeout(() => animateMessage(msg.id), 10);
           lastMessageIdRef.current = msg.id;
-          
-          // POLLING: Немедленно обновляем сообщения после отправки (вместо ожидания следующего интервала)
           setTimeout(fetchNewMessages, 100);
         }
       }
@@ -204,34 +194,34 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
   // Функция для получения имени автора
   const getAuthorName = (message: Message) => {
     if (message.role === "assistant") {
-      return "System";
+      return t("system");
     }
-    return message.user?.name || "Unknown";
+    return message.user?.name || t("unknown");
   };
 
   return (
-    <div className="flex flex-col h-full border rounded-lg p-3 bg-white shadow-sm">
-      <div className="text-sm font-semibold mb-3 text-gray-700 flex items-center gap-2">
-        Чат задачи
-        {/* POLLING: Индикатор соединения (зеленый = polling активен, красный = ошибка) */}
+    <div className="flex flex-col h-full border rounded-lg p-3 bg-white dark:border-gray-600 dark:bg-[#313947] shadow-sm">
+      <div className="text-sm font-semibold mb-3 dark:text-gray-200 text-gray-700 flex items-center gap-2">
+        {t("task_chat")}
+        {/* POLLING: Индикатор соединения */}
         <div
           className={`w-2 h-2 rounded-full ${
             isConnected ? "bg-green-500" : "bg-red-500"
           }`}
-          title={isConnected ? "Подключено" : "Не подключено"}
+          title={isConnected ? t("connected") : t("disconnected")}
         />
       </div>
 
       <div className="flex-1 overflow-auto space-y-2 mb-3 px-1 chat-container">
         {loading && (
           <div className="text-xs text-gray-400 text-center py-4">
-            Загрузка...
+            {t("loading")}
           </div>
         )}
 
         {!loading && messages.length === 0 && (
           <div className="text-xs text-gray-400 text-center py-8">
-            Пока нет сообщений. Начните обсуждение!
+            {t("no_messages")}
           </div>
         )}
 
@@ -259,7 +249,7 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
                   }`}
                 >
                   {authorName}
-                  {ownMessage && " (Вы)"}
+                  {ownMessage && ` (${t("you")})`}
                 </div>
 
                 <div className="text-sm whitespace-pre-wrap leading-relaxed">
@@ -283,9 +273,9 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
         <div ref={endRef} />
       </div>
 
-      <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+      <div className="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-gray-600">
         <input
-          className="flex-1 border border-gray-300 rounded-xl px-3 py-2 text-sm  flex-1 border rounded-lg px-2 py-1 text-sm focus-visible-custom"
+          className="dark:bg-gray-700 dark:border-gray-500 dark:text-gray-300 flex-1 border border-gray-300 rounded-xl px-3 py-2 text-sm border rounded-lg px-2 py-1 focus-visible-custom"
           value={value}
           onChange={e => setValue(e.target.value)}
           onKeyDown={e => {
@@ -294,14 +284,14 @@ export const TaskChat: React.FC<{ taskId: string }> = ({ taskId }) => {
               send();
             }
           }}
-          placeholder="Введите сообщение..."
+          placeholder={t("message_placeholder")}
           disabled={sending}
         />
         <button
           className="flex items-center justify-center w-10 h-10 bg-blue-500 text-white rounded-xl hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           onClick={send}
           disabled={sending || !value.trim()}
-          title="Отправить сообщение"
+          title={t("send_message")}
         >
           {sending ? (
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

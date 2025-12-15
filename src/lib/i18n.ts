@@ -50,6 +50,7 @@ i18n
       "taskMaterials",
       "taskFileList",
       "taskEditModal",
+      "chat",
     ],
 
     // Настройки React
