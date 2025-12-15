@@ -153,7 +153,7 @@ export function TaskCreateModal({
               onChange={e =>
                 updateCustomField(section, field.id, "label", e.target.value)
               }
-              className="flex-1 text-xs font-medium text-gray-700 bg-transparent border-b border-dashed border-gray-300 focus:border-gray-600 focus:outline-none px-1"
+              className="flex-1 text-xs font-medium text-gray-700 bg-transparent border-b border-dashed border-gray-300 focus:border-gray-600 focus:outline-none px-1 dark:border-gray-400 dark:text-gray-200"
               placeholder={t("field_name_placeholder")}
             />
           </div>
@@ -173,7 +173,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+            className="w-full border-gray-100 dark:border-gray-600 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none dark:border-gray-600 dark:bg-[#313947]"
             placeholder={t("text_value_placeholder")}
           />
         )}
@@ -185,7 +185,7 @@ export function TaskCreateModal({
               updateCustomField(section, field.id, "value", e.target.value)
             }
             rows={3}
-            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
+            className="w-full border-gray-100 dark:border-gray-600 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none resize-none dark:bg-[#313947]"
             placeholder={t("textarea_placeholder")}
           />
         )}
@@ -197,7 +197,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+            className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 dark:border-gray-600 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
             placeholder="0"
           />
         )}
@@ -209,7 +209,7 @@ export function TaskCreateModal({
             onChange={e =>
               updateCustomField(section, field.id, "value", e.target.value)
             }
-            className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+            className="dark:border-gray-600 dark:bg-[#313947]w-full border-gray-100 dark:border-gray-600 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
           />
         )}
 
@@ -312,20 +312,15 @@ export function TaskCreateModal({
       draggable={false}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh]"
+        className="bg-white dark:bg-[#313947] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh]"
         draggable={false}
       >
         <div className="lable-bg">
-          <div className=" sticky top-3 z-10 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
-            <h3 className="text-lg font-semibold text-gray-900">
+          <div className=" sticky top-3 z-10 bg-white border-b border-gray-100 dark:bg-[#313947] dark:border-gray-600 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               {t("modal_title", { column_name: column.name })}
             </h3>
-            <button
-              onClick={onClose}
-              // className="task-modal-close btn-danger"
-              className="btn-danger"
-              type="button"
-            >
+            <button onClick={onClose} className="btn-danger" type="button">
               <XMarkIcon className="w-5 h-5 " />
             </button>
           </div>
@@ -334,8 +329,8 @@ export function TaskCreateModal({
         <div className="overflow-y-auto max-h-[80vh]">
           <form onSubmit={handleTaskSubmit} className="p-6 space-y-5">
             {/* Переключатели Extended полей */}
-            <div className="bg-[#FCFCFC] rounded-xl p-4 border-gray-100 border-[1.5px]">
-              <h4 className="text-xs font-semibold text-gray-600 mb-3 uppercase">
+            <div className="dark:bg-gray-700 dark:border-gray-600 bg-[#FCFCFC] rounded-xl p-4 border-gray-100 border-[1.5px]">
+              <h4 className="text-xs font-semibold text-gray-600 dark:text-gray-300  mb-3 uppercase">
                 {t("additional_fields_title")}
               </h4>
               <div className="flex flex-wrap gap-2">
@@ -350,8 +345,8 @@ export function TaskCreateModal({
                       onClick={() => toggleField(field.id)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                         isEnabled
-                          ? "text-white tabs-btn-active"
-                          : "bg-white text-gray-600 tabs-btn"
+                          ? "text-white tabs-btn-active dark:dark-btn-active"
+                          : "bg-white text-gray-600 tabs-btn dark:dark-btn "
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -363,9 +358,9 @@ export function TaskCreateModal({
               </div>
             </div>
             {/* BASIC: Основная информация */}
-            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
+            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px] dark:bg-gray-700 dark:border-gray-600 ">
               <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-200 uppercase tracking-wide">
                   {t("basic_info_title")}
                 </h4>
                 <div className="relative">
@@ -376,14 +371,14 @@ export function TaskCreateModal({
                         showAddFieldMenu === "basic" ? null : "basic"
                       )
                     }
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border-gray-100 border-[1.5px]"
+                    className="flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn dark:dark-btn-sec transition-colors border-gray-100 border-[1.5px] "
                   >
                     <PlusIcon className="w-3 h-3" />
                     {t("add_field_button")}
                   </button>
 
                   {showAddFieldMenu === "basic" && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border-gray-100 border-[1.5px] py-2 z-20">
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border-gray-100 border-[1.5px] py-2 z-20 dark:bg-[#313947] dark:border-gray-600">
                       {FIELD_TYPES.map(type => {
                         const Icon = type.icon;
                         return (
@@ -391,7 +386,7 @@ export function TaskCreateModal({
                             key={type.value}
                             type="button"
                             onClick={() => addCustomField("basic", type.value)}
-                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#FCFCFC] flex items-center gap-2"
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-[#FCFCFC] dark:hover:bg-gray-700 flex items-center gap-2"
                           >
                             <Icon className="w-4 h-4 text-gray-400" />
                             {t(`field_types.${type.label}`)}
@@ -404,34 +399,34 @@ export function TaskCreateModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase">
                   {t("task_title_label")} *
                 </label>
                 <input
                   type="text"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
-                  className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                  className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none dark:border-gray-600 dark:bg-[#313947]"
                   placeholder={t("task_title_placeholder")}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase ">
                   {t("description_label")}
                 </label>
                 <textarea
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   rows={4}
-                  className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
+                  className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none    resize-none"
                   placeholder={t("description_placeholder")}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase">
                   {t("attach_files_label")}
                 </label>
                 <input
@@ -442,10 +437,10 @@ export function TaskCreateModal({
                       setPendingFiles(Array.from(e.target.files));
                     if (e.target) (e.target as HTMLInputElement).value = "";
                   }}
-                  className="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                  className="w-full text-sm text-gray-600 dark:text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 "
                 />
                 {pendingFiles.length > 0 && (
-                  <ul className="mt-2 text-xs text-gray-600 space-y-1">
+                  <ul className="mt-2 text-xs text-gray-600 dark:text-gray-300 space-y-1">
                     {pendingFiles.map((f, i) => (
                       <li key={i} className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 bg-gray-400 rounded-full"></span>
@@ -460,10 +455,11 @@ export function TaskCreateModal({
                 renderCustomField(field, "basic")
               )}
             </div>
+
             {/* EXTENDED: Расширенные параметры */}
-            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
+            <div className="space-y-4 bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px] dark:bg-gray-700 dark:border-gray-600">
               <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-200 uppercase tracking-wide">
                   {t("extended_params_title")}
                 </h4>
                 <div className="relative">
@@ -474,14 +470,14 @@ export function TaskCreateModal({
                         showAddFieldMenu === "extended" ? null : "extended"
                       )
                     }
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn transition-colors border-gray-100 border-[1.5px]"
+                    className="flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-gray-700 bg-white rounded-lg tabs-btn dark:dark-btn-sec transition-colors border-gray-100 border-[1.5px] "
                   >
                     <PlusIcon className="w-3 h-3" />
                     {t("add_field_button")}
                   </button>
 
                   {showAddFieldMenu === "extended" && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border-gray-100 border-[1.5px] py-2 z-20">
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border-gray-100 border-[1.5px] py-2 z-20 dark:bg-[#313947] dark:border-gray-600">
                       {FIELD_TYPES.map(type => {
                         const Icon = type.icon;
                         return (
@@ -491,7 +487,7 @@ export function TaskCreateModal({
                             onClick={() =>
                               addCustomField("extended", type.value)
                             }
-                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#FCFCFC] flex items-center gap-2"
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-[#FCFCFC] flex items-center gap-2 dark:text-gray-200 hover:bg-[#FCFCFC] dark:hover:bg-gray-700 "
                           >
                             <Icon className="w-4 h-4 text-gray-400" />
                             {t(`field_types.${type.label}`)}
@@ -503,10 +499,10 @@ export function TaskCreateModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 dark:text-gray-200 dark">
                 {enabledFields.priority && (
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase ">
                       <FlagIcon className="w-3.5 h-3.5" />
                       {t("priority_label")}
                     </label>
@@ -515,7 +511,12 @@ export function TaskCreateModal({
                       onChange={e =>
                         setPriority(e.target.value as TaskPriority)
                       }
-                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="priority-select"
+                      style={{
+                        backgroundColor: "var(--select-bg)",
+                        borderColor: "var(--select-border)",
+                        color: "var(--select-text)",
+                      }}
                     >
                       <option value={TaskPriority.LOW}>
                         {getPriorityLabel(TaskPriority.LOW)}
@@ -535,14 +536,14 @@ export function TaskCreateModal({
 
                 {enabledFields.assignee && (
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase">
                       <UserIcon className="w-3.5 h-3.5" />
                       {t("assignee_label")}
                     </label>
                     <select
                       value={assigneeId}
                       onChange={e => setAssigneeId(e.target.value)}
-                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                     >
                       <option value="">{t("not_assigned")}</option>
                       {users.map(user => (
@@ -556,22 +557,40 @@ export function TaskCreateModal({
 
                 {enabledFields.dueDate && (
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase">
                       <CalendarIcon className="w-3.5 h-3.5" />
                       {t("due_date_label")}
                     </label>
-                    <input
-                      type="date"
-                      value={dueDate}
-                      onChange={e => setDueDate(e.target.value)}
-                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
-                    />
+                    <div className="relative">
+                      <input
+                        type="date"
+                        value={dueDate}
+                        onChange={e => setDueDate(e.target.value)}
+                        className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none"
+                        style={{
+                          // CSS для темной темы через style prop
+                          colorScheme: "dark",
+                        }}
+                      />
+                      {/* Добавляем CSS через style tag */}
+                      <style jsx>{`
+                        .dark
+                          input[type="date"]::-webkit-calendar-picker-indicator {
+                          filter: invert(1);
+                          cursor: pointer;
+                        }
+                        .dark
+                          input[type="date"]::-webkit-calendar-picker-indicator:hover {
+                          opacity: 0.8;
+                        }
+                      `}</style>
+                    </div>
                   </div>
                 )}
 
                 {enabledFields.estimatedHours && (
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase">
                       <ClockIcon className="w-3.5 h-3.5" />
                       {t("estimated_hours_label")}
                     </label>
@@ -580,7 +599,7 @@ export function TaskCreateModal({
                       min="1"
                       value={estimatedHours}
                       onChange={e => setEstimatedHours(e.target.value)}
-                      className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                      className="dark:border-gray-600 dark:bg-[#313947] dark:text-gray-400 w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                       placeholder="8"
                     />
                   </div>
@@ -589,7 +608,7 @@ export function TaskCreateModal({
 
               {enabledFields.tags && (
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1.5 uppercase">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 uppercase">
                     <TagIcon className="w-3.5 h-3.5" />
                     {t("tags_label")}
                   </label>
@@ -597,7 +616,7 @@ export function TaskCreateModal({
                     type="text"
                     value={tags}
                     onChange={handleTagsChange}
-                    className="w-full border-gray-100 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
+                    className="dark:border-gray-600 dark:bg-[#313947] w-full border-gray-100 dark:border-gray-600 border-[1.5px] rounded-lg px-3 py-2 text-sm focus:outline-none   "
                     placeholder={t("tags_placeholder")}
                   />
                   <p className="text-xs text-gray-500 mt-1.5">
@@ -607,7 +626,7 @@ export function TaskCreateModal({
               )}
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2 uppercase">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 mb-2 uppercase">
                   <StarIcon className="w-3.5 h-3.5" />
                   {t("complexity_label")}
                 </label>
@@ -636,29 +655,29 @@ export function TaskCreateModal({
               )}
             </div>
             {/* STATS: Статистика и метрики */}
-            <div className="bg-[#FCFCFC] rounded-xl p-5 border-gray-100 border-[1.5px]">
-              <h4 className="flex items-center gap-2 text-xs font-semibold text-gray-700 uppercase tracking-wide mb-4">
+            <div className="bg-[#FCFCFC] dark:bg-gray-700 rounded-xl p-5 border-gray-100 dark:border-gray-600 border-[1.5px]">
+              <h4 className="flex items-center gap-2 text-xs font-semibold text-gray-700 uppercase tracking-wide dark:text-gray-200 mb-4">
                 <ChartBarIcon className="w-4 h-4" />
                 {t("stats_title")}
               </h4>
 
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px]">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
+                <div className="dark:border-gray-600 dark:bg-[#313947] bg-white rounded-lg p-3 border-gray-100 dark:border-gray-600 border-[1.5px]">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5 dark:text-gray-400">
                     <UserIcon className="w-3.5 h-3.5" />
                     {t("executors_label")}
                   </div>
-                  <div className="text-xl font-bold text-gray-900">
+                  <div className="text-xl font-bold text-gray-900 dark:text-gray-400">
                     {totalExecutors}
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px]">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
+                <div className="dark:border-gray-600 dark:bg-[#313947] bg-white rounded-lg p-3 border-gray-100 dark:border-gray-600 border-[1.5px]">
+                  <div className="dark:text-gray-400 flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                     <CalendarIcon className="w-3.5 h-3.5" />
                     {t("until_deadline_label")}
                   </div>
-                  <div className="text-xl font-bold text-gray-900">
+                  <div className="text-xl font-bold text-gray-900 dark:text-gray-400">
                     {daysUntilDeadline !== null ? (
                       <>
                         {daysUntilDeadline > 0 ? (
@@ -677,12 +696,12 @@ export function TaskCreateModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border-gray-100 border-[1.5px]">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
+                <div className="dark:border-gray-600 dark:bg-[#313947] bg-white rounded-lg p-3 border-gray-100 dark:border-gray-600 border-[1.5px]">
+                  <div className="dark:text-gray-400 flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
                     <ClockIcon className="w-3.5 h-3.5" />
                     {t("estimate_label")}
                   </div>
-                  <div className="text-xl font-bold text-gray-900">
+                  <div className="text-xl font-bold text-gray-900 dark:text-gray-400">
                     {estimatedHours || "—"}{" "}
                     {estimatedHours && (
                       <span className="text-sm">{t("hours_short")}</span>
@@ -694,7 +713,7 @@ export function TaskCreateModal({
               {/* Прогресс времени только для ОТОБРАЖЕНИЯ */}
               {dueDate && (
                 <div className="mt-4">
-                  <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
+                  <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 mb-2">
                     <span>{t("time_progress_label")}</span>
                     <span className="font-medium">
                       {Math.round(timeProgress)}%

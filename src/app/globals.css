@@ -31,7 +31,7 @@
 }
 
 * {
-  transition: color 400ms ease-in-out;
+  transition: color 300ms ease-in-out;
 }
 
 .theme-toggle {
@@ -2981,9 +2981,23 @@
     @apply bg-[#474745] text-[#E3E8EB];
   }
 
-  .dark .dark-tabs {
-    background-color: #236a25;
+  .dark .dark-btn-sec {
+    outline: transparent;
+    stroke: transparent;
+    border: #9aa9ae6d solid 1px;
+    background-color: #374151;
+    color: #ebecf0;
   }
+
+  .dark .dark-btn-sec:hover {
+    border-color: #9aa9aeec;
+    background-color: #9aa9ae32;
+  }
+  .dark .dark-btn-sec:active {
+    border-color: #9aa9aeec;
+    background-color: #9aa9ae16;
+  }
+
   .dark .dark-btn-active {
     outline: transparent;
     stroke: transparent;
@@ -3023,4 +3037,35 @@
   .dark-shadow {
     box-shadow: 1 2px 4px 3 #0000000d;
   }
+}
+
+/* MODAL STYLES FOR DARK THEME */
+
+.modal-window {
+}
+
+/* .dark-input {
+  background-color: #313947;
+  border: solid 1.5px #4b5563;
+} */
+
+.priority-select {
+  width: 100%;
+  border-width: 1.5px;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+}
+
+:root {
+  --select-bg: white;
+  --select-border: #f3f4f6;
+  --select-text: #111827;
+}
+
+.dark {
+  --select-bg: #313947;
+  --select-border: #4b5563;
+  --select-text: #f3f4f6;
 }
